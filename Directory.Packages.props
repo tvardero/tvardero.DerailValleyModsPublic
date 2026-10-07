@@ -1,0 +1,18 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="LiteNetLib" Version="[0.9.5.2,1.0.0)"/>
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13"/>
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.13"/>
+        <PackageVersion Include="PolySharp" Version="1.16.0"/>
+        <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0"/>
+        <PackageVersion Include="Serilog.Expressions" Version="5.0.0"/>
+        <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0"/>
+        <PackageVersion Include="System.Numerics.Vectors" Version="4.6.1"/>
+        <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.1"/>
+        <PackageVersion Include="ZiggyCreatures.FusionCache" Version="2.9.0"/>
+        <PackageVersion Include="ZiggyCreatures.FusionCache.Serialization.SystemTextJson" Version="2.9.0"/>
+    </ItemGroup>
+</Project>

@@ -1,0 +1,7 @@
+<Project>
+    <PropertyGroup>
+        <DV>PATH_TO_STEAM/steamapps/common/Derail Valley</DV>
+        <DVManaged>$(DV)/DerailValley_Data/Managed/</DVManaged>
+        <AssemblySearchPaths>$(AssemblySearchPaths);$(DVManaged);</AssemblySearchPaths>
+    </PropertyGroup>
+</Project>
