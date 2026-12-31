@@ -8,6 +8,9 @@ namespace tvardero.USSignals.Hud;
 /// </summary>
 internal static class HudIcons
 {
+    /// <summary>What the names of the mod's images start with, and so those of the HUD elements showing them.</summary>
+    public const string PREFIX = "US ";
+
     private static readonly Dictionary<string, Sprite> Sprites = [];
 
     private static string _folder = "";
@@ -88,7 +91,7 @@ internal static class HudIcons
 
         // DV Signals sizes the image by its pixels, and names its HUD element after the sprite.
         var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-        sprite.name = "US " + name;
+        sprite.name = PREFIX + name;
         sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
         Sprites[name] = sprite;
         return sprite;

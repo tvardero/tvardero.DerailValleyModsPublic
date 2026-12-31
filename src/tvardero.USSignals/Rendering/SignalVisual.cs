@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Signals.Common;
 using Signals.Common.Aspects;
 using tvardero.USSignals.DvSignals;
@@ -60,6 +61,10 @@ internal sealed class SignalVisual : MonoBehaviour
             return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting | RouteReach.StraightToDiverging) : reach;
         }
     }
+
+    /// <summary>The aspect shown, in words, such as "Approach Diverging".</summary>
+    public string AspectName =>
+        _style == null ? "" : Regex.Replace(_style.AspectName(_indication), "(?<=[a-z])(?=[A-Z])", " ");
 
     /// <summary>The models of the mod's folder, for everything drawn beside the track.</summary>
     public static ModelLibrary Models => _models;

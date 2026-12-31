@@ -157,15 +157,21 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication) => _rulebook
-        .Show(_type,
-            !Stuck ? _reach.Fit(indication)
-            : _reach.HasFlag(RouteReach.Distant) ? Indication.Approach
-            : Reserved && _canRestrict ? Indication.Restricting
-            : Indication.Stop,
-            _reach.HasFlag(RouteReach.Distant))
+        .Show(_type, Given(indication), _reach.HasFlag(RouteReach.Distant))
         .Skip(_first)
         .Take(Heads)
         .ToArray();
+
+    /// <summary>The rulebook's name of the aspect the signal shows for the indication.</summary>
+    public virtual string AspectName(Indication indication) =>
+        _rulebook.ShownName(_type, Given(indication), _reach.HasFlag(RouteReach.Distant));
+
+    /// <summary>What the signal goes by when asked for the indication, which differs if no model fits it.</summary>
+    private Indication Given(Indication indication) =>
+        !Stuck ? _reach.Fit(indication)
+        : _reach.HasFlag(RouteReach.Distant) ? Indication.Approach
+        : Reserved && _canRestrict ? Indication.Restricting
+        : Indication.Stop;
 
     /// <summary>The indication as this signal can show it.</summary>
     protected Indication Fitted(Indication indication) => _reach.Fit(indication);
@@ -601,6 +607,8 @@ internal sealed class ColourPositionStyle : SignalStyle
 
     // There are no heads of a rulebook model to look up.
     public override void Show(Indication indication) => Indication = Fitted(indication);
+
+    public override string AspectName(Indication indication) => _book.ShownName(_isDwarf, Fitted(indication), _isDistant);
 
     public override Sprite HoverImage(Indication indication) =>
         HudIcons.ColourPosition(_isDwarf, _top, _bottom, _book.Show(_isDwarf, Fitted(indication), _isDistant));

@@ -28,6 +28,10 @@ internal sealed class CplRulebook
     private readonly Dictionary<string, CplAspect> _dwarf = [];
     private readonly Dictionary<string, CplAspect> _distant = [];
 
+    private readonly Dictionary<string, string> _mastShownAs = [];
+    private readonly Dictionary<string, string> _dwarfShownAs = [];
+    private readonly Dictionary<string, string> _distantShownAs = [];
+
     /// <summary>Whether the file says what distant signals show. Without that, they are not drawn in this style.</summary>
     public bool HasDistant => _distant.Count > 0;
 
@@ -47,14 +51,14 @@ internal sealed class CplRulebook
         Rulebook.OnlyKeys(root, "name", "signalType", "controlPoint", "distant");
         var models = Rulebook.Object(root, "controlPoint");
         Rulebook.OnlyKeys(models, "mast", "dwarf");
-        Read(Rulebook.Object(models, "mast"), rulebook._mast, Rulebook.RowNames(type));
-        Read(Rulebook.Object(models, "dwarf"), rulebook._dwarf, Rulebook.RowNames(type));
+        Read(Rulebook.Object(models, "mast"), rulebook._mast, rulebook._mastShownAs, Rulebook.RowNames(type));
+        Read(Rulebook.Object(models, "dwarf"), rulebook._dwarf, rulebook._dwarfShownAs, Rulebook.RowNames(type));
 
         if (root["distant"] != null)
         {
             var distant = Rulebook.Object(root, "distant");
             Rulebook.OnlyKeys(distant, "mast");
-            Read(Rulebook.Object(distant, "mast"), rulebook._distant, Rulebook.DistantRowNames(type));
+            Read(Rulebook.Object(distant, "mast"), rulebook._distant, rulebook._distantShownAs, Rulebook.DistantRowNames(type));
         }
         return rulebook;
     }
@@ -62,7 +66,11 @@ internal sealed class CplRulebook
     public CplAspect Show(bool dwarf, Indication indication, bool distant = false) =>
         (distant ? _distant : dwarf ? _dwarf : _mast)[Rulebook.RowName(Type, indication, distant)];
 
-    private static void Read(JObject set, Dictionary<string, CplAspect> rows, string[] names)
+    /// <summary>The name of the aspect shown for an indication, see <see cref="Rulebook.ShownName" />.</summary>
+    public string ShownName(bool dwarf, Indication indication, bool distant = false) =>
+        (distant ? _distantShownAs : dwarf ? _dwarfShownAs : _mastShownAs)[Rulebook.RowName(Type, indication, distant)];
+
+    private static void Read(JObject set, Dictionary<string, CplAspect> rows, Dictionary<string, string> shownAs, string[] names)
     {
         Rulebook.OnlyKeys(set, names);
 
@@ -70,7 +78,7 @@ internal sealed class CplRulebook
             if (set[name] == null)
                 throw Rulebook.Error(set, $"there is no {name}");
 
-        foreach (var row in Rulebook.Rows(set, names, Aspect)) rows.Add(row.Key, row.Value);
+        foreach (var row in Rulebook.Rows(set, names, Aspect, shownAs)) rows.Add(row.Key, row.Value);
     }
 
     private static CplAspect Aspect(JToken token)

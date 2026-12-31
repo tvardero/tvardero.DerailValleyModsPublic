@@ -61,9 +61,9 @@ internal sealed class Rulebook
     ];
 
     // The models in the order of the file, which is the order they are tried in.
-    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows)> _models = [];
+    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> _models = [];
 
-    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows)> _distants = [];
+    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> _distants = [];
 
     /// <summary>What the options list the rulebook as.</summary>
     public string Name { get; private set; } = "";
@@ -99,7 +99,8 @@ internal sealed class Rulebook
         foreach (var model in sets.Properties())
         {
             var type = types.First(t => t.Key() == model.Name);
-            rulebook._models.Add((type, Set(Object(sets, model.Name), type.Heads(), rulebook.Type)));
+            var shownAs = new Dictionary<string, string>();
+            rulebook._models.Add((type, Set(Object(sets, model.Name), type.Heads(), rulebook.Type, shownAs), shownAs));
         }
 
         if (!rulebook._models.Any(m => !m.Type.IsDwarf())) throw Error(sets, "there is no mast model");
@@ -148,7 +149,8 @@ internal sealed class Rulebook
             var names = DistantRowNames(Type);
             OnlyKeys(set, names);
             if (set[APPROACH] == null) throw Error(set, $"there is no {APPROACH}");
-            _distants.Add((type, Rows(set, names, token => Lights(token, type.Heads()))));
+            var shownAs = new Dictionary<string, string>();
+            _distants.Add((type, Rows(set, names, token => Lights(token, type.Heads()), shownAs), shownAs));
         }
 
         if (_distants.Count == 0) throw Error(sets, "there is no mast model");
@@ -216,6 +218,10 @@ internal sealed class Rulebook
     public HeadState[] Show(SignalType type, Indication indication, bool distant = false) =>
         (distant ? _distants : _models).First(m => m.Type == type).Rows[RowName(Type, indication, distant)];
 
+    /// <summary>The name of the aspect a model shows for an indication: another one than asked for if its row points there.</summary>
+    public string ShownName(SignalType type, Indication indication, bool distant = false) =>
+        (distant ? _distants : _models).First(m => m.Type == type).ShownAs[RowName(Type, indication, distant)];
+
     /// <summary>The name of the row for an indication.</summary>
     public static string RowName(SignallingType type, Indication indication, bool distant = false) => type != SignallingType.None
         ? indication.ToString()
@@ -273,20 +279,22 @@ internal sealed class Rulebook
         };
     }
 
-    private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type)
+    private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type,
+                                                     Dictionary<string, string> shownAs)
     {
         var names = RowNames(type);
         OnlyKeys(set, names);
         // Which rows a model has decides where it can stand. Stop is what every signal needs.
         if (set[STOP] == null) throw Error(set, $"there is no {STOP}");
-        return Rows(set, names, token => Lights(token, heads));
+        return Rows(set, names, token => Lights(token, heads), shownAs);
     }
 
     /// <summary>
     /// Reads the rows a set has of the names. A row is either what the signal shows, or the name of another row of the set whose
     /// aspect it shows instead, which may again name another one.
     /// </summary>
-    internal static Dictionary<string, T> Rows<T>(JObject set, string[] names, Func<JToken, T> read)
+    internal static Dictionary<string, T> Rows<T>(JObject set, string[] names, Func<JToken, T> read,
+                                                  Dictionary<string, string> shownAs)
     {
         var rows = new Dictionary<string, T>();
         foreach (var name in names)
@@ -294,15 +302,18 @@ internal sealed class Rulebook
             if (set[name] is not { } token) continue;
 
             var passed = new HashSet<string> { name };
+            var shown = name;
             while (token.Type == JTokenType.String)
             {
                 var other = (string)token!;
+                shown = other;
                 var next = set[other] ?? throw Error(token, $"there is no \"{other}\" in this set to show instead");
                 if (!passed.Add(other)) throw Error(token, $"{string.Join(", ", passed)} only replace each other");
                 token = next;
             }
 
             rows[name] = read(token);
+            shownAs[name] = shown;
         }
 
         return rows;
