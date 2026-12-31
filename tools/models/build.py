@@ -659,7 +659,9 @@ def build_semaphore_dwarf(n,arms=1):
             if f.calc_center_median().z>top+.23: f.material_index=BLACK
         p.finish(f'Body_LOD{q}')
     for i,(z,tag,(lx,lz)) in enumerate(zip(heads,tags,lamps)):
-        PIVOT=(0,ya,z); build_arm('Square',aspects,SEMA_DWARF,.72,tag); mounts([('Pivot'+('_'+tag if tag else ''),PIVOT)])
+        # Only the lowest head can show restricting, so the arm above it has no lunar roundel.
+        own=DWARF_ASPECTS['3'] if tag=='Top' and 'Restricting' in aspects else aspects
+        PIVOT=(0,ya,z); build_arm('Square',own,SEMA_DWARF,.72,tag); mounts([('Pivot'+('_'+tag if tag else ''),PIVOT)])
         lens(str(i+1),'C',(lx,ya+.024,lz),rl)
 
 MODELS={}
