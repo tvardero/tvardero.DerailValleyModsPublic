@@ -21,11 +21,16 @@ The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for 
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
 flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
 
+A rulebook decides what the heads show for each indication. There is one so far, `test`, which is the table below. To make
+your own, copy `Rulebooks/test.txt` in the mod's folder under another name, edit it (the file explains itself), restart the game
+and select it in the options. A rulebook can change what the heads show, but not add indications. B&O signals do not use it.
+
 A change of train length moves signals only when a save is loaded.
 
-In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's signal styles, restricting
-aspect and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
-player's own choice.
+In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, signal styles,
+restricting aspect and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
+player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
+Files of the same name should be the same on every machine.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf also loses a top head
@@ -48,6 +53,8 @@ Signals are placed by US practice, worked out from the track when a world loads:
   mast fits, a dwarf is used.
 - Pointing at a signal shows its id: station or post, track and the direction its trains run, such as "HB E1 east".
 - There are no intermediate block signals yet.
+
+The `test` rulebook:
 
 | Indication          | Top head (straight) | Bottom head (diverging) |
 |---------------------|---------------------|-------------------------|

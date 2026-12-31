@@ -24,6 +24,8 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     private RouteReach _reach;
 
+    private Rulebook _rulebook = null!;
+
     /// <summary>A dwarf without the top head, which would only ever show red. Its one head is the bottom one.</summary>
     private bool _lowerOnly;
 
@@ -40,19 +42,21 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     protected static bool FlashOn => Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
 
     /// <param name="reach">The routes the signal can ever have. It is built without what it then never shows.</param>
-    public static SignalStyle Create(HeadStyle style, RestrictingAspect restricting, bool dwarf, RouteReach reach, ModelLibrary models,
-                                     GameGlare glare, Transform root)
+    public static SignalStyle Create(HeadStyle style, Rulebook rulebook, RestrictingAspect restricting, bool dwarf, RouteReach reach,
+                                     ModelLibrary models, GameGlare glare, Transform root)
     {
         // B&O has its own lunar pair, so restricting is always that, whatever the option says.
         if (style == HeadStyle.ColourPosition) restricting = RestrictingAspect.Lunar;
 
-        // The second head is for diverging routes. A yellow restricting also needs a head of its own under the approach yellow.
-        var diverging = reach.Possible(Indication.DivergingApproach);
-        var yellow = restricting is RestrictingAspect.Yellow or RestrictingAspect.FlashingYellow;
-        var heads = diverging || yellow ? 2 : 1;
+        // The second head is there if the rulebook ever lights it, apart from restricting, which a one head signal shows on its one
+        // head. A yellow restricting also needs a head of its own under the approach yellow.
+        var lower = reach.PossibleOnes()
+            .Any(i => i != Indication.Restricting && rulebook.Heads(i, restricting, false).Bottom.Colour != HeadColour.Red);
+        var yellow = rulebook.Heads(Indication.Restricting, restricting, false).Bottom.Colour == HeadColour.Yellow;
+        var heads = lower || yellow ? 2 : 1;
 
         // Every colour that each head can ever show, in the letters the models are named by.
-        var states = reach.PossibleOnes().Select(i => AspectTable.Heads(i, restricting, heads == 1)).ToArray();
+        var states = reach.PossibleOnes().Select(i => rulebook.Heads(i, restricting, heads == 1)).ToArray();
         var colours = new[] { Letters(states.Select(s => s.Top.Colour)), Letters(states.Select(s => s.Bottom.Colour)) };
         if (heads == 1) colours = [colours[0]];
 
@@ -68,12 +72,13 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
             HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, reach, models, glare, root),
-            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
+            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours.Select(SemaphoreSet).ToArray(), models, glare, root),
             _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
         };
         created._singleHead = heads == 1 && !lowerOnly;
         created._lowerOnly = lowerOnly;
         created._reach = reach;
+        created._rulebook = rulebook;
         created.Restricting = restricting;
         created.Heads = heads;
         return created;
@@ -87,6 +92,10 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
             .Where(set.Contains)
             .Select(Letter));
     }
+
+    /// <summary>Semaphores come in a few sets of roundels only, so this is the first one with all the colours.</summary>
+    private static string SemaphoreSet(string colours) =>
+        new[] { "R", "YR", "GYR", "YRL", "GYRL" }.First(set => colours.All(c => set.IndexOf(c) >= 0));
 
     protected static char Letter(HeadColour colour) => colour switch
     {
@@ -123,7 +132,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>The first and second head the signal is built with. A signal with one head only uses the first.</summary>
     private (HeadState Top, HeadState Bottom) States(Indication indication)
     {
-        var (top, bottom) = AspectTable.Heads(indication, Restricting, _singleHead);
+        var (top, bottom) = _rulebook.Heads(indication, Restricting, _singleHead);
         return _lowerOnly ? (bottom, bottom) : (top, bottom);
     }
 

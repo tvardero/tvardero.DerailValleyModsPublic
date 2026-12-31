@@ -23,7 +23,7 @@ public enum RestrictingAspect
 }
 
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
-public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, RestrictingAspect Restricting, int TrainLength);
+public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, RestrictingAspect Restricting, int TrainLength, string Rulebook);
 
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
@@ -35,6 +35,7 @@ public class Settings : UnityModManager.ModSettings
     public HeadStyle MastStyle = HeadStyle.MultiChamber;
     public HeadStyle DwarfStyle = HeadStyle.MultiChamber;
     public RestrictingAspect Restricting = RestrictingAspect.Lunar;
+    public string Rulebook = Rulebooks.DEFAULT;
     public bool Spotlights = true;
 
     /// <summary>Track between two switches shorter than this cannot hold a train, so it gets no signals. In metres.</summary>
@@ -49,7 +50,7 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
-    private SharedSettings Own => new(MastStyle, DwarfStyle, Restricting, TrainLength);
+    private SharedSettings Own => new(MastStyle, DwarfStyle, Restricting, TrainLength, Rulebook);
 
     /// <summary>The settings in effect.</summary>
     public SharedSettings Shared => _host ?? Own;
@@ -69,6 +70,7 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>Takes the host's settings, or with null goes back to our own.</summary>
     public void FollowHost(SharedSettings? host)
     {
+        if (host is { Rulebook: var name } && !Rulebooks.Has(name)) Debug.LogWarning($"[US Signals] {MissingRulebook(name)}");
         _host = host;
         _trainLength = null;
         SignalVisual.RebuildAll();
@@ -90,6 +92,7 @@ public class Settings : UnityModManager.ModSettings
 
         var shared = Shared;
         GUI.enabled = !following;
+        RulebookDropdown(shared);
         var mast = (HeadStyle)Dropdown("Mast signal style", (int)shared.MastStyle, StyleNames);
         var dwarf = (HeadStyle)Dropdown("Dwarf signal style", (int)shared.DwarfStyle, StyleNames);
         var note = shared.Restricting == RestrictingAspect.Lunar ? null : "B&O signals have their own lunar lamps and always use lunar for restricting.";
@@ -108,6 +111,27 @@ public class Settings : UnityModManager.ModSettings
         if (GUILayout.Button("Dump signal placement", GUILayout.Width(250))) _dumpResult = dump();
         if (_dumpResult.Length > 0) GUILayout.Label(_dumpResult);
     }
+
+    private void RulebookDropdown(SharedSettings shared)
+    {
+        var name = shared.Rulebook;
+        var found = Rulebooks.Has(name);
+        // One we do not have is listed too, so that it shows as selected.
+        string[] names = found ? Rulebooks.Names : [..Rulebooks.Names, name];
+        var selected = Array.FindIndex(names, n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
+
+        string? warning = null;
+        if (!found) warning = MissingRulebook(name);
+        else if (shared.MastStyle == HeadStyle.ColourPosition || shared.DwarfStyle == HeadStyle.ColourPosition)
+            warning = "B&O signals have their own aspects and ignore the rulebook.";
+
+        var choice = Dropdown("Rulebook", selected, names, warning);
+        if (_host == null && choice != selected) Rulebook = names[choice];
+    }
+
+    private static string MissingRulebook(string name) =>
+        $"You do not have the rulebook \"{name}\", so signals show \"{Rulebooks.DEFAULT}\". " +
+        $"Put {name}.txt in the mod's Rulebooks folder and restart the game.";
 
     private void TrainLengthInput(int shown)
     {

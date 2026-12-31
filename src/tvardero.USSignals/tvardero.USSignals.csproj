@@ -35,6 +35,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="Assets/Rulebooks/test.txt" LogicalName="test.txt"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\tvardero.JetBrains.Annotations\tvardero.JetBrains.Annotations.csproj"/>
     </ItemGroup>
 

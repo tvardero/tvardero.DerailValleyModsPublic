@@ -19,6 +19,7 @@ public static class Main
     {
         _settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
         HudIcons.Setup(modEntry.Path);
+        Rulebooks.Load(modEntry.Path, modEntry.Logger);
         SignalVisual.Setup(_settings, new ModelLibrary(modEntry.Path), modEntry.Logger);
         _bridge = new DvSignalsBridge(modEntry.Info.Id, _settings, modEntry.Logger);
 
