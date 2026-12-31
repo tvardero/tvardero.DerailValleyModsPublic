@@ -12,6 +12,7 @@
     "facingSwitchGap": 12,
     "trailingSwitchGap": 8,
     "signalSearchLength": 250,
+    "crossingReach": 200,
     "sharedLeadLength": 40,
     "yardLeadLength": 34,
     "departureLeadLength": 250,

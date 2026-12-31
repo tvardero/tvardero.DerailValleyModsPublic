@@ -72,6 +72,7 @@ the options. A rulebook cannot add aspect names or heads. B&O signals have their
   - `facingSwitchGap` (12): How near the signal may stand to a switch it guards on the single track side.
   - `trailingSwitchGap` (8): The same on the side of a leg.
   - `signalSearchLength` (250): How much farther than that a clear place for a signal is looked for.
+  - `crossingReach` (200): A signal stands behind every rail crossing within this of where it would be, seen from the trains it holds, and behind the next one within this of that, so that no train waits on a crossing or between two.
   - `sharedLeadLength` (40): A lead shorter than this cannot serve all the tracks behind it with one signal.
   - `yardLeadLength` (34): The same for the lead out of a yard, which can be shorter.
   - `departureLeadLength` (250): The same for yards with passenger platforms, and yards with outbound tracks that run through to the mainline. Trains depart from those, so only a long lead takes the signals off the tracks.
@@ -141,7 +142,11 @@ Signals are placed by US practice, worked out from the track when a world loads:
   station.
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
 - Signals stand on the right, clear of the neighbouring track.
-- The mainline, a yard's through tracks and the long roads through a station have masts, and so has the exit from a passenger platform (a track named
+- A signal stands before a rail crossing, never past it or between two close together, so that its block holds them. Crossings
+  at different heights are bridges and do not count. Where there is no room between a crossing and the switch,
+  the signal goes behind the switch. A signal with a crossing between it and its switch shows stop while a train is on the
+  crossed track.
+- The mainline and a yard's through tracks have masts, and so has the exit from a passenger platform (a track named
   "-LP"). With the Passenger Jobs mod, its platforms count too, rural stations included (read from the mod's station list, so
   updates and custom stations carry over). In multiplayer the host's list counts for everyone. Everything else has dwarfs. Where no
   mast fits, a dwarf is used.

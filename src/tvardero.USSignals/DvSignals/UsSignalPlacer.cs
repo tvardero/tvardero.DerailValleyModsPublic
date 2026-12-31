@@ -251,6 +251,8 @@ public static class UsSignalPlacer
                 var (instance, placement) = Instantiate(signal, reach.HasFlag(RouteReach.Restricting));
                 var visual = ((Component)instance).GetComponentInChildren<SignalVisual>(true);
                 visual.Limit(reach);
+                if (signal.Crossed.Length > 0)
+                    ((Component)instance).gameObject.AddComponent<CrossingGuard>().Tracks = signal.Crossed.Select(t => _world.Tracks[t]).ToArray();
                 visual.gameObject.AddComponent<HudLabel>().Text = name;
 
                 if (signal.Port == 0)

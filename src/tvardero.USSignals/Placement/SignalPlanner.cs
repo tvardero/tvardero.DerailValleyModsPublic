@@ -12,7 +12,11 @@ namespace tvardero.USSignals.Placement;
 /// <param name="Governs">The name of the line or yard track whose trains the signal is for.</param>
 /// <param name="Rule">Why there is a signal here.</param>
 internal sealed record PlannedSignal(int Switch, int Port, int Track, int Point, bool AwayIsForward, bool Dwarf, int Routes,
-                                     string Governs, string Rule, string KindReason, bool LastResort);
+                                     string Governs, string Rule, string KindReason, bool LastResort)
+{
+    /// <summary>The tracks that cross the signal's own between it and its switch.</summary>
+    public int[] Crossed { get; init; } = [];
+}
 
 /// <summary>A side of a switch that was considered and got no signal.</summary>
 internal sealed record SkippedSignal(int Switch, int Port, string Governs, string Reason);
@@ -39,7 +43,7 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// <item>A spur has no signals, not even at its exit, and neither has abandoned track.</item>
 /// <item>The buffer end of a track gets no signal.</item>
 /// <item>A signal stands to the right of its track, behind the point where it would foul the neighbouring one.</item>
-/// <item>The mainline, through tracks and run tracks have masts, everything else dwarfs.</item>
+/// <item>The mainline, through tracks and platform exits have masts, everything else dwarfs.</item>
 /// </list>
 /// </summary>
 internal sealed class SignalPlanner
@@ -133,6 +137,7 @@ internal sealed class SignalPlanner
         _map = StationMap.Build(_layout, _variables, _platforms);
         BuildGrid();
         BuildLinks();
+        FindCrossings();
         FindHandThrown();
         MarkOrdinary();
         FindSingleLineStations();
@@ -151,6 +156,7 @@ internal sealed class SignalPlanner
             else skipped.Add(new SkippedSignal(pair.Key.Switch, pair.Key.Port, pair.Value.Governs, why));
         }
 
+        BehindCrossings(places);
         places.Sort();
         var signalled = new HashSet<(int, int)>(places.Select(p => (p.Switch, p.Port)));
         var signals = new List<PlannedSignal>();
@@ -160,17 +166,58 @@ internal sealed class SignalPlanner
             var link = _links[(switchIndex, port)];
             var mast = _mastExits.TryGetValue((switchIndex, port), out var because) ? because : MastFor(link);
             // A station's single line can be too short to clear the tracks beside it. Its signals stand there all the same.
-            if ((Stand(link, port, rule == RUN_TRACK, mast) ?? (_singleLine.ContainsKey((switchIndex, port)) ? Squeeze(link, port) : null)) is not { } spot)
+            if ((Stand(link, port, mast) ?? (_singleLine.ContainsKey((switchIndex, port)) ? Squeeze(link, port) : null)) is not { } spot)
             {
                 skipped.Add(new SkippedSignal(switchIndex, port, link.Governs, NO_ROOM));
                 continue;
             }
 
             var routes = HasDivergingRoute(switchIndex, port, signalled) ? 2 : 1;
-            signals.Add(new PlannedSignal(switchIndex, port, spot.Track, spot.Point, spot.Forward, spot.Dwarf, routes, link.Governs, rule, spot.Reason, spot.LastResort));
+            var crossed = link.Crossings.Where(c => c.At < spot.Distance && link.Parts.All(part => part.Track != c.Other))
+                              .Select(c => c.Other)
+                              .Distinct()
+                              .ToArray();
+            signals.Add(new PlannedSignal(switchIndex, port, spot.Track, spot.Point, spot.Forward, spot.Dwarf, routes, link.Governs, rule, spot.Reason, spot.LastResort)
+            {
+                Crossed = crossed,
+            });
         }
 
         return new SignalPlan(signals, skipped, _map, _variables);
+    }
+
+    /// <summary>
+    /// Where crossings leave no room for a signal before its switch, it goes behind that switch, on each way that leads to it.
+    /// </summary>
+    private void BehindCrossings(List<(int Switch, int Port, string Rule)> places)
+    {
+        var taken = new HashSet<(int, int)>(places.Select(p => (p.Switch, p.Port)));
+        // Those moved back, which may have to move back once more where the legs run close together.
+        var moved = new HashSet<(int, int)>();
+        for (var i = 0; i < places.Count; i++)
+        {
+            var (switchIndex, port, rule) = places[i];
+            var link = _links[(switchIndex, port)];
+            if ((link.Crossings.Count == 0 && !moved.Contains((switchIndex, port))) || link.To is not { } far || Stand(link, port) != null
+                || (_singleLine.ContainsKey((switchIndex, port)) && Squeeze(link, port) != null))
+            {
+                continue;
+            }
+
+            var behind = Enumerable.Range(0, _layout.Switches[far.Switch].Ports.Length)
+                                   .Where(p => (far.Port == 0) != (p == 0) && taken.Add((far.Switch, p)))
+                                   .ToList();
+            if (behind.Count == 0) continue;
+
+            places.RemoveAt(i--);
+            foreach (var p in behind)
+            {
+                places.Add((far.Switch, p, rule));
+                moved.Add((far.Switch, p));
+                // A station's single line is as short behind the switch.
+                if (_singleLine.TryGetValue((switchIndex, port), out var line)) _singleLine[(far.Switch, p)] = line;
+            }
+        }
     }
 
     /// <summary>
@@ -551,6 +598,9 @@ internal sealed class SignalPlanner
         public bool Through => !Ordinary && Name.StartsWith("[Y]") && Name.Contains("[--]") && Length >= PassthroughLength;
 
         public double PassthroughLength;
+
+        /// <summary>How far from the switch the rail crossings are.</summary>
+        public readonly List<(double At, int Other)> Crossings = [];
     }
 
     private void BuildLinks()
@@ -559,6 +609,24 @@ internal sealed class SignalPlanner
         {
             var ports = _layout.Switches[s].Ports;
             for (var p = 0; p < ports.Length; p++) _links[(s, p)] = Walk(ports[p].Track, ports[p].Start);
+        }
+    }
+
+    /// <summary>Notes on each link how far from its switch the rail crossings on it are.</summary>
+    private void FindCrossings()
+    {
+        var crossings = Crossings.Find(_layout).ToLookup(c => c.Track);
+        foreach (var link in _links.Values)
+        {
+            var before = 0.0;
+            foreach (var (track, forward) in link.Parts)
+            {
+                var length = TrackLayout.Length(_layout.Tracks[track]);
+                link.Crossings.AddRange(crossings[track].Select(c => (before + (forward ? c.Distance : length - c.Distance), c.Other)));
+                before += length;
+            }
+
+            link.Crossings.Sort();
         }
     }
 
@@ -714,7 +782,7 @@ internal sealed class SignalPlanner
     }
 
     /// <summary>The first place next to the track, going away from the switch, that is clear of all other tracks.</summary>
-    private Spot? Stand(Link link, int port, bool runTrack = false, string? mastBecause = null)
+    private Spot? Stand(Link link, int port, string? mastBecause = null)
     {
         // No signal faces into a closed yard, so one on its lead may stand past the middle.
         var whole = link.YardTrack == null && IsClosed(link);
@@ -723,7 +791,7 @@ internal sealed class SignalPlanner
                     ?? Find(link, port, _variables.SqueezedTrackClearance, _variables.DwarfClearance, true, whole);
         // A numbered track, a lead and a siding are not passthrough, so they get dwarfs.
         var mainline = link.Mainline && link.YardTrack == null;
-        if (!mainline && !link.Through && !runTrack && mastBecause == null) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;
+        if (!mainline && !link.Through && mastBecause == null) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;
 
         var mast = Find(link, port, _variables.TrackClearance, _variables.MastClearance, false)
                    ?? Find(link, port, _variables.TightTrackClearance, _variables.MastClearance, false);
@@ -752,6 +820,13 @@ internal sealed class SignalPlanner
         var limit = link.To == null || whole ? link.Length : link.Length / 2.0;
         double first = port == 0 ? _variables.FacingSwitchGap : _variables.TrailingSwitchGap;
         var own = new HashSet<int>(link.Parts.Select(part => part.Track));
+
+        // A train held here must not stand on a crossing, so the signal goes behind all that are close.
+        var held = 0.0;
+        foreach (var (at, _) in link.Crossings)
+            if (at <= Math.Max(held, first) + _variables.CrossingReach) held = at;
+
+        if (held > 0.0) (first, limit) = (Math.Max(first, held + _variables.TrackClearance), link.Length);
         var walked = 0.0;
         Point3? previous = null;
 

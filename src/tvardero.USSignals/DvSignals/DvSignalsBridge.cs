@@ -15,6 +15,7 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
 {
     private readonly DivergingRoutes _diverging = new(modId, logger);
     private readonly SpurStop _spurs = new(modId, logger);
+    private readonly CrossingStop _crossings = new(modId, logger);
     private SignalPack? _pack;
 
     /// <summary>DV Signals' settings and their field with the selected pack.</summary>
@@ -87,12 +88,14 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
                 UsSignalPlacer.Install(_pack!, options, logger);
                 _diverging.Install();
                 _spurs.Install();
+                _crossings.Install();
             }
             else
             {
                 UsSignalPlacer.Uninstall();
                 _diverging.Uninstall();
                 _spurs.Uninstall();
+                _crossings.Uninstall();
             }
 
             // Signals already in the world keep every lamp while DV Signals' own code decides what they show.

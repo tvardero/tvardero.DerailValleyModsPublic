@@ -30,6 +30,12 @@ internal sealed record SignalPlacementVariables
     /// <summary>How much farther than that a clear place for a signal is looked for.</summary>
     public float SignalSearchLength { get; init; } = 250f;
 
+    /// <summary>
+    /// A signal stands behind every rail crossing within this of where it would be, seen from the trains it holds, and behind
+    /// the next one within this of that, so that no train waits on a crossing or between two.
+    /// </summary>
+    public float CrossingReach { get; init; } = 200f;
+
     /// <summary>A lead shorter than this cannot serve all the tracks behind it with one signal.</summary>
     public float SharedLeadLength { get; init; } = 40f;
 
