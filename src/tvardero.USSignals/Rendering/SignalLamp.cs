@@ -89,7 +89,7 @@ internal sealed class SignalLamp
             _glare.SetPropertyBlock(_tint);
         }
 
-        // The hood light and its shadows are only worth their cost up close. Fade over the last fifth of the distance.
+        // The hood light is only worth its cost up close. Fade over the last fifth of the distance.
         var near = Mathf.Clamp01((Tuning.HOOD_DISTANCE - distance) / (Tuning.HOOD_DISTANCE * 0.2f));
         var cast = lit && settings.Spotlights;
 
@@ -110,18 +110,15 @@ internal sealed class SignalLamp
     }
 
     /// <summary>
-    /// Short range light in front of the lens, for the reflection inside the hood. Its shadows keep it from shining through the
-    /// head. It stays more than the shadow near plane (0.1 m) away from the head, or the head casts none.
+    /// Short range light for the reflection inside the hood. A wide cone that starts at the lens and points forward, so
+    /// nothing behind the lit face gets any: not the pole of a dwarf, the other heads or the back of the signal.
     /// </summary>
     private Light CreateGlow()
     {
-        var light = AddLight("Glow", _center + Vector3.forward * 0.12f);
-        light.type = LightType.Point;
+        var light = AddLight("Glow", _center);
+        light.type = LightType.Spot;
+        light.spotAngle = 160f;
         light.range = 0.35f;
-        light.shadows = LightShadows.Hard;
-        light.shadowNearPlane = 0.1f;
-        light.shadowBias = 0.005f;
-        light.shadowNormalBias = 0f;
         light.renderMode = LightRenderMode.ForcePixel;
         return light;
     }
