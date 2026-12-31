@@ -45,6 +45,9 @@ internal sealed class SignalPlanner
     /// <summary>A lead shorter than this cannot serve all the tracks behind it with one signal.</summary>
     private const double LEAD_ROOM = 40.0;
 
+    /// <summary>The same for the lead out of a yard: the one of Harbor's C yard is 35 m.</summary>
+    private const double YARD_LEAD_ROOM = 34.0;
+
     /// <summary>
     /// The same for yards with passenger platforms, and yards with outbound tracks that run through to the mainline. Trains depart
     /// from those, so only a long lead takes the signals off the tracks.
@@ -160,7 +163,7 @@ internal sealed class SignalPlanner
             if (!service && !ReachesMainline(pair.Key)) continue;
 
             var yard = link.YardTrack == null ? "" : NumberedTrack.Match(link.YardTrack).Groups["yard"].Value;
-            var room = passenger.Contains(yard) || (departures.Contains(yard) && link.To is { } far && ReachesMainline(far)) ? DEPARTURE_LEAD_ROOM : LEAD_ROOM;
+            var room = passenger.Contains(yard) || (departures.Contains(yard) && link.To is { } far && ReachesMainline(far)) ? DEPARTURE_LEAD_ROOM : YARD_LEAD_ROOM;
             var at = pair.Key;
             var best = at;
             var visited = new HashSet<(int, int)> { at };
