@@ -116,7 +116,8 @@ and `dwarf`. A change takes a game restart. A file with an error is not used, an
 PRR signals, in both forms, take their aspects from `Rulebooks/PRRStyleHeads`, picked by `signalType` the same way. These are
 written like any rulebook, with `mast1`, `mast2`, `dwarf1` (the small "pot" dwarf) and `dwarf2` (two sets of lamps on a
 backboard). On a head, `R` is the level lamps (on a lower head the centre lamp), `Y` the "/" lamps, `G` the upright ones and `L`
-the "\\" ones. Position light lamps are amber on masts and white on dwarfs.
+the "\\" ones. Position light lamps are amber on masts and white on dwarfs. In colour position
+form `dwarf1` is all white too, and `dwarf2` has a red stop pair.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. Only signals at

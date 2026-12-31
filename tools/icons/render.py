@@ -179,7 +179,7 @@ def position_light(dwarf, pot=False):
         icon = Icon(height(dwarf))
         colour = state[-1]
         if dwarf:
-            fill = COLOURS['R' if coloured and colour == 'R' else 'L']
+            fill = COLOURS['R' if coloured and colour == 'R' and not pot else 'L']
         else:
             fill = COLOURS[colour] if coloured else COLOURS['Y']
         spread = 11 if dwarf else 21
