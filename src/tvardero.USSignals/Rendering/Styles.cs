@@ -34,6 +34,11 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     {
         // Lunar lamps and roundels are only built in when restricting uses them.
         var lunar = restricting == RestrictingAspect.Lunar;
+
+        // A yellow restricting needs a head of its own under the approach yellow, so a one-head mast gets a second one. B&O
+        // has no heads to add: there its lit marker already tells approach from restricting.
+        var yellow = restricting is RestrictingAspect.Yellow or RestrictingAspect.FlashingYellow;
+        if (!dwarf && routes == 1 && yellow && style != HeadStyle.ColourPosition) routes = 2;
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, routes, models, glare, root),
@@ -41,7 +46,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
             HeadStyle.Semaphore => new SemaphoreStyle(lunar, dwarf, routes, models, glare, root),
             _ => new MultiChamberStyle(lunar, dwarf, routes, models, glare, root),
         };
-        created._singleHead = !dwarf && routes == 1;
+        created._singleHead = !dwarf && routes == 1 && !yellow;
         created._restricting = restricting;
         return created;
     }

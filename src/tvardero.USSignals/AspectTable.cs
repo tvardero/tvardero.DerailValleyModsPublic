@@ -21,9 +21,7 @@ internal static class AspectTable
         return indication switch
         {
             Indication.Clear => (G, R),
-            // On one head, approach is the yellow that restricting would be mistaken for. Clear stays solid: flashing green
-            // there would read as advance approach.
-            Indication.Approach => (singleHead ? slowYellow : Y, R),
+            Indication.Approach => (Y, R),
             Indication.DivergingClear => (R, slowGreen),
             Indication.DivergingApproach => (R, slowYellow),
             Indication.Restricting => (singleHead ? Restricting(restricting) : R, Restricting(restricting)),

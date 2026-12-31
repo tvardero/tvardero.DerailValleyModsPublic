@@ -28,8 +28,8 @@ flashing red, flashing yellow or solid yellow. Press Save to apply.
 | Diverging approach  | red                 | yellow                  |
 | Restricting         | red                 | as selected             |
 
-With restricting set to solid yellow, the bottom head flashes for diverging clear and diverging approach, and a one-head signal
-flashes its yellow for approach.
+With restricting set to solid yellow, the bottom head flashes for diverging clear and diverging approach. With either yellow, a
+signal that would have one head gets a second, bottom one for restricting (except B&O, which has no separate heads).
 | Stop                | red                 | red                     |
 
 Masts and dwarfs follow the same rules. A signal into an occupied block stays at stop until you reserve its route with the comms
