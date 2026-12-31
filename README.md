@@ -21,8 +21,8 @@ The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for 
 searchlight, colour position light (B&O), semaphore, position light (PRR) or colour position light (PRR). Press Save to apply.
 
 Two signs are placed from the track layout. A yard limit sign stands on every line from the open line into a station with
-yards, beside the entry signal, or before the first switch where there is none. A track end sign stands shortly before
-every dead end, beside the track, except at the far ends of turntable stalls.
+yards, beside the entry signal, or before the first switch where there is none. A track end sign stands in the middle of the track
+before every dead end, just in front of its buffer stop where there is one, except at the far ends of turntable stalls.
 
 A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
 To make your own, copy `Rulebooks/test.json` in the mod's folder to another file, change its `name`, edit it, restart the game and select it in

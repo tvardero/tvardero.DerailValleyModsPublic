@@ -11,19 +11,24 @@ internal enum SignKind
 /// <param name="Facing">
 /// Where its front looks, level and of length 1: back towards the train it is for.
 /// </param>
-/// <param name="Track">The track it stands next to.</param>
+/// <param name="Track">The track it stands at.</param>
 /// <param name="Where">The station for a yard limit, the track for a track end.</param>
-internal sealed record PlannedSign(SignKind Kind, Point3 Position, Point3 Facing, int Track, string Where);
+/// <param name="FromEnd">
+/// For a track end, the middle of the track from the dead end back, so that it can be moved in front of what stands there.
+/// </param>
+internal sealed record PlannedSign(SignKind Kind, Point3 Position, Point3 Facing, int Track, string Where,
+                                   IReadOnlyList<Point3>? FromEnd = null);
 
 /// <param name="NoRoom">Places that should have a sign, but have no room for one.</param>
 internal sealed record SignPlan(List<PlannedSign> Signs, int NoRoom);
 
 /// <summary>
-/// Decides where signs stand, to the right of the train they are for, or to its left where another track leaves no room:
+/// Decides where signs stand:
 /// <list type="bullet">
 /// <item>A yard limit sign on every line from the open line into a station with yards, beside the entry signal, or before
-/// the first switch where there is none.</item>
-/// <item>A track end sign shortly before every dead end, except those of turntable stalls.</item>
+/// the first switch where there is none. It stands to the right of the train it is for, or to its left where another track
+/// leaves no room.</item>
+/// <item>A track end sign in the middle of the track, shortly before every dead end except those of turntable stalls.</item>
 /// </list>
 /// </summary>
 internal sealed class SignPlanner
@@ -42,15 +47,14 @@ internal sealed class SignPlanner
     /// <summary>How far back from there, or from the signal, to look for room.</summary>
     private const double YARD_LIMIT_SEARCH = 40.0;
 
-    /// <summary>A track end sign. It stands beside the track, so that it does not run into the game's buffer stops.</summary>
-    private const double TRACK_END_OFFSET = 2.2;
+    /// <summary>How far before the end a track end sign stands, where there is no buffer stop to stand in front of.</summary>
+    private const double BEFORE_END = 0.5;
 
-    private const double BEFORE_END = 2.0;
+    /// <summary>How much of the track before a dead end is kept with its sign.</summary>
+    private const double KEPT_FROM_END = 30.0;
 
-    /// <summary>How near to any track the two signs may stand, to stay clear of its cars.</summary>
+    /// <summary>How near to any track a yard limit sign may stand, to stay clear of its cars.</summary>
     private const double YARD_LIMIT_CLEARANCE = 2.6;
-
-    private const double TRACK_END_CLEARANCE = 1.9;
 
     /// <summary>Two track ends this close are one piece of railway, even if the game does not connect them.</summary>
     private const double GAP = 2.0;
@@ -170,24 +174,38 @@ internal sealed class SignPlanner
             var points = _layout.Tracks[last].Points;
             if (AtTurntable(points[forward ? points.Length - 1 : 0])) continue;
 
-            if (!TryTrackEnd(line, TRACK_END_OFFSET, current.Name) && !TryTrackEnd(line, -TRACK_END_OFFSET, current.Name)) _noRoom++;
+            var fromEnd = Along(line).TakeWhile(step => step.Walked <= KEPT_FROM_END)
+                                     .Select(step => _layout.Tracks[step.Track].Points[step.Point])
+                                     .ToList();
+            if (OnTrack(fromEnd, BEFORE_END) is not var (position, away)) continue;
+
+            _signs.Add(new PlannedSign(SignKind.TrackEnd, position, away, track, current.Name, fromEnd));
         }
     }
 
-    /// <param name="line">The track from its dead end on. Walking it is like walking away from a switch.</param>
-    private bool TryTrackEnd(List<(int Track, bool Forward)> line, double offset, string name)
+    /// <summary>The place on the middle of a track this far from its end, and the way from there away from the end.</summary>
+    /// <param name="fromEnd">Points of the track, from the end back. A distance beyond them gives the last place.</param>
+    public static (Point3 Position, Point3 Away)? OnTrack(IReadOnlyList<Point3> fromEnd, double distance)
     {
-        foreach (var (track, point, forward, walked) in Along(line))
-        {
-            if (walked < BEFORE_END) continue;
-            if (walked > BEFORE_END + 20.0) break;
-            if (Beside(track, point, forward, offset) is not var (position, away) || !Clear(position, TRACK_END_CLEARANCE)) continue;
+        (Point3, Point3)? found = null;
+        var walked = 0.0;
 
-            _signs.Add(new PlannedSign(SignKind.TrackEnd, position, away, track, name));
-            return true;
+        for (var i = 1; i < fromEnd.Count; i++)
+        {
+            var (a, b) = (fromEnd[i - 1], fromEnd[i]);
+            var level = Level(a, b);
+            if (level < 1e-6) continue;
+
+            var length = TrackLayout.Distance(a, b);
+            var part = Math.Min(Math.Max((distance - walked) / length, 0.0), 1.0);
+            found = (new Point3(a.X + (b.X - a.X) * part, a.Y + (b.Y - a.Y) * part, a.Z + (b.Z - a.Z) * part),
+                     new Point3((b.X - a.X) / level, 0, (b.Z - a.Z) / level));
+
+            walked += length;
+            if (walked >= distance) break;
         }
 
-        return false;
+        return found;
     }
 
     private static bool IsTurntable(Track track) => track.Name.Contains("Turntable Track");

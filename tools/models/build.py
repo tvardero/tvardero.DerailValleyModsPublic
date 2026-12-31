@@ -383,12 +383,13 @@ def build_yardlimit():
             lettering(p,'YARD',.059,0,z+.028,0,YF-.002); lettering(p,'LIMIT',.059,0,z-.028,0,YF-.002)
         p.finish(f'Body_LOD{q}',sign_mats())
 def build_endoftrack():
-    h=.3; z=1.0; n=4; c=2*h/n
+    """Stands between the rails: a thin post that runs down into the gravel, without a foundation."""
+    h=.3; z=1.0; n=4; c=2*h/n; y=-.032
     for q in(0,1,2):
-        p=Part(q); post(p,z); plate(p,[(-h,z-h),(h,z-h),(h,z+h),(-h,z+h)],YF,BLACK)
+        p=Part(q); p.cyl((0,0,-.6),(0,0,z),.02,STEEL,seg=max(6,p.seg//2)); plate(p,[(-h,z-h),(h,z-h),(h,z+h),(-h,z+h)],y,BLACK)
         for i in range(n):
             for j in range(n):
-                if (i+j)%2: x0,z0=-h+i*c,z-h+j*c; flat(p,[(x0,z0),(x0+c,z0),(x0+c,z0+c),(x0,z0+c)],YF-.001,YEL)
+                if (i+j)%2: x0,z0=-h+i*c,z-h+j*c; flat(p,[(x0,z0),(x0+c,z0),(x0+c,z0+c),(x0,z0+c)],y-.001,YEL)
         p.finish(f'Body_LOD{q}',sign_mats())
 def build_speed(shape):
     z=2.0
