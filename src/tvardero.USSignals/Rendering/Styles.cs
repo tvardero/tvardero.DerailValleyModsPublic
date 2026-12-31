@@ -20,6 +20,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>How much farther from the track than other styles this one stands, in metres.</summary>
     public virtual float ExtraTrackDistance => 0f;
 
+    /// <summary>Where a plate below the lowest head goes on the mast, if there is a mast.</summary>
+    protected Vector3? MarkerMount;
+
     /// <summary>Which set of the rulebook the signal follows.</summary>
     private SignalType _type;
 
@@ -63,6 +66,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
             {
                 _headStyle = style, _dwarf = dwarf, _reach = reach, Heads = 1,
             };
+            position.MarkDistant();
             return position;
         }
 
@@ -103,7 +107,14 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         created._reach = reach;
         created._rulebook = rulebook;
         created.Heads = heads;
+        created.MarkDistant();
         return created;
+    }
+
+    /// <summary>A D plate tells a distant from a signal that a train has to stop at.</summary>
+    private void MarkDistant()
+    {
+        if (_reach.HasFlag(RouteReach.Distant) && MarkerMount is { } mount) Spawn("Marker_D", mount);
     }
 
     /// <summary>The colours a head has lamps for, from the top of a head. Every head has at least the red one.</summary>
@@ -183,6 +194,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     protected Vector3[] SpawnMast(int heads, string kind = "Mast")
     {
         var mast = Spawn($"{kind}_{heads}Head");
+        MarkerMount = mast.Mounts["Mount_Marker"];
         string[] places = heads switch { 1 => ["Top"], 2 => ["Top", "Bottom"], _ => ["Top", "Middle", "Bottom"] };
         return places.Select(place => mast.Mounts["Mount_" + place]).ToArray();
     }
@@ -413,6 +425,8 @@ internal sealed class ColourPositionStyle : SignalStyle
         else
         {
             var mast = Spawn("CPL_Mast");
+            // The mast's own marker mount is above the head, where the marker lamps are.
+            MarkerMount = mast.Mounts["Mount_Bar_Bottom"] + Vector3.down * 0.45f;
             AddPairs(Spawn($"CPL_Head_{pairs}", mast.Mounts["Mount_Top"]), pairs);
             _top = top.Length > 0 ? Bars.First(b => top.All(b.Contains)) : "";
             _bottom = bottom.Length > 0 ? Bars.First(b => bottom.All(b.Contains)) : "";

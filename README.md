@@ -55,7 +55,7 @@ the options. A rulebook cannot add aspect names or heads. B&O signals have their
 - `distant` holds the distant signals: `mast1`, `mast2`, `mast3`. A rulebook without it has none. Their aspects say what the
   next signal shows: `ApproachClear`, `ApproachDiverging`, `ApproachRestricting` and `Approach`, which every model needs. A
   next signal at clear or approach is `ApproachClear`, at a diverging aspect `ApproachDiverging`, and at stop `Approach`. A
-  distant never shows stop and ends no block.
+  distant never shows stop and ends no block. A D plate below its head marks it.
 - `variables` holds numbers in metres: `trainLength` (200 if missing), `maxDistantDistance` (800 if missing) and `minDistantDistance` (400). A distant stands
   the first before its signal, or closer where the signal before leaves less room, down to the second; otherwise there is
   none. It stands on the open line, and only where a train has no other way to the signal. Changing these needs a save reload.
