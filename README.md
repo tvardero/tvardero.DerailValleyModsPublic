@@ -14,7 +14,8 @@ no speed signalling yet.
 3. Download `tvardero.USSignals-<version>.zip` from [Releases](https://github.com/tvardero/tvardero.DerailValleyModsPublic/releases).
 4. Drop the zip onto the Mods tab of Unity Mod Manager.
 
-The mod selects itself as the Custom Pack of DV Signals, unless another pack is selected there.
+The mod selects itself as the Custom Pack of DV Signals, unless another pack is selected there. It changes DV Signals only
+while it is on and selected. The signals of a loaded world stay until the save is loaded again.
 
 The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals and one for dwarfs: multi-chamber,
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,

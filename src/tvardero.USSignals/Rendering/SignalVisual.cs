@@ -36,11 +36,25 @@ internal sealed class SignalVisual : MonoBehaviour
     private SignalStyle? _style;
     private HeadStyle _builtStyle;
     private RestrictingAspect _builtRestricting;
+    private RouteReach _builtReach;
     private GameObject? _view;
     private Rust? _rust;
     private Indication _indication = Indication.Stop;
     private float _wakeAt;
     private bool _snap = true;
+
+    /// <summary>
+    /// Nothing is left out unless DV Signals tells diverging routes as we do, or it could ask for a lamp that is not there. A
+    /// mast placed for one route has no diverging aspects, whoever placed it.
+    /// </summary>
+    private RouteReach Reach
+    {
+        get
+        {
+            var reach = DivergingRoutes.Patched ? _reach : RouteReach.All;
+            return Routes == 1 ? reach & RouteReach.AnyStraight : reach;
+        }
+    }
 
     private HeadStyle SelectedStyle => Dwarf ? _settings.DwarfStyle : _settings.MastStyle;
 
@@ -57,7 +71,8 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         foreach (var visual in Alive.ToArray())
         {
-            if (visual == null || (visual._builtStyle == visual.SelectedStyle && visual._builtRestricting == _settings.Restricting))
+            if (visual == null || (visual._builtStyle == visual.SelectedStyle && visual._builtRestricting == _settings.Restricting
+                                   && visual._builtReach == visual.Reach))
                 continue;
             visual.Build();
             visual.RefreshHighlight();
@@ -102,9 +117,8 @@ internal sealed class SignalVisual : MonoBehaviour
             _view.transform.SetParent(transform, false);
             _builtStyle = SelectedStyle;
             _builtRestricting = _settings.Restricting;
-            // A mast placed for one route has no diverging aspects, whoever placed it.
-            var reach = Routes == 1 ? _reach & RouteReach.AnyStraight : _reach;
-            _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, reach, _models, _glare, _view.transform);
+            _builtReach = Reach;
+            _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, _builtReach, _models, _glare, _view.transform);
             _style.Show(_indication);
             SetHoverImages(_style);
             // +X is towards the track.

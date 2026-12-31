@@ -13,8 +13,16 @@ namespace tvardero.USSignals.DvSignals;
 /// </summary>
 internal sealed class DvSignalsBridge(string modId, Settings options, UnityModManager.ModEntry.ModLogger logger)
 {
-    private readonly DivergingRoutes _diverging = new(modId);
+    private readonly DivergingRoutes _diverging = new(modId, logger);
     private SignalPack? _pack;
+
+    /// <summary>DV Signals' settings and their field with the selected pack.</summary>
+    private (object Settings, FieldInfo CustomPack)? _selection;
+
+    /// <summary>
+    /// Whether the mod is on and our pack is the one selected in DV Signals. Only then is anything of DV Signals changed.
+    /// </summary>
+    public static bool Active { get; private set; }
 
     /// <summary>Why the signals could not be added, or empty.</summary>
     public string Status { get; private set; } = "";
@@ -29,12 +37,11 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
             var pack = build();
             Packs(manager)[modId] = pack;
             _pack = pack;
-            UsSignalPlacer.Install(pack, options, logger);
-            _diverging.Install();
 
             var mod = Reflect.Find("Signals.Game.SignalsMod");
             var settings = mod.GetProperty("Settings", Reflect.STATIC)!.GetValue(null);
             var custom = settings.GetType().GetField("CustomPack", Reflect.INSTANCE)!;
+            _selection = (settings, custom);
 
             // Select our pack, unless the player already picked another one.
             var selected = custom.GetValue(settings) as string;
@@ -50,15 +57,48 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
             Status = "Could not add the signals to DV Signals, see the Unity Mod Manager log.";
             logger.LogException("DV Signals registration", e);
         }
+
+        Sync();
     }
 
     public void Unregister()
     {
         if (_pack == null) return;
-        UsSignalPlacer.Uninstall();
-        _diverging.Uninstall();
         Packs(Reflect.Find("Signals.Game.SignalManager")).Remove(modId);
         _pack = null;
+        Sync();
+    }
+
+    /// <summary>
+    /// Puts our changes to DV Signals in or takes them out, following <see cref="Active" />. DV Signals says nothing when another
+    /// pack is picked, so this is called every frame.
+    /// </summary>
+    public void Sync()
+    {
+        var active = _pack != null && _selection is var (settings, custom) && custom.GetValue(settings) as string == modId;
+        if (active == Active) return;
+        Active = active;
+
+        try
+        {
+            if (active)
+            {
+                UsSignalPlacer.Install(_pack!, options, logger);
+                _diverging.Install();
+            }
+            else
+            {
+                UsSignalPlacer.Uninstall();
+                _diverging.Uninstall();
+            }
+
+            // Signals already in the world keep every lamp while DV Signals' own code decides what they show.
+            SignalVisual.RebuildAll();
+        }
+        catch (Exception e)
+        {
+            logger.LogException("DV Signals changes", e);
+        }
     }
 
     private static IDictionary Packs(Type manager) => (IDictionary)manager.GetField("InstalledPacks", Reflect.STATIC)!.GetValue(null);

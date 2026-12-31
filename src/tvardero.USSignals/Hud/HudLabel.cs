@@ -30,6 +30,19 @@ internal sealed class HudLabel : MonoBehaviour
 
         try
         {
+            // The name goes away with the rest of what is changed in DV Signals, see DvSignalsBridge.Active.
+            if (!DvSignalsBridge.Active)
+            {
+                if (_entry != null && _shown != null && _hover != null && _shown.Contains(_entry))
+                {
+                    _shown.Remove(_entry);
+                    Refresh(_hover);
+                }
+
+                _entry = null;
+                return;
+            }
+
             if (_hover == null)
             {
                 _hover = GetComponent("SignalHover");

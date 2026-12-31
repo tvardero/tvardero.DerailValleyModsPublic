@@ -36,6 +36,9 @@ public static class UsSignalPlacer
         _settings = settings;
         _logger = logger;
 
+        // Still in place, under another mod's placer, which would make ours its own previous one.
+        if (_current != null) return;
+
         var property = Reflect.Find("Signals.Game.SignalManager").GetProperty("Placer", Reflect.STATIC)!;
         _placer ??= Activator.CreateInstance(Emit(property.PropertyType));
         _previous = property.GetValue(null);
@@ -45,7 +48,8 @@ public static class UsSignalPlacer
 
     internal static void Uninstall()
     {
-        if (_current != null && ReferenceEquals(_current.GetValue(null), _placer)) _current.SetValue(null, _previous);
+        if (_current == null || !ReferenceEquals(_current.GetValue(null), _placer)) return;
+        _current.SetValue(null, _previous);
         _current = null;
     }
 
