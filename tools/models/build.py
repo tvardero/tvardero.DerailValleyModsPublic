@@ -110,11 +110,10 @@ def shared_hood(p,yf,zs,r,bg):
 def head(p,lenses,z,S,cols,tag,y_back):
     """One head of len(cols) chambers centred at height z. Lens list gets (name, colour, centre, radius)."""
     n=len(cols); P=S['pitch']; top=z+(n-1)*P/2; yf=y_back-S['d']; w=S['w']/2; H=n*P/2
-    g=.004 if p.q==0 else 0
     back=y_back if S['bg'] else y_back-.02       # mast heads reach the mast brackets
     if p.q==0:
         for i in range(n):
-            c=top-i*P; p.box(-w,w,yf,back,c-P/2+g/2,c+P/2-g/2,BLACK,.010)
+            c=top-i*P; p.box(-w,w,yf,back,c-P/2,c+P/2,BLACK,.010)   # flush: no gap between chambers
         for i in range(n):
             c=top-i*P
             for x in(-w+.025,w-.025):
