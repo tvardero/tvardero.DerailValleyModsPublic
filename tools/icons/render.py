@@ -12,7 +12,7 @@ S = 4                                    # drawn this much larger, then scaled d
 W = 128
 BLACK, WHITE, GREY, RED = (16, 16, 18), (245, 245, 240), (95, 98, 104), (215, 30, 25)
 COLOURS = {'R': (250, 20, 10), 'Y': (255, 196, 20), 'G': (40, 215, 130), 'L': (236, 246, 255), 'O': (70, 74, 80)}
-STATES = ['R', 'Y', 'G', 'L', 'O', 'FR', 'FY', 'FG']   # O is off
+STATES = ['R', 'Y', 'G', 'L', 'O', 'FR', 'FY', 'FG', 'FL']   # O is off
 
 
 class Icon:

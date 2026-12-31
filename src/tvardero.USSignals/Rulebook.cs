@@ -71,7 +71,8 @@ internal sealed class Rulebook
             "FR" => new HeadState(HeadColour.Red, true),
             "FY" => new HeadState(HeadColour.Yellow, true),
             "FG" => new HeadState(HeadColour.Green, true),
-            _ => throw Error(token, "expected R, Y, G, L, O, FR, FY, FG or restricting"),
+            "FL" => new HeadState(HeadColour.Lunar, true),
+            _ => throw Error(token, "expected R, Y, G, L, O, FR, FY, FG, FL or restricting"),
         };
     }
 
