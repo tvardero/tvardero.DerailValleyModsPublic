@@ -202,12 +202,14 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
     private static void Light(List<SignalLamp[]> lamps, HeadState[] heads, Settings settings)
     {
         var flashOn = Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
+        var camera = Camera.main;
+        Vector3? eye = camera == null ? null : camera.transform.position;
 
         for (var head = 0; head < lamps.Count; head++)
         for (var lamp = 0; lamp < lamps[head].Length; lamp++)
         {
             var on = heads[head].Lamp == (Lamp)lamp && (!heads[head].Flashing || flashOn);
-            lamps[head][lamp].Set(on, settings);
+            lamps[head][lamp].Set(on, settings, eye);
         }
     }
 }

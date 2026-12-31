@@ -26,6 +26,8 @@ public class Settings : UnityModManager.ModSettings
     public Aspect DwarfAspect = Aspect.Stop;
     public float LensIntensity = 0.5f;
     public float GlareSize = 1f;
+    public float GlareFalloff = 3f;
+    public float HoodDistance = 30f;
     public bool Spotlights = true;
     public float CastStrength = 0.025f;
     public float HoodReflection = 0.5f;
@@ -59,9 +61,11 @@ public class Settings : UnityModManager.ModSettings
 
         LensIntensity = Slider("Lens brightness", LensIntensity, 0.1f, 2f);
         GlareSize = Slider("Glare size, 0 to turn off", GlareSize, 0f, 4f);
+        GlareFalloff = Slider("Glare falloff with view angle", GlareFalloff, 0f, 10f);
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
         CastStrength = Snap(Slider("Lamp strength", CastStrength, 0f, 0.1f, "0.000"), 0.005f);
         HoodReflection = Slider("Light reflected in the hood", HoodReflection, 0f, 2f);
+        HoodDistance = Slider("Hood reflection visible up to, m", HoodDistance, 2f, 100f, "0");
 
         if (GUILayout.Button("Reset to defaults"))
         {
@@ -78,6 +82,8 @@ public class Settings : UnityModManager.ModSettings
             DwarfAspect = Aspect.Stop;
             LensIntensity = 0.5f;
             GlareSize = 1f;
+            GlareFalloff = 3f;
+            HoodDistance = 30f;
             Spotlights = true;
             CastStrength = 0.025f;
             HoodReflection = 0.5f;
