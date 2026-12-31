@@ -8,5 +8,6 @@
     <PackageVersion Include="UnityEngine.Modules" Version="2021.3.33" />
     <PackageVersion Include="UnityModManager" Version="0.34.1" />
     <PackageVersion Include="Lib.Harmony" Version="2.4.3" />
+    <PackageVersion Include="DVMultiplayerAPI" Version="1.1.0" />
   </ItemGroup>
 </Project>

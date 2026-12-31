@@ -5,6 +5,8 @@ var modVersion = Argument("modVersion", string.Empty);
 
 var projectPath = $"./src/{projectName}";
 var distPath = $"./dist/{projectName}";
+// Loaded by the mod only when the Multiplayer mod is there.
+var multiplayerName = $"{projectName}.Multiplayer";
 
 Task("Clean")
     .Does(() =>
@@ -19,6 +21,7 @@ Task("PackMod")
     .Does(() =>
 {
     DotNetBuild(projectPath, new DotNetBuildSettings { Configuration = configuration });
+    DotNetBuild($"./src/{multiplayerName}", new DotNetBuildSettings { Configuration = configuration });
 
     CreateDirectory(distPath);
     CopyDirectory($"{projectPath}/Assets", distPath);
@@ -26,6 +29,7 @@ Task("PackMod")
     var binPath = $"{projectPath}/bin/{configuration}/net48";
     CopyFileToDirectory($"{binPath}/{projectName}.dll", distPath);
     CopyFileToDirectory($"{binPath}/tvardero.JetBrains.Annotations.dll", distPath);
+    CopyFileToDirectory($"./src/{multiplayerName}/bin/{configuration}/net48/{multiplayerName}.dll", distPath);
 
     var info = System.IO.File.ReadAllText($"{distPath}/Info.json");
     if (!string.IsNullOrEmpty(modVersion))

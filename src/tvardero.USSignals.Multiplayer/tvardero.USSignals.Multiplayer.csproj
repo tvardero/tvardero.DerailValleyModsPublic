@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net48</TargetFramework>
+        <UsesUnity>true</UsesUnity>
+    </PropertyGroup>
+
+    <!-- All provided at runtime: the API by the Multiplayer mod. -->
+    <ItemGroup>
+        <PackageReference Include="DVMultiplayerAPI" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="UnityEngine.Modules" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="UnityModManager" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="PolySharp">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\tvardero.USSignals\tvardero.USSignals.csproj"/>
+        <ProjectReference Include="..\tvardero.JetBrains.Annotations\tvardero.JetBrains.Annotations.csproj"/>
+    </ItemGroup>
+
+</Project>

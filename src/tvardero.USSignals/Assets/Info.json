@@ -7,6 +7,10 @@
   "Requirements": [
     "DVSignals"
   ],
+  "LoadAfter": [
+    "Multiplayer"
+  ],
+  "MultiplayerCompatibility": "All",
   "AssemblyName": "tvardero.USSignals.dll",
   "EntryMethod": "tvardero.USSignals.Main.Load",
   "HomePage": "https://github.com/tvardero/tvardero.DerailValleyModsPublic",

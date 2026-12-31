@@ -21,6 +21,12 @@ The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for 
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
 flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
 
+A change of train length moves signals only when a save is loaded.
+
+In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's signal styles, restricting
+aspect and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
+player's own choice.
+
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf also loses a top head
 that would only show red, unless restricting is yellow.

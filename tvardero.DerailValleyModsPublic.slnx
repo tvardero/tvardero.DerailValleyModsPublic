@@ -1,6 +1,7 @@
 <Solution>
     <Folder Name="/src/">
         <Project Path="src/tvardero.USSignals/tvardero.USSignals.csproj" />
+        <Project Path="src/tvardero.USSignals.Multiplayer/tvardero.USSignals.Multiplayer.csproj" />
         <Project Path="src/tvardero.JetBrains.Annotations/tvardero.JetBrains.Annotations.csproj" />
     </Folder>
     <Folder Name="/_sln_root/">

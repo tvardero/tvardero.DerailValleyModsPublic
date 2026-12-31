@@ -1,3 +1,4 @@
+using System.Reflection;
 using tvardero.JetBrains.Annotations;
 using tvardero.USSignals.DvSignals;
 using tvardero.USSignals.Hud;
@@ -31,7 +32,29 @@ public static class Main
         };
 
         _bridge.Register(() => PackBuilder.Build(modEntry.Info));
+        StartMultiplayer(modEntry);
         return true;
+    }
+
+    /// <summary>
+    /// The multiplayer code is a separate assembly, because it cannot load without the Multiplayer mod.
+    /// Info.json makes that mod load before ours.
+    /// </summary>
+    private static void StartMultiplayer(UnityModManager.ModEntry modEntry)
+    {
+        if (UnityModManager.FindMod("Multiplayer") is not { Active: true }) return;
+
+        try
+        {
+            Assembly.LoadFrom(Path.Combine(modEntry.Path, "tvardero.USSignals.Multiplayer.dll"))
+                    .GetType("tvardero.USSignals.Multiplayer.MultiplayerSync", true)
+                    .GetMethod("Start")!
+                    .Invoke(null, [_settings]);
+        }
+        catch (Exception e)
+        {
+            modEntry.Logger.LogException("Multiplayer support", e);
+        }
     }
 
     private static bool OnToggle(UnityModManager.ModEntry modEntry, bool enabled)

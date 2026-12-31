@@ -29,10 +29,14 @@ internal sealed class WorldTracks
         foreach (var junction in (IEnumerable)Reflect.GetStatic(Reflect.Find("RailTrackRegistryBase"), "Junctions")!) world.AddJunction(junction);
 
         // The station map wants every track, also those that no junction leads to.
-        foreach (var track in UnityEngine.Object.FindObjectsOfType(Reflect.Find("RailTrack")))
-        {
-            if (track.Get("GetKinkedPointSet")?.Get("points") is Array { Length: > 1 }) world.AddTrack(track);
-        }
+        // Unity finds them in no set order, and multiplayer needs the same signals with the same ids on every computer.
+        var tracks = UnityEngine.Object.FindObjectsOfType(Reflect.Find("RailTrack"))
+                                .Select(t => (Track: t, Points: t.Get("GetKinkedPointSet")?.Get("points") as Array))
+                                .Where(t => t.Points is { Length: > 1 })
+                                .OrderBy(t => t.Track.name, StringComparer.Ordinal)
+                                .ThenBy(t => t.Points!.Length)
+                                .ThenBy(t => Convert.ToDouble(t.Points!.GetValue(t.Points.Length - 1).Get("span")));
+        foreach (var (track, _) in tracks) world.AddTrack(track);
 
         // Both lists grow while the tracks are followed.
         for (var i = 0; i < world.Tracks.Count; i++)

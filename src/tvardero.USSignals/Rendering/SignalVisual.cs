@@ -56,7 +56,7 @@ internal sealed class SignalVisual : MonoBehaviour
         }
     }
 
-    private HeadStyle SelectedStyle => Dwarf ? _settings.DwarfStyle : _settings.MastStyle;
+    private HeadStyle SelectedStyle => Dwarf ? _settings.Shared.DwarfStyle : _settings.Shared.MastStyle;
 
     public static void Setup(Settings settings, ModelLibrary models, UnityModManager.ModEntry.ModLogger logger)
     {
@@ -71,7 +71,7 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         foreach (var visual in Alive.ToArray())
         {
-            if (visual == null || (visual._builtStyle == visual.SelectedStyle && visual._builtRestricting == _settings.Restricting
+            if (visual == null || (visual._builtStyle == visual.SelectedStyle && visual._builtRestricting == _settings.Shared.Restricting
                                    && visual._builtReach == visual.Reach))
                 continue;
             visual.Build();
@@ -116,7 +116,7 @@ internal sealed class SignalVisual : MonoBehaviour
             _view = new GameObject("Visual");
             _view.transform.SetParent(transform, false);
             _builtStyle = SelectedStyle;
-            _builtRestricting = _settings.Restricting;
+            _builtRestricting = _settings.Shared.Restricting;
             _builtReach = Reach;
             _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, _builtReach, _models, _glare, _view.transform);
             _style.Show(_indication);

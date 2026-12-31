@@ -102,10 +102,12 @@ public static class UsSignalPlacer
     {
         Builder? builder = null;
         _last = null;
+        _settings.PlacedTrainLength = null;
         try
         {
             var world = WorldTracks.Read();
-            var plan = SignalPlanner.Plan(world.Layout, _settings.TrainLength);
+            var trainLength = _settings.Shared.TrainLength;
+            var plan = SignalPlanner.Plan(world.Layout, trainLength);
             builder = new Builder(world, _pack);
 
             // The plan is sorted by switch, so the controllers come out in its order.
@@ -120,6 +122,7 @@ public static class UsSignalPlacer
             if (plan.Signals.Count > 0)
             {
                 _last = (world, plan, builder.Controllers);
+                _settings.PlacedTrainLength = trainLength;
                 return true;
             }
         }
