@@ -1,0 +1,14 @@
+{
+  "aspects": {
+    "Stop": { "top": "R", "bottom": "R" },
+    "Clear": { "top": "G", "bottom": "R" },
+    "Approach": { "top": "Y", "bottom": "R" },
+    "DivergingClear": { "top": "R", "bottom": "G" },
+    "DivergingApproach": { "top": "R", "bottom": "Y" },
+    "Restricting": { "top": "R", "bottom": "restricting" }
+  },
+  "solidYellowRestricting": {
+    "DivergingClear": { "top": "R", "bottom": "FG" },
+    "DivergingApproach": { "top": "R", "bottom": "FY" }
+  }
+}

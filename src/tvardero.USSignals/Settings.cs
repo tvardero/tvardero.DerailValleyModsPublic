@@ -70,7 +70,7 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>Takes the host's settings, or with null goes back to our own.</summary>
     public void FollowHost(SharedSettings? host)
     {
-        if (host is { Rulebook: var name } && !Rulebooks.Has(name)) Debug.LogWarning($"[US Signals] {MissingRulebook(name)}");
+        if (host is { } shared && Rulebooks.Problem(shared.Rulebook) is { } problem) Debug.LogWarning($"[US Signals] {problem}");
         _host = host;
         _trainLength = null;
         SignalVisual.RebuildAll();
@@ -115,23 +115,18 @@ public class Settings : UnityModManager.ModSettings
     private void RulebookDropdown(SharedSettings shared)
     {
         var name = shared.Rulebook;
-        var found = Rulebooks.Has(name);
         // One we do not have is listed too, so that it shows as selected.
-        string[] names = found ? Rulebooks.Names : [..Rulebooks.Names, name];
+        var names = Rulebooks.Names;
+        if (!names.Contains(name, StringComparer.OrdinalIgnoreCase)) names = [..names, name];
         var selected = Array.FindIndex(names, n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-        string? warning = null;
-        if (!found) warning = MissingRulebook(name);
-        else if (shared.MastStyle == HeadStyle.ColourPosition || shared.DwarfStyle == HeadStyle.ColourPosition)
+        var warning = Rulebooks.Problem(name);
+        if (warning == null && (shared.MastStyle == HeadStyle.ColourPosition || shared.DwarfStyle == HeadStyle.ColourPosition))
             warning = "B&O signals have their own aspects and ignore the rulebook.";
 
         var choice = Dropdown("Rulebook", selected, names, warning);
         if (_host == null && choice != selected) Rulebook = names[choice];
     }
-
-    private static string MissingRulebook(string name) =>
-        $"You do not have the rulebook \"{name}\", so signals show \"{Rulebooks.DEFAULT}\". " +
-        $"Put {name}.txt in the mod's Rulebooks folder and restart the game.";
 
     private void TrainLengthInput(int shown)
     {

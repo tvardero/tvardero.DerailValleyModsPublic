@@ -1,72 +1,97 @@
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
 namespace tvardero.USSignals;
 
 /// <summary>
-/// What the heads show for each indication, read from a text file. The top head is for the straight route, the bottom head for
-/// the diverging one. Assets/Rulebooks/test.txt describes the format. B&amp;O signals have their own aspects and do not use it.
+/// What the heads show for each indication, read from a JSON file. The top head is for the straight route, the bottom head for
+/// the diverging one. The README describes the format. B&amp;O signals have their own aspects and do not use it.
 /// </summary>
 internal sealed class Rulebook
 {
-    private const string SOLID_YELLOW_SECTION = "[solid yellow restricting]";
+    private const string ASPECTS = "aspects";
+    private const string SOLID_YELLOW = "solidYellowRestricting";
+    private const string DESCRIPTION = "description";
+    private const string TOP = "top";
+    private const string BOTTOM = "bottom";
     private const string RESTRICTING = "restricting";
 
     // A null head is the restricting aspect selected in the options.
     private readonly Dictionary<Indication, (HeadState? Top, HeadState? Bottom)> _rows = [];
     private readonly Dictionary<Indication, (HeadState? Top, HeadState? Bottom)> _solidYellowRows = [];
 
+    /// <exception cref="Newtonsoft.Json.JsonReaderException">The text is not JSON.</exception>
     /// <exception cref="FormatException">The text is not a whole rulebook.</exception>
     public static Rulebook Parse(string text)
     {
+        var root = JObject.Parse(text);
+        OnlyKeys(root, ASPECTS, SOLID_YELLOW, DESCRIPTION);
+
         var rulebook = new Rulebook();
-        var rows = rulebook._rows;
-        var number = 0;
-
-        foreach (var raw in text.Split('\n'))
-        {
-            number++;
-            var line = raw.Split('#')[0].Trim();
-            if (line.Length == 0) continue;
-
-            if (line.Equals(SOLID_YELLOW_SECTION, StringComparison.OrdinalIgnoreCase))
-            {
-                rows = rulebook._solidYellowRows;
-                continue;
-            }
-
-            var words = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length != 3) throw Error("expected an indication, the top head and the bottom head");
-            if (!Enum.TryParse(words[0], true, out Indication indication) || !Enum.IsDefined(typeof(Indication), indication))
-                throw Error($"unknown indication '{words[0]}'");
-
-            var top = Head(words[1]);
-            if (top is null or { Colour: HeadColour.Lunar }) throw Error("only the bottom head can show lunar or restricting");
-            rows[indication] = (top, Head(words[2]));
-        }
+        Rows(Object(root, ASPECTS), rulebook._rows);
+        if (root[SOLID_YELLOW] != null) Rows(Object(root, SOLID_YELLOW), rulebook._solidYellowRows);
 
         foreach (Indication indication in Enum.GetValues(typeof(Indication)))
             if (!rulebook._rows.ContainsKey(indication))
-                throw new FormatException($"There is no row for {indication}.");
+                throw Error(root[ASPECTS]!, $"there is no {indication}");
 
         return rulebook;
+    }
 
-        FormatException Error(string problem) => new($"Line {number}: {problem}.");
+    private static void Rows(JObject section, Dictionary<Indication, (HeadState? Top, HeadState? Bottom)> rows)
+    {
+        var names = Enum.GetNames(typeof(Indication));
+        OnlyKeys(section, names);
 
-        HeadState? Head(string word)
+        foreach (var name in names)
         {
-            var code = word.ToUpperInvariant();
-            if (code == RESTRICTING.ToUpperInvariant()) return null;
-
-            var flashing = code.Length == 2 && code[0] == 'F';
-            if (flashing) code = code.Substring(1);
-            HeadColour colour = code switch
-            {
-                "R" => HeadColour.Red,
-                "Y" => HeadColour.Yellow,
-                "G" => HeadColour.Green,
-                "L" => HeadColour.Lunar,
-                _ => throw Error($"unknown head aspect '{word}'"),
-            };
-            return new HeadState(colour, flashing);
+            if (section[name] == null) continue;
+            var row = Object(section, name);
+            OnlyKeys(row, TOP, BOTTOM);
+            var top = Head(row, TOP);
+            if (top is null or { Colour: HeadColour.Lunar }) throw Error(row[TOP]!, "only the bottom head can show lunar or restricting");
+            rows[(Indication)Enum.Parse(typeof(Indication), name)] = (top, Head(row, BOTTOM));
         }
+    }
+
+    private static HeadState? Head(JObject row, string key)
+    {
+        var token = row[key] ?? throw Error(row, $"there is no \"{key}\"");
+        var word = token.Type == JTokenType.String ? (string)token! : "";
+        if (word.Equals(RESTRICTING, StringComparison.OrdinalIgnoreCase)) return null;
+
+        var code = word.ToUpperInvariant();
+        var flashing = code.Length == 2 && code[0] == 'F';
+        if (flashing) code = code.Substring(1);
+        HeadColour colour = code switch
+        {
+            "R" => HeadColour.Red,
+            "Y" => HeadColour.Yellow,
+            "G" => HeadColour.Green,
+            "L" => HeadColour.Lunar,
+            _ => throw Error(token, "expected R, Y, G, L, FR, FY, FG or restricting"),
+        };
+        return new HeadState(colour, flashing);
+    }
+
+    private static JObject Object(JObject parent, string key)
+    {
+        var token = parent[key] ?? throw Error(parent, $"there is no \"{key}\"");
+        return token as JObject ?? throw Error(token, "expected an object in { }");
+    }
+
+    /// <summary>Catches misspelled names, which would otherwise be silently ignored.</summary>
+    private static void OnlyKeys(JObject parent, params string[] keys)
+    {
+        foreach (var property in parent.Properties())
+            if (!keys.Contains(property.Name))
+                throw Error(property, $"unknown name, expected one of: {string.Join(", ", keys)}");
+    }
+
+    private static FormatException Error(JToken at, string problem)
+    {
+        var where = at.Path.Length > 0 ? at.Path : "top level";
+        return new FormatException($"Line {((IJsonLineInfo)at).LineNumber}, {where}: {problem}.");
     }
 
     /// <param name="singleHead">A mast with one head, which is then also its bottom head.</param>
