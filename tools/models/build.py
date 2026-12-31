@@ -111,13 +111,14 @@ def head(p,lenses,z,S,cols,tag,y_back):
     """One head of len(cols) chambers centred at height z. Lens list gets (name, colour, centre, radius)."""
     n=len(cols); P=S['pitch']; top=z+(n-1)*P/2; yf=y_back-S['d']; w=S['w']/2; H=n*P/2
     g=.004 if p.q==0 else 0
+    back=y_back if S['bg'] else y_back-.02       # mast heads reach the mast brackets
     if p.q==0:
         for i in range(n):
-            c=top-i*P; p.box(-w,w,yf,y_back-.02,c-P/2+g/2,c+P/2-g/2,BLACK,.010)
+            c=top-i*P; p.box(-w,w,yf,back,c-P/2+g/2,c+P/2-g/2,BLACK,.010)
         for i in range(n):
             c=top-i*P
             for x in(-w+.025,w-.025):
-                for dz in(-P/2+.03,P/2-.03): screw(p,(x,y_back-.02,c+dz),(0,1,0))
+                for dz in(-P/2+.03,P/2-.03): screw(p,(x,back,c+dz),(0,1,0))
         # The whole front (lenses, and the background plate where there is one) swings open: hinges and latch sit behind it.
         reach=(n-1)*P/2 if n>1 else .07
         for sz in(-reach,reach): p.cyl((w+.006,yf+.012,z+sz-.03),(w+.006,yf+.012,z+sz+.03),.012,STEEL,seg=8)
