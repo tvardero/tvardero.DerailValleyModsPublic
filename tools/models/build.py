@@ -369,13 +369,18 @@ def anchor(name,z,y):
     e=bpy.data.objects.new(name,None); e.empty_display_size=.1; e.location=(0,y,z); bpy.context.collection.objects.link(e)
 
 YF=-.056                                   # front face of a board mounted on the post
+def rounded(w,h,r,cz,n):
+    """Outline of a rectangle of half sides w and h with corners of radius r, in n steps each."""
+    corners=((w-r,h-r,0),(r-w,h-r,90),(r-w,r-h,180),(w-r,r-h,270))
+    return [(x+r*cos(math.radians(a+90*i/n)),cz+z+r*sin(math.radians(a+90*i/n))) for x,z,a in corners for i in range(n+1)]
 def build_yardlimit():
-    """A small white board that says YARD LIMIT in black."""
-    w,h,z=.4,.25,1.35
+    """An A5 sheet on its side: white with a black border, rounded corners and YARD LIMIT in black."""
+    w,h,r,edge,z=.105,.074,.012,.007,1.35
     for q in(0,1,2):
-        p=Part(q); post(p,z); plate(p,[(-w,z-h),(w,z-h),(w,z+h),(-w,z+h)],YF,WHT)
+        p=Part(q); post(p,z); n={0:6,1:3,2:2}[q]
+        plate(p,rounded(w,h,r,z,n),YF,BLACK); flat(p,rounded(w-edge,h-edge,r-edge,z,n),YF-.001,WHT)
         if q<2:
-            lettering(p,'YARD',.21,0,z+.105,0,YF-.002); lettering(p,'LIMIT',.21,0,z-.105,0,YF-.002)
+            lettering(p,'YARD',.059,0,z+.028,0,YF-.002); lettering(p,'LIMIT',.059,0,z-.028,0,YF-.002)
         p.finish(f'Body_LOD{q}',sign_mats())
 def build_endoftrack():
     h=.3; z=1.0; n=4; c=2*h/n
