@@ -22,7 +22,7 @@ searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 
 Two signs are placed from the track layout. A yard limit sign stands on every line from the open line into a station with
 yards, beside the entry signal, or before the first switch where there is none. A track end sign stands shortly before
-every dead end, beside the track.
+every dead end, beside the track, except at the far ends of turntable stalls.
 
 A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
 To make your own, copy `Rulebooks/test.json` in the mod's folder to another file, change its `name`, edit it, restart the game and select it in

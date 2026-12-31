@@ -23,7 +23,7 @@ internal sealed record SignPlan(List<PlannedSign> Signs, int NoRoom);
 /// <list type="bullet">
 /// <item>A yard limit sign on every line from the open line into a station with yards, beside the entry signal, or before
 /// the first switch where there is none.</item>
-/// <item>A track end sign shortly before every dead end.</item>
+/// <item>A track end sign shortly before every dead end, except those of turntable stalls.</item>
 /// </list>
 /// </summary>
 internal sealed class SignPlanner
@@ -153,16 +153,23 @@ internal sealed class SignPlanner
                           })
                           .ToList();
 
+        bool AtTurntable(Point3 p) => tables.Any(table => Level(table.Middle, p) <= table.Radius + GAP);
+
         foreach (var (track, start, at) in ends)
         {
             var current = _layout.Tracks[track];
             var connection = start ? current.Start : current.End;
             if (connection.Switch >= 0 || connection.Track >= 0 || IsTurntable(current)) continue;
             // An end at a turntable's pit leads onto its bridge.
-            if (tables.Any(table => Level(table.Middle, at) <= table.Radius + GAP)) continue;
+            if (AtTurntable(at)) continue;
             if (ends.Any(other => other.Track != track && TrackLayout.Distance(other.At, at) < GAP)) continue;
 
             var line = Walk(track, start).Line;
+            // A stall leads from a turntable into a roundhouse, or up to its wall.
+            var (last, forward) = line[line.Count - 1];
+            var points = _layout.Tracks[last].Points;
+            if (AtTurntable(points[forward ? points.Length - 1 : 0])) continue;
+
             if (!TryTrackEnd(line, TRACK_END_OFFSET, current.Name) && !TryTrackEnd(line, -TRACK_END_OFFSET, current.Name)) _noRoom++;
         }
     }
