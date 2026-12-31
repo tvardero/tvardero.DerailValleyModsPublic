@@ -21,31 +21,35 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>A mast with one head, which is then also its bottom head.</summary>
     private bool _singleHead;
 
+    private RestrictingAspect _restricting;
+
     protected HeadState Top = new(HeadColour.Red);
     protected HeadState Bottom = new(HeadColour.Red);
     protected Indication Indication = Indication.Stop;
 
     protected static bool FlashOn => Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
 
-    public static SignalStyle Create(HeadStyle style, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root)
+    public static SignalStyle Create(HeadStyle style, RestrictingAspect restricting, bool dwarf, int routes, ModelLibrary models,
+                                     GameGlare glare, Transform root)
     {
+        // Lunar lamps and roundels are only built in when restricting uses them.
+        var lunar = restricting == RestrictingAspect.Lunar;
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, routes, models, glare, root),
-            HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, routes, models, glare, root),
-            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, routes, models, glare, root),
-            _ => new MultiChamberStyle(dwarf, routes, models, glare, root),
+            HeadStyle.ColourPosition => new ColourPositionStyle(lunar, dwarf, routes, models, glare, root),
+            HeadStyle.Semaphore => new SemaphoreStyle(lunar, dwarf, routes, models, glare, root),
+            _ => new MultiChamberStyle(lunar, dwarf, routes, models, glare, root),
         };
         created._singleHead = !dwarf && routes == 1;
+        created._restricting = restricting;
         return created;
     }
 
     public virtual void Show(Indication indication)
     {
         Indication = indication;
-        (Top, Bottom) = AspectTable.Heads(indication);
-        // Restricting is shown by the bottom-most head.
-        if (_singleHead && indication == Indication.Restricting) Top = Bottom;
+        (Top, Bottom) = AspectTable.Heads(indication, _restricting, _singleHead);
     }
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)
@@ -89,17 +93,24 @@ internal sealed class MultiChamberStyle : SignalStyle
 {
     private readonly List<SignalLamp[]> _heads = [];
 
-    public MultiChamberStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public MultiChamberStyle(bool lunar, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn("Dwarf2_GYR_GYR");
+            var model = Spawn(lunar ? "Dwarf2_GYR_GYRL" : "Dwarf2_GYR_GYR");
             AddHead(model, "Lens_Top_Red", "Lens_Top_Yellow", "Lens_Top_Green");
-            AddHead(model, "Lens_Bottom_Red", "Lens_Bottom_Yellow", "Lens_Bottom_Green");
+            string[] bottom = ["Lens_Bottom_Red", "Lens_Bottom_Yellow", "Lens_Bottom_Green"];
+            AddHead(model, lunar ? [..bottom, "Lens_Bottom_Lunar"] : bottom);
             return;
         }
 
-        foreach (var mount in SpawnMast(routes)) AddHead(Spawn("Head_3Light", mount), "Lens_3", "Lens_2", "Lens_1");
+        var mounts = SpawnMast(routes);
+        for (var i = 0; i < mounts.Length; i++)
+        {
+            // Only the lowest head can show restricting.
+            if (lunar && i == mounts.Length - 1) AddHead(Spawn("Head_4Light", mounts[i]), "Lens_3", "Lens_2", "Lens_1", "Lens_4");
+            else AddHead(Spawn("Head_3Light", mounts[i]), "Lens_3", "Lens_2", "Lens_1");
+        }
     }
 
     /// <summary>Lenses are passed in the order of <see cref="HeadColour" />.</summary>
@@ -233,12 +244,12 @@ internal sealed class ColourPositionStyle : SignalStyle
 
     public override float ExtraTrackDistance => 0.2f;
 
-    public ColourPositionStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public ColourPositionStyle(bool lunar, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn("CPL_Dwarf_GYRL_M_M");
-            AddPairs(model, "G", "Y", "R", "L");
+            var model = Spawn(lunar ? "CPL_Dwarf_GYRL_M_M" : "CPL_Dwarf_GYR_M_M");
+            AddPairs(model, lunar ? ["G", "Y", "R", "L"] : ["G", "Y", "R"]);
             _markerTop = Marker(model, "Lens_T2");
             _markerBottom = Marker(model, "Lens_B2");
             _target = _main.Select(m => m.Lamp).ToArray();
@@ -246,7 +257,8 @@ internal sealed class ColourPositionStyle : SignalStyle
         }
 
         var mast = Spawn("CPL_Mast");
-        AddPairs(Spawn("CPL_Head_GYRL", mast.Mounts["Mount_Top"]), "G", "Y", "R", "L");
+        AddPairs(Spawn(lunar ? "CPL_Head_GYRL" : "CPL_Head_GYR", mast.Mounts["Mount_Top"]),
+                 lunar ? ["G", "Y", "R", "L"] : ["G", "Y", "R"]);
         _target = _main.Select(m => m.Lamp).ToArray();
         // Route signalling only ever lights the middle marker lamps, so the bars are built without the others.
         _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
@@ -286,11 +298,13 @@ internal sealed class ColourPositionStyle : SignalStyle
         {
             Indication.Clear or Indication.DivergingClear => "G",
             Indication.Approach or Indication.DivergingApproach => "Y",
-            Indication.Restricting => "L",
+            Indication.Restricting => Bottom.Colour switch { HeadColour.Lunar => "L", HeadColour.Yellow => "Y", _ => "R" },
             _ => "R",
         };
+        var shown = Indication is Indication.DivergingClear or Indication.DivergingApproach or Indication.Restricting ? Bottom : Top;
+        var lit = !shown.Flashing || FlashOn;
 
-        foreach (var (name, lamp) in _main) lamp.Wanted = name == pair;
+        foreach (var (name, lamp) in _main) lamp.Wanted = lit && name == pair;
         Select(_target);
 
         if (_markerTop != null) _markerTop.On = Indication is Indication.Clear or Indication.Approach;
@@ -318,11 +332,11 @@ internal sealed class SemaphoreStyle : SignalStyle
 
     private readonly List<Arm> _arms = [];
 
-    public SemaphoreStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public SemaphoreStyle(bool lunar, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn("Semaphore_Dwarf2_4Aspect");
+            var model = Spawn(lunar ? "Semaphore_Dwarf2_4Aspect" : "Semaphore_Dwarf2_3Aspect");
             AddArm(model, "Arm_Top", "Mount_Pivot_Top", "Lens_1");
             AddArm(model, "Arm_Bottom", "Mount_Pivot_Bottom", "Lens_2");
             return;
@@ -332,7 +346,7 @@ internal sealed class SemaphoreStyle : SignalStyle
         for (var i = 0; i < mounts.Length; i++)
         {
             // Only the lowest arm can drop to restricting, so only it has the lunar roundel.
-            var aspects = i == mounts.Length - 1 ? 4 : 3;
+            var aspects = lunar && i == mounts.Length - 1 ? 4 : 3;
             AddArm(Spawn($"Semaphore_Square_{aspects}Aspect", mounts[i]), "Arm", "Mount_Pivot", "Lens_1");
         }
     }
@@ -358,11 +372,12 @@ internal sealed class SemaphoreStyle : SignalStyle
         _arms.Add(new Arm(pivot, lamp, parts.Where(p => p.Material.StartsWith("SignalGlass_", StringComparison.Ordinal)).ToArray()));
     }
 
-    private static float Target(HeadState state) => state switch
+    // Without a lunar roundel, restricting is the arm position of its colour, with a flashing lamp where it flashes.
+    private static float Target(HeadState state) => state.Colour switch
     {
-        { Flashing: true } => -45f, // restricting: the arm drops, lunar roundel
-        { Colour: HeadColour.Yellow } => 45f,
-        { Colour: HeadColour.Green } => 90f,
+        HeadColour.Lunar => -45f, // the arm drops
+        HeadColour.Yellow => 45f,
+        HeadColour.Green => 90f,
         _ => 0f,
     };
 
@@ -371,7 +386,9 @@ internal sealed class SemaphoreStyle : SignalStyle
         for (var i = 0; i < _arms.Count; i++)
         {
             var arm = _arms[i];
-            var target = Target(i == 0 ? Top : Bottom);
+            var state = i == 0 ? Top : Bottom;
+            var target = Target(state);
+            arm.Lamp.On = !state.Flashing || FlashOn;
             if (deltaTime > 0f)
                 arm.Angle = Mathf.SmoothDamp(arm.Angle, target, ref arm.Speed, SMOOTH_TIME, MAX_SPEED, deltaTime);
             Pose(arm, settings, eye);
@@ -387,6 +404,7 @@ internal sealed class SemaphoreStyle : SignalStyle
             var arm = _arms[i];
             arm.Angle = Target(i == 0 ? Top : Bottom);
             arm.Speed = 0f;
+            arm.Lamp.On = true;
             arm.Lamp.Tick(10f, settings, eye);
             Pose(arm, settings, eye);
         }

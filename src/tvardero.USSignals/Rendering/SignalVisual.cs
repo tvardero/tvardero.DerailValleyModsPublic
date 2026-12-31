@@ -27,6 +27,7 @@ internal sealed class SignalVisual : MonoBehaviour
 
     private SignalStyle? _style;
     private HeadStyle _builtStyle;
+    private RestrictingAspect _builtRestricting;
     private GameObject? _view;
     private Rust? _rust;
     private Indication _indication = Indication.Stop;
@@ -43,12 +44,13 @@ internal sealed class SignalVisual : MonoBehaviour
         _logger = logger;
     }
 
-    /// <summary>Redraws the signals whose style changed. They keep their aspect.</summary>
+    /// <summary>Redraws the signals whose look changed in the settings. They keep their aspect.</summary>
     public static void RebuildAll()
     {
         foreach (var visual in Alive.ToArray())
         {
-            if (visual == null || visual._builtStyle == visual.SelectedStyle) continue;
+            if (visual == null || (visual._builtStyle == visual.SelectedStyle && visual._builtRestricting == _settings.Restricting))
+                continue;
             visual.Build();
             visual.RefreshHighlight();
         }
@@ -83,7 +85,8 @@ internal sealed class SignalVisual : MonoBehaviour
             _view = new GameObject("Visual");
             _view.transform.SetParent(transform, false);
             _builtStyle = SelectedStyle;
-            _style = SignalStyle.Create(_builtStyle, Dwarf, Routes, _models, _glare, _view.transform);
+            _builtRestricting = _settings.Restricting;
+            _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, Routes, _models, _glare, _view.transform);
             _style.Show(_indication);
             // +X is towards the track.
             _view.transform.localPosition = Vector3.left * _style.ExtraTrackDistance;

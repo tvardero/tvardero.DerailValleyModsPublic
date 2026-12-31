@@ -13,6 +13,7 @@ internal static class LampColours
     {
         HeadColour.Green => Green,
         HeadColour.Yellow => Yellow,
+        HeadColour.Lunar => Lunar,
         _ => Red,
     };
 }

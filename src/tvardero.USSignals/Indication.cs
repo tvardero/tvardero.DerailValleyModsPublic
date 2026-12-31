@@ -17,6 +17,7 @@ internal enum HeadColour
     Red,
     Yellow,
     Green,
+    Lunar,
 }
 
 internal readonly record struct HeadState(HeadColour Colour, bool Flashing = false);

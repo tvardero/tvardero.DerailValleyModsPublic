@@ -74,7 +74,9 @@ for n in (1, 2):
 
 # Multi-chamber colour light.
 export('Head_3Light', build.build_head, 'GYR')
+export('Head_4Light', build.build_head, 'GYRL')  # bottom head with lunar
 export('Dwarf2_GYR_GYR', build.build_dwarf, ['GYR', 'GYR'])
+export('Dwarf2_GYR_GYRL', build.build_dwarf, ['GYR', 'GYRL'])
 
 # Searchlight.
 export('Searchlight_Head', build.build_searchlight)
@@ -83,13 +85,16 @@ export('Searchlight_Dwarf2', build.build_searchlight_dwarf, 2)
 # Colour position light (B&O).
 export('CPL_Mast', build.build_cpl_mast)
 export('CPL_Head_GYRL', build.build_cpl, 'GYRL')
+export('CPL_Head_GYR', build.build_cpl, 'GYR')
 for lamps in ('M', 'LM', 'MR', 'LMR'):  # the game only uses M until speed signalling
     export(f'CPL_SpeedBar_{lamps}', build.build_cpl_bar, lamps)
 export('CPL_Dwarf_GYRL_M_M', build.build_cpl_dwarf, 'GYRL', 'M', 'M')
+export('CPL_Dwarf_GYR_M_M', build.build_cpl_dwarf, 'GYR', 'M', 'M')
 
 # Upper quadrant semaphore.
 for n in (1, 2):
     export(f'SemaphoreMast_{n}Head', build.build_semaphore_mast, n)
 for n in ('3', '4'):
     export(f'Semaphore_Square_{n}Aspect', build.build_semaphore, 'Square', n)
-export('Semaphore_Dwarf2_4Aspect', build.build_semaphore_dwarf, '4', 2)
+for n in ('3', '4'):
+    export(f'Semaphore_Dwarf2_{n}Aspect', build.build_semaphore_dwarf, n, 2)
