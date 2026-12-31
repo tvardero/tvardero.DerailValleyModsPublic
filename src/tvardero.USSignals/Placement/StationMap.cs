@@ -107,12 +107,12 @@ internal sealed partial class StationMap
         }
     }
 
-    public static StationMap Build(TrackLayout layout)
+    public static StationMap Build(TrackLayout layout, HashSet<int>? platforms = null)
     {
         var map = new StationMap(layout);
         map.Categorise();
         map.FindPosts();
-        map.FindMainline();
+        map.FindMainline(platforms ?? []);
         return map;
     }
 

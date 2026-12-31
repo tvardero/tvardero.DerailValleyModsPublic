@@ -286,11 +286,17 @@ internal sealed partial class StationMap
         }
     }
 
+    /// <summary>A "--" track shorter than this is a piece of a ladder, not a passthrough track.</summary>
+    public const double THROUGH_LENGTH = 100.0;
+
     /// <summary>
-    /// The mainline is the open line, and inside each station the fastest way from every line that enters it to each neighbouring
-    /// station that can be reached through the station, and to each passenger platform. Trains do not reverse on these ways.
+    /// The mainline is the open line, and inside each station the fastest ways from its passenger platforms and its passthrough
+    /// tracks to every line that leaves it. A passthrough track is one the game names "--" with such a way from both its ends. A
+    /// station with neither has instead the fastest way from every line that enters it to each neighbouring station that can be
+    /// reached through it. Trains do not reverse on these ways.
     /// </summary>
-    private void FindMainline()
+    /// <param name="given">Passenger platforms besides those the game names.</param>
+    private void FindMainline(HashSet<int> given)
     {
         foreach (var info in Tracks) info.Mainline = info.OpenLine;
 
@@ -324,9 +330,8 @@ internal sealed partial class StationMap
                 }
             }
 
-            var platforms = new HashSet<int>(All(t => Inside(t) && _parsed[t].Usage == "LP"));
-
-            foreach (var entry in entries)
+            // Cheapest first, from the states given, with the way to each.
+            (List<(int Track, int Node)> Reached, Dictionary<(int Track, int Node), (int Track, int Node)?> Previous) Search(int track, int node)
             {
                 // A state is a track and the end it is left by.
                 var previous = new Dictionary<(int Track, int Node), (int Track, int Node)?>();
@@ -342,44 +347,76 @@ internal sealed partial class StationMap
                     open.Add((total, track, node));
                 }
 
-                Offer(entry.First, Other(entry.First, entry.Node), cost[entry.First], null);
+                Offer(track, node, cost[track], null);
                 while (open.Count > 0)
                 {
-                    var (total, track, node) = open.Min;
+                    var (total, on, at) = open.Min;
                     open.Remove(open.Min);
-                    if (total > best[(track, node)]) continue;
-                    reached.Add((track, node));
+                    if (total > best[(on, at)]) continue;
+                    reached.Add((on, at));
 
-                    foreach (var next in _touching[node])
+                    foreach (var next in _touching[at])
                     {
-                        if (Inside(next) && CanPass(node, track, next)) Offer(next, Other(next, node), total + cost[next], (track, node));
+                        if (Inside(next) && CanPass(at, on, next)) Offer(next, Other(next, at), total + cost[next], (on, at));
                     }
                 }
 
-                void Mark((int Track, int Node) state)
+                return (reached, previous);
+            }
+
+            void Mark((int Track, int Node) state, Dictionary<(int Track, int Node), (int Track, int Node)?> previous)
+            {
+                (int Track, int Node)? at = state;
+                while (at is { } here)
                 {
-                    (int Track, int Node)? at = state;
-                    while (at is { } here)
+                    Tracks[here.Track].Mainline = true;
+                    at = previous[here];
+                }
+            }
+
+            bool Leaves((int Track, int Node) state, (int Node, int Line, int First) exit) =>
+                exit.Node == state.Node && exit.First == state.Track && CanPass(state.Node, state.Track, exit.Line);
+
+            var seeded = false;
+            foreach (var seed in All(Inside))
+            {
+                var platform = _parsed[seed].Usage == "LP" || given.Contains(seed);
+                var passthrough = _layout.Tracks[seed].Name.Contains("[--]") && TrackLayout.Length(_layout.Tracks[seed]) >= THROUGH_LENGTH;
+                if (!platform && !passthrough) continue;
+
+                var ways = new[] { _ends[seed].A, _ends[seed].B }.Select(node => Search(seed, node)).ToArray();
+                // A track with a way out from one end only is no way through.
+                if (!platform && !ways.All(way => way.Reached.Any(state => entries.Any(e => Leaves(state, (e.Node, e.Line, e.First)))))) continue;
+
+                foreach (var exit in entries)
+                {
+                    foreach (var (reached, previous) in ways)
                     {
-                        Tracks[here.Track].Mainline = true;
-                        at = previous[here];
+                        var at = reached.FindIndex(state => Leaves(state, (exit.Node, exit.Line, exit.First)));
+                        if (at < 0) continue;
+                        Mark(reached[at], previous);
+                        seeded = true;
                     }
                 }
+            }
+
+            if (seeded) continue;
+
+            foreach (var entry in entries)
+            {
+                var (reached, previous) = Search(entry.First, Other(entry.First, entry.Node));
 
                 // The states were reached cheapest first, so the first one that leads somewhere is the fastest way there.
                 var served = new HashSet<string>();
-                var visited = new HashSet<int>();
-                foreach (var (track, node) in reached)
+                foreach (var state in reached)
                 {
-                    if (platforms.Contains(track) && visited.Add(track)) Mark((track, node));
-
                     foreach (var exit in entries)
                     {
-                        if (exit.Node != node || exit.Node == entry.Node || exit.First != track || !CanPass(node, track, exit.Line)) continue;
+                        if (exit.Node == entry.Node || !Leaves(state, (exit.Node, exit.Line, exit.First))) continue;
                         var fresh = exit.Neighbours.Where(n => !served.Contains(n)).ToList();
                         if (fresh.Count == 0) continue;
                         served.UnionWith(fresh);
-                        Mark((track, node));
+                        Mark(state, previous);
                     }
                 }
             }

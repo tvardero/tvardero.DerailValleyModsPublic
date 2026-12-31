@@ -90,13 +90,22 @@ Signals are placed by US practice, worked out from the track when a world loads:
 - Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
 - Every track is sorted into stations (yards, service tracks and the tracks around them), posts (groups of switches on the open
   line too close for a block between them), spurs, abandoned track and open line. The mainline is the open line and, inside a
-  station, the fastest way from each line that enters it to each neighbouring station beyond it and to each passenger platform.
-- Yard tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline, and in yards that
-  trains depart from, each track has its own. A mainline through a station counts as the lead only where four or more tracks
-  join into it and it is shorter than 300 m. Yard tracks that lead only to more sidings have none. A service area has a signal
-  only where it is left, spurs and abandoned track none, not even at their exits. Buffer ends have none.
-- A signal whose switches are lined into a spur shows stop, reserved or not. That route asks for no lamps of its own.
-- A yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a station.
+  station, the fastest ways from its passenger platforms and passthrough tracks (named "--", with a way out from both ends) to
+  every line that leaves it. A station with neither has the fastest way from each line that enters it to each neighbouring
+  station beyond it. A yard track on the mainline counts as a passthrough track and has masts where its yard has signals.
+- A yard has signals on its tracks and ladder only if it has a passenger platform, or has a through track and does not head
+  into a dead end (some track of it leads to the mainline from both ends). A yards need the platform. Every other yard has one
+  signal on each way out, before the mainline. Where a ladder runs straight into the mainline, that is one for each track.
+- In a yard with signals, tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline,
+  and in yards that trains depart from, each track has its own. A mainline through a station counts as the lead only where four
+  or more tracks join into it and it is shorter than 300 m. Tracks that lead only to more sidings have none.
+- A station that hangs off a junction by a single line under 300 m, cut off from all other stations, has a signal out on
+  that line and one into the station, and no others, unless the game gives it a passenger platform. A station at the end of a
+  branch line is signalled like any other.
+- A service area has a signal only where it is left, spurs and abandoned track none, not even at their exits. Buffer ends have
+  none.
+- A signalled yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a
+  station.
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
 - Signals stand on the right, clear of the neighbouring track.
 - The mainline, a yard's through tracks and the long roads through a station have masts, and so has the exit from a passenger platform (a track named
