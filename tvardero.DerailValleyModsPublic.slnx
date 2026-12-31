@@ -1,9 +1,11 @@
 <Solution>
     <Folder Name="/src/">
+        <Project Path="src/tvardero.USSignals/tvardero.USSignals.csproj" />
         <Project Path="src/tvardero.JetBrains.Annotations/tvardero.JetBrains.Annotations.csproj" />
     </Folder>
     <Folder Name="/_sln_root/">
         <File Path=".gitignore" />
+        <File Path="build.cake" />
         <File Path="Directory.Build.props" />
         <File Path="Directory.Build.targets" />
         <File Path="Directory.Packages.props" />

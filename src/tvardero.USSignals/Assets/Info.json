@@ -1,0 +1,11 @@
+{
+  "Id": "tvardero.USSignals",
+  "DisplayName": "US Signals",
+  "Author": "tvardero",
+  "Version": "0.1.0",
+  "ManagerVersion": "0.27.0",
+  "AssemblyName": "tvardero.USSignals.dll",
+  "EntryMethod": "tvardero.USSignals.Main.Load",
+  "HomePage": "https://github.com/tvardero/tvardero.DerailValleyModsPublic",
+  "Repository": "https://raw.githubusercontent.com/tvardero/tvardero.DerailValleyModsPublic/master/repository.json"
+}
