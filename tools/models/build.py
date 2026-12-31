@@ -6,10 +6,9 @@ from mathutils import Vector, Matrix, geometry
 OUT=os.path.abspath(sys.argv[1]); TEX=OUT+'/Textures'
 IN=.0254
 # ---- sizes to tweak ----------------------------------------------------
-HI=dict(lens=8.375*IN/2, pitch=11*IN, w=11*IN, d=8*IN, bg=12*IN, hood=14*IN)      # high head
-DW=dict(lens=6.375*IN/2, pitch=10*IN, w=9*IN,  d=8*IN, bg=0,     hood=6.5*IN)     # dwarf unit 10x9x8 in
+HI=dict(lens=8.375*IN/2, pitch=11*IN, w=11*IN, d=8*IN, bg=12*IN, hood=14*IN, lens_scale=.784)      # high head
+DW=dict(lens=6.375*IN/2, pitch=10*IN, w=9*IN,  d=8*IN, bg=0,     hood=6.5*IN, lens_scale=.7)     # dwarf unit 10x9x8 in
 MAST_R=5.563*IN/2                 # 5 in pipe
-LENS_SCALE=.7                     # multi-chamber lenses and bezels; hoods and backgrounds keep their size
 HEAD_Z=[15*.3048-.2, 10*.3048-.2] # one head: centre 15 ft over rail. Several: lowest 10 ft. Both 20 cm shorter from in game feedback
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
@@ -139,8 +138,8 @@ def head(p,lenses,z,S,cols,tag,y_back):
             for x in(-w+.018,w-.018):
                 for dz in(-P/2+.022,P/2-.022): screw(p,(x,yf,c+dz),(0,-1,0),.006)
     for i,cc in enumerate(cols):
-        c=top-i*P; r=S['lens']*LENS_SCALE
-        if p.q<2: p.cyl((0,yf+.002,c),(0,yf-.018,c),r+.018*LENS_SCALE,BLACK,r2=r+.012*LENS_SCALE)   # bezel
+        c=top-i*P; r=S['lens']*S['lens_scale']    # lens and bezel only; hoods and backgrounds keep their size
+        if p.q<2: p.cyl((0,yf+.002,c),(0,yf-.018,c),r+.018*S['lens_scale'],BLACK,r2=r+.012*S['lens_scale'])   # bezel
         if not S['bg']: hood(p,0,yf,c,S['lens']+.022,S['hood'] if n==1 else .20+(.07-.20)*i/(n-1))
         lenses.append((f'{tag}_{COL[cc][0]}',cc,(0,yf-.019,c),r))
     if S['bg']: shared_hood(p,yf,[top-i*P for i in range(n)],S['lens'],S['bg'])
