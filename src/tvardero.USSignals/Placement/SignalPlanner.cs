@@ -30,7 +30,7 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// <item>A yard or industry reached by a single lead has hand-thrown switches. Besides its tracks, only the lead is signalled.</item>
 /// <item>The buffer end of a track gets no signal.</item>
 /// <item>A signal stands to the right of its track, behind the point where it would foul the neighbouring one.</item>
-/// <item>Signals are masts. In a yard, a track that is not passthrough gets a dwarf where there is no room for a mast. Outside
+/// <item>Signals are masts. In a yard, a track that is not passthrough, or has limited space for a mast, gets a dwarf. Outside
 /// yards, track off the mainline gets dwarfs.</item>
 /// </list>
 /// </summary>
@@ -429,15 +429,16 @@ internal sealed class SignalPlanner
         // A passthrough track has a switch at both ends.
         var passthrough = link.To != null;
 
-        // On a stub yard track, a mast that would have to stand much farther back than a dwarf counts as having no room.
-        if (inYard && !passthrough && dwarf is { } near && (mast == null || mast.Value.Distance > near.Distance + 30.0))
+        // Either is enough in a yard. A mast that would have to stand much farther back than a dwarf counts as having limited space.
+        var tight = dwarf is { } close && (mast == null || mast.Value.Distance > close.Distance + 30.0);
+        if (inYard && dwarf is { } near && (!passthrough || tight))
         {
-            return near with { Reason = "stub yard track with no room for a mast" };
+            return near with { Reason = passthrough ? "limited space for a mast" : "not a passthrough track" };
         }
 
         if (mast is { } tall)
         {
-            return tall with { Reason = !inYard ? "mainline" : passthrough ? "passthrough yard track" : "yard track with room" };
+            return tall with { Reason = !inYard ? "mainline" : "passthrough yard track with room" };
         }
 
         return dwarf is { } last ? last with { Reason = "no room for a mast anywhere, last resort", LastResort = true } : null;
