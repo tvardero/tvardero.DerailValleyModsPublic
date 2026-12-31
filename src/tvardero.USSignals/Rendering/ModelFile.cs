@@ -33,6 +33,7 @@ internal sealed record ModelFile(IReadOnlyList<ModelPart> Parts, IReadOnlyDictio
 
             var mesh = new Mesh { name = name, vertices = positions, normals = normals, uv = uvs, triangles = triangles };
             mesh.RecalculateTangents();
+            mesh.hideFlags = HideFlags.DontUnloadUnusedAsset; // cached for the next world load
             parts[p] = new ModelPart(name, material, mesh);
         }
 

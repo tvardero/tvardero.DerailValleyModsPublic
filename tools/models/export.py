@@ -41,15 +41,15 @@ def mesh_data(o):
     return by_material
 
 
-def export(name, build_model, arg):
+def export(name, build_model, *args):
     build.reset()
-    build_model(arg)
+    build_model(*args)
     bpy.context.view_layer.update()
     meshes, mounts = [], []
     for o in bpy.context.scene.collection.all_objects:
-        if o.type == 'MESH' and not o.name.endswith(('_LOD1', '_LOD2')):
+        if o.type == 'MESH':
             for material, (verts, index) in mesh_data(o).items():
-                meshes.append((o.name.removesuffix('_LOD0'), material, list(verts), index))
+                meshes.append((o.name, material, list(verts), index))
         elif o.type == 'EMPTY' and o.name.startswith('Mount_'):
             mounts.append((o.name, unity(o.location)))
     with open(os.path.join(ASSETS, 'Models', name + '.ussm'), 'wb') as f:
@@ -69,6 +69,23 @@ def export(name, build_model, arg):
     print(name, [(m[0], m[1], len(m[2])) for m in meshes], mounts)
 
 
-export('Mast_3Head', build.build_mast, 3)
+for n in (1, 2):
+    export(f'Mast_{n}Head', build.build_mast, n)
+
+# Multi-chamber colour light.
 export('Head_3Light', build.build_head, 'GYR')
 export('Dwarf2_GYR_GYR', build.build_dwarf, ['GYR', 'GYR'])
+
+# Searchlight.
+export('Searchlight_Head', build.build_searchlight)
+export('Searchlight_Dwarf2', build.build_searchlight_dwarf, 2)
+
+# Colour position light (B&O).
+export('CPL_Mast', build.build_cpl_mast)
+export('CPL_Head_GYR', build.build_cpl, 'GYR')
+export('CPL_SpeedBar', build.build_cpl_bar)
+export('CPL_Dwarf_GYRL_SpeedBoth', build.build_cpl_dwarf, 'GYRL', 1, 1)
+
+# Upper quadrant semaphore.
+export('Semaphore_Square_3Aspect', build.build_semaphore, 'Square', '3')
+export('Semaphore_Dwarf2_4Aspect', build.build_semaphore_dwarf, '4', 2)

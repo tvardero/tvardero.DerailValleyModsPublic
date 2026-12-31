@@ -1,6 +1,6 @@
 using tvardero.JetBrains.Annotations;
+using tvardero.USSignals.DvSignals;
 using tvardero.USSignals.Rendering;
-using UnityEngine;
 using UnityModManagerNet;
 
 namespace tvardero.USSignals;
@@ -10,30 +10,32 @@ namespace tvardero.USSignals;
 public static class Main
 {
     private static Settings _settings = null!;
-    private static TestSignal? _signal;
+    private static DvSignalsBridge _bridge = null!;
 
     [UsedImplicitly]
     public static bool Load(UnityModManager.ModEntry modEntry)
     {
         _settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
+        SignalVisual.Setup(_settings, new ModelLibrary(modEntry.Path), modEntry.Logger);
+        _bridge = new DvSignalsBridge(modEntry.Info.Id, modEntry.Logger);
 
         modEntry.OnToggle = OnToggle;
-        modEntry.OnUpdate = OnUpdate;
-        modEntry.OnGUI = _ => _settings.Draw(_signal);
-        modEntry.OnSaveGUI = entry => _settings.Save(entry);
+        modEntry.OnGUI = _ => _settings.Draw(_bridge.Status);
+        modEntry.OnSaveGUI = entry =>
+        {
+            _settings.Save(entry);
+            SignalVisual.RebuildAll();
+        };
 
-        _signal = new TestSignal(new ModelLibrary(modEntry.Path), modEntry.Logger);
+        _bridge.Register(() => PackBuilder.Build(modEntry.Info));
         return true;
     }
 
     private static bool OnToggle(UnityModManager.ModEntry modEntry, bool enabled)
     {
-        if (!enabled) _signal?.Remove();
+        // Signals already in the world stay until the save is loaded again.
+        if (enabled) _bridge.Register(() => PackBuilder.Build(modEntry.Info));
+        else _bridge.Unregister();
         return true;
-    }
-
-    private static void OnUpdate(UnityModManager.ModEntry modEntry, float deltaTime)
-    {
-        if (modEntry.Active) _signal?.Update(_settings);
     }
 }

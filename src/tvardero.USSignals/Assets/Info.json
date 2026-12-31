@@ -3,7 +3,10 @@
   "DisplayName": "US Signals",
   "Author": "tvardero",
   "Version": "0.0.1",
-  "ManagerVersion": "0.27.0",
+  "ManagerVersion": "0.27.3",
+  "Requirements": [
+    "DVSignals"
+  ],
   "AssemblyName": "tvardero.USSignals.dll",
   "EntryMethod": "tvardero.USSignals.Main.Load",
   "HomePage": "https://github.com/tvardero/tvardero.DerailValleyModsPublic",

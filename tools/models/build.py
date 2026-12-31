@@ -585,14 +585,14 @@ def blade(p,kind,x0,L,w,y=-.016):
     else:
         d=w*(1 if kind=='Pointed' else -1)
         flat(p,[(a-d/2,-w),(b-d/2,-w),(b+d/2,0),(b-d/2,w),(a-d/2,w),(a+d/2,0)],y-.001,BLACK if kind=='Fishtail' else ARMWHT)
-def build_arm(kind,aspects,dim,k):
+def build_arm(kind,aspects,dim,k,tag=''):
     """Moving part: casting and blade. Origin = pivot, modelled at 0 degrees (stop)."""
     rs,rr,L,w=dim
     x0=(rs+rr+.06*k) if 'Restricting' in aspects else (rs*.75+rr+.07*k)
     for q in(0,1,2):
         p=Part(q); casting(p,aspects,rs,rr,x0,w,k)
         blade(p,kind,x0,L,w)
-        o=p.finish(f'Arm_LOD{q}',arm_mats(aspects)); o.location=PIVOT
+        o=p.finish(f'Arm{"_"+tag if tag else ""}_LOD{q}',arm_mats(aspects)); o.location=PIVOT
 SEMA=(.25,.08,1.40,.12)                                                       # roundel orbit, radius, arm length, half width
 SEMA_DWARF=(.21,.068,.66,.065)
 def build_semaphore(kind,n):
@@ -610,27 +610,33 @@ def build_semaphore(kind,n):
         for x in(-.055,.055): bolt(p,x,.05,ya+.014)
         p.finish(f'Body_LOD{q}')
     build_arm(kind,aspects,SEMA,1)
+    mounts([('Pivot',PIVOT)])
     lens('1','C',(lx,ya+.024,lz),rl)
-def build_semaphore_dwarf(n):
-    """Short post with ball finial and flange, after the Campbell Hall dwarf semaphore."""
+def build_semaphore_dwarf(n,arms=1):
+    """Short post with ball finial and flange, after the Campbell Hall dwarf semaphore. With two arms the post is taller
+    and each arm has its own lamp; the upper arm and lamp are the Top head."""
     global PIVOT
-    aspects=DWARF_ASPECTS[n]; rs=SEMA_DWARF[0]; rl=.06; z=.56; ya=-.12; PIVOT=(0,ya,z); lx,lz=polar(rs,LAMP_DEG); lz+=z
+    aspects=DWARF_ASPECTS[n]; rs=SEMA_DWARF[0]; rl=.06; ya=-.12; step=1.05
+    heads=[.56+step*i for i in range(arms)][::-1]; top=heads[0]; tags=['Top','Bottom'] if arms==2 else ['']
+    lamps=[(polar(rs,LAMP_DEG)[0],polar(rs,LAMP_DEG)[1]+z) for z in heads]
     for q in(0,1,2):
         p=Part(q); seg={0:24,1:12,2:8}[q]; foundation(p,.24)
         p.cyl((0,0,0),(0,0,.045),.17,BLACK,seg=seg)
         if q<2: p.cyl((0,0,.045),(0,0,.12),.11,BLACK,r2=.07,seg=seg)
         if q==0:
             for k in range(4): a=k*pi/2+pi/4; p.cyl((.135*cos(a),.135*sin(a),.04),(.135*cos(a),.135*sin(a),.07),.017,STEEL,seg=6)
-        p.cyl((0,0,.02),(0,0,z+.22),.068,BLACK,seg=seg)
-        p.cyl((0,0,z+.19),(0,0,z+.23),.088,BLACK,seg=seg)
-        if q<2: bmesh.ops.create_icosphere(p.bm,subdivisions=2 if q==0 else 1,radius=.075,matrix=Matrix.Translation((0,0,z+.28)))
-        p.box(-.075,.075,ya+.014,-.02,z-.085,z+.085,BLACK,.035)
-        p.cyl((lx,ya+.025,lz),(lx,.04,lz),rl+.03,BLACK,seg=seg); p.box(0,lx,-.045,.045,lz-.055,lz+.055,BLACK,.025)
+        p.cyl((0,0,.02),(0,0,top+.22),.068,BLACK,seg=seg)
+        p.cyl((0,0,top+.19),(0,0,top+.23),.088,BLACK,seg=seg)
+        if q<2: bmesh.ops.create_icosphere(p.bm,subdivisions=2 if q==0 else 1,radius=.075,matrix=Matrix.Translation((0,0,top+.28)))
+        for z,(lx,lz) in zip(heads,lamps):
+            p.box(-.075,.075,ya+.014,-.02,z-.085,z+.085,BLACK,.035)
+            p.cyl((lx,ya+.025,lz),(lx,.04,lz),rl+.03,BLACK,seg=seg); p.box(0,lx,-.045,.045,lz-.055,lz+.055,BLACK,.025)
         for f in p.bm.faces:
-            if f.calc_center_median().z>z+.23: f.material_index=BLACK
+            if f.calc_center_median().z>top+.23: f.material_index=BLACK
         p.finish(f'Body_LOD{q}')
-    build_arm('Square',aspects,SEMA_DWARF,.72)
-    lens('1','C',(lx,ya+.024,lz),rl)
+    for i,(z,tag,(lx,lz)) in enumerate(zip(heads,tags,lamps)):
+        PIVOT=(0,ya,z); build_arm('Square',aspects,SEMA_DWARF,.72,tag); mounts([('Pivot'+('_'+tag if tag else ''),PIVOT)])
+        lens(str(i+1),'C',(lx,ya+.024,lz),rl)
 
 MODELS={}
 def A(kind,name,fn,*a): MODELS[name]=(kind,fn,a)
@@ -657,6 +663,7 @@ for c in CPL_SETS:
 for v in('Square','Pointed','Fishtail'):
     for n in('2','3','4'): A('Semaphore',f'Semaphore_{v}_{n}Aspect',build_semaphore,v,n)
 for n in('2','3','4'): A('Semaphore',f'Semaphore_Dwarf_{n}Aspect',build_semaphore_dwarf,n)
+A('Semaphore','Semaphore_Dwarf2_4Aspect',build_semaphore_dwarf,'4',2)
 
 if __name__=='__main__':
     rep={}

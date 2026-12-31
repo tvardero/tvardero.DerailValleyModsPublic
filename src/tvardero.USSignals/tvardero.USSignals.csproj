@@ -15,6 +15,24 @@
         </PackageReference>
     </ItemGroup>
 
+    <!-- DV Signals' definitions assembly, from its GitHub release (MIT). Only used to compile: the game loads it from the DV Signals mod. -->
+    <PropertyGroup>
+        <DVSignalsVersion>1.1.3</DVSignalsVersion>
+        <DVSignalsDir>$(MSBuildProjectDirectory)/obj/DVSignals-$(DVSignalsVersion)</DVSignalsDir>
+    </PropertyGroup>
+
+    <Target Name="FetchDVSignals" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(DVSignalsDir)/DVSignals/Signals.Common.dll')">
+        <DownloadFile SourceUrl="https://github.com/WhistleWiz/dv-signals/releases/download/v$(DVSignalsVersion)/DVSignals.zip" DestinationFolder="$(DVSignalsDir)"/>
+        <Unzip SourceFiles="$(DVSignalsDir)/DVSignals.zip" DestinationFolder="$(DVSignalsDir)"/>
+    </Target>
+
+    <ItemGroup>
+        <Reference Include="Signals.Common">
+            <HintPath>$(DVSignalsDir)/DVSignals/Signals.Common.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\tvardero.JetBrains.Annotations\tvardero.JetBrains.Annotations.csproj"/>
     </ItemGroup>

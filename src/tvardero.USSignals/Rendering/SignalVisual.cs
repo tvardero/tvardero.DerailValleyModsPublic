@@ -1,0 +1,188 @@
+using System.Reflection;
+using UnityEngine;
+using UnityModManagerNet;
+
+namespace tvardero.USSignals.Rendering;
+
+/// <summary>Sits on every signal DV Signals places and draws it in the selected style.</summary>
+internal sealed class SignalVisual : MonoBehaviour
+{
+    private const float ACTIVE_DISTANCE = 2000f;
+    private const float RUST_DISTANCE = 80f;
+    private const float SLEEP_INTERVAL = 0.5f;
+
+    private static readonly HashSet<SignalVisual> Alive = [];
+    private static Settings _settings = null!;
+    private static ModelLibrary _models = null!;
+    private static GameGlare _glare = null!;
+    private static UnityModManager.ModEntry.ModLogger _logger = null!;
+    private static Camera? _camera;
+    private static int _cameraFrame;
+
+    public bool Dwarf;
+    public int Routes = 1;
+
+    /// <summary>One object per <see cref="Indication" />, which DV Signals switches on with its aspect.</summary>
+    public GameObject[] Markers = [];
+
+    private SignalStyle? _style;
+    private HeadStyle _builtStyle;
+    private GameObject? _view;
+    private Rust? _rust;
+    private Indication _indication = Indication.Stop;
+    private float _wakeAt;
+    private bool _snap = true;
+
+    private HeadStyle SelectedStyle => Dwarf ? _settings.DwarfStyle : _settings.MastStyle;
+
+    public static void Setup(Settings settings, ModelLibrary models, UnityModManager.ModEntry.ModLogger logger)
+    {
+        _settings = settings;
+        _models = models;
+        _glare = new GameGlare(logger);
+        _logger = logger;
+    }
+
+    /// <summary>Redraws the signals whose style changed. They keep their aspect.</summary>
+    public static void RebuildAll()
+    {
+        foreach (var visual in Alive.ToArray())
+        {
+            if (visual == null || visual._builtStyle == visual.SelectedStyle) continue;
+            visual.Build();
+            visual.RefreshHighlight();
+        }
+    }
+
+    // Built at once, because DV Signals collects the renderers right after it creates the signal.
+    private void Awake()
+    {
+        Alive.Add(this);
+        Build();
+    }
+
+    private void OnDestroy()
+    {
+        Alive.Remove(this);
+        _rust?.Remove();
+    }
+
+    private void Build()
+    {
+        try
+        {
+            _rust?.Remove();
+            _rust = null;
+            if (_view != null)
+            {
+                _view.SetActive(false);
+                _view.transform.SetParent(null);
+                Destroy(_view);
+            }
+
+            _view = new GameObject("Visual");
+            _view.transform.SetParent(transform, false);
+            _builtStyle = SelectedStyle;
+            _style = SignalStyle.Create(_builtStyle, Dwarf, Routes, _models, _glare, _view.transform);
+            _style.Show(_indication);
+            AddLevelsOfDetail(_view, _style.Parts);
+            _snap = true;
+        }
+        catch (Exception e)
+        {
+            _style = null;
+            _logger.LogException("Signal model", e);
+        }
+    }
+
+    private static void AddLevelsOfDetail(GameObject view, List<SpawnedPart> parts)
+    {
+        var group = view.AddComponent<LODGroup>();
+        var heights = new[] { 0.06f, 0.015f, 0.003f };
+        group.SetLODs(heights.Select((height, lod) => new LOD(height, parts.Where(p => p.Lod == lod || p.Lod < 0)
+                                                                          .Select(p => (Renderer)p.Renderer)
+                                                                          .ToArray()))
+                             .ToArray());
+        group.RecalculateBounds();
+    }
+
+    private void Update()
+    {
+        if (_style == null || Time.unscaledTime < _wakeAt) return;
+
+        for (var i = 0; i < Markers.Length; i++)
+        {
+            if (Markers[i] == null || !Markers[i].activeSelf) continue;
+            if (_indication != (Indication)i)
+            {
+                _indication = (Indication)i;
+                _style.Show(_indication);
+            }
+
+            break;
+        }
+
+        // Camera.main searches the scene, so ask once per frame for all signals.
+        if (_cameraFrame != Time.frameCount)
+        {
+            _cameraFrame = Time.frameCount;
+            _camera = Camera.main;
+        }
+
+        var camera = _camera;
+        if (camera == null) return;
+
+        var eye = camera.transform.position;
+        var distance = Vector3.Distance(eye, transform.position);
+        if (distance > ACTIVE_DISTANCE)
+        {
+            // Put out of sight signals in order once, then leave them alone for a while.
+            _style.Snap(_settings, eye);
+            _wakeAt = Time.unscaledTime + SLEEP_INTERVAL;
+            _snap = true;
+            return;
+        }
+
+        if (_snap) _style.Snap(_settings, eye);
+        else _style.Tick(Time.deltaTime, _settings, eye);
+        _snap = false;
+
+        UpdateRust(distance);
+    }
+
+    /// <summary>Rust patches take some work to lay out, and only show up close.</summary>
+    private void UpdateRust(float distance)
+    {
+        if (distance > RUST_DISTANCE)
+        {
+            _rust?.Remove();
+            _rust = null;
+            return;
+        }
+
+        if (_rust != null) return;
+
+        var controller = transform.parent;
+        var track = controller.parent;
+        var local = track == null ? controller.position : track.InverseTransformPoint(controller.position);
+        unchecked
+        {
+            var seed = (int)2166136261;
+            foreach (var v in new[] { local.x, local.y, local.z }) seed = (seed ^ Mathf.RoundToInt(v * 2f)) * 16777619;
+            _rust = new Rust(_models, Dwarf ? 7 : 18);
+            _rust.Apply(_view!, seed);
+        }
+    }
+
+    /// <summary>The comms radio highlights the renderers DV Signals saw when it created the signal.</summary>
+    private void RefreshHighlight()
+    {
+        const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        var link = GetComponent("SignalDefinitionToInstance");
+        var signal = link == null ? null : link.GetType().GetField("Signal", any)?.GetValue(link);
+        signal?.GetType()
+              .GetProperty("HighlightRenderers", any)
+              ?.SetValue(signal, GetComponentsInChildren<MeshRenderer>(true).Cast<Renderer>().ToArray());
+    }
+}
