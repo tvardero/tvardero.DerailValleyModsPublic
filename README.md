@@ -28,8 +28,8 @@ searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 | Restricting         | red                 | flashing red            |
 | Stop                | red                 | red                     |
 
-Masts and dwarfs follow the same rules. Restricting is for a route into an occupied yard or station track, stop for an occupied
-main line track.
+Masts and dwarfs follow the same rules. A signal into an occupied block stays at stop until you reserve its route with the comms
+radio (signal reserving mode of DV Signals). It then shows restricting until the reservation runs out.
 
 ## Contributing
 

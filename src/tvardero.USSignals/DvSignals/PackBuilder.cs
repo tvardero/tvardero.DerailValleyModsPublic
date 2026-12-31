@@ -61,13 +61,9 @@ internal static class PackBuilder
             Aspect<TrackReservedAspectDefinition>(signal, "STOP_RESERVED", Indication.Stop),
             Aspect<SpecialRequireReservationAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop),
             Aspect<SpecialMatchingPathAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop, a => a.Invert = true),
-            Aspect<TrainDetectedAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop,
-                a =>
-                {
-                    a.CrossingCheckMode = CrossingCheckMode.WholeTrack;
-                    // Stop for an occupied main line only. Occupied yard and station tracks are left to RESTRICTING.
-                    a.IgnoreLogicTracks = true;
-                }),
+            // An occupied block is a stop until the player reserves the route through this signal.
+            Aspect<CombinationAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop, a =>
+                a.Conditions = [Occupied(Child(a.gameObject, "Occupied")), NotReserved(a.gameObject)]),
             Aspect<TrainDetectedAspectDefinition>(signal, "RESTRICTING", Indication.Restricting,
                 a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack),
         };
@@ -100,6 +96,21 @@ internal static class PackBuilder
 
         aspects.Add(Aspect<AlwaysActiveAspectDefinition>(signal, "CLEAR", Indication.Clear));
         return aspects;
+    }
+
+    private static AspectBaseDefinition Occupied(GameObject parent)
+    {
+        var occupied = parent.AddComponent<TrainDetectedAspectDefinition>();
+        occupied.CrossingCheckMode = CrossingCheckMode.WholeTrack;
+        return occupied;
+    }
+
+    private static AspectBaseDefinition NotReserved(GameObject parent)
+    {
+        var reserved = Child(parent, "NotReserved").AddComponent<TrackReservedAspectDefinition>();
+        reserved.BySelf = true;
+        reserved.Invert = true;
+        return reserved;
     }
 
     private static AspectBaseDefinition Diverging(GameObject parent)
