@@ -32,11 +32,14 @@ Signals are placed by US practice, worked out from the track when a world loads:
   line too close for a block between them), spurs, abandoned track and open line. The mainline is the open line and, inside a
   station, the fastest way from each line that enters it to each neighbouring station beyond it and to each passenger platform.
 - Yard tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline, and in yards that
-  trains depart from, each track has its own. A service area has a signal only where it is left, a spur only at its exit, and
-  abandoned track none. Buffer ends have none.
+  trains depart from, each track has its own. A mainline through a station counts as the lead only where four or more tracks
+  join into it and it is shorter than 300 m. Yard tracks that lead only to more sidings have none. A service area has a signal
+  only where it is left, a spur only at its exit, and abandoned track none. Buffer ends have none.
+- A yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a station.
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
 - Signals stand on the right, clear of the neighbouring track.
-- The mainline and a yard's through tracks have masts, everything else has dwarfs. Where no mast fits, a dwarf is used.
+- The mainline, a yard's through tracks and the long roads through a station have masts, everything else has dwarfs. Where no
+  mast fits, a dwarf is used.
 - Pointing at a signal shows its id: station or post, track and the direction its trains run, such as "HB E1 east".
 - There are no intermediate block signals yet.
 

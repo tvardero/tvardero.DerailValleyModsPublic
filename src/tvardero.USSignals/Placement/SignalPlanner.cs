@@ -28,11 +28,12 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// <item>Switches close to each other form one interlocking. Signals stand on the tracks that enter it, not inside it.</item>
 /// <item>Numbered yard tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline, and
 /// in yards that trains depart from, each track has its own.</item>
+/// <item>A yard's through track and a long road through a station are signalled at both ends.</item>
 /// <item>A service area has a signal where it is left, and none inside.</item>
 /// <item>A spur is signalled only at its exit, abandoned track not at all.</item>
 /// <item>The buffer end of a track gets no signal.</item>
 /// <item>A signal stands to the right of its track, behind the point where it would foul the neighbouring one.</item>
-/// <item>The mainline and a yard's through tracks have masts, everything else dwarfs.</item>
+/// <item>The mainline, through tracks and run tracks have masts, everything else dwarfs.</item>
 /// </list>
 /// </summary>
 internal sealed class SignalPlanner
@@ -49,7 +50,19 @@ internal sealed class SignalPlanner
     /// from those, so only a long lead takes the signals off the tracks.
     /// </summary>
     private const double DEPARTURE_LEAD_ROOM = 250.0;
+
+    /// <summary>A "--" track shorter than this is a piece of a ladder, not a through track.</summary>
+    private const double THROUGH_LENGTH = 100.0;
+
+    /// <summary>A road through a station at least this long between two switches is a run track, signalled at both ends.</summary>
+    private const double RUN_TRACK_LENGTH = 300.0;
+
     private const double RUNNING_STUB = 300.0;
+
+    /// <summary>Where this many numbered tracks join, their lead takes the signal even if it is a mainline through the station.</summary>
+    private const int SHARED_LEAD_TRACKS = 4;
+
+    private const string RUN_TRACK = "run track through a station";
 
     /// <summary>A part of the railway behind a single lead with at most this many switches is hand-thrown.</summary>
     private const int HAND_THROWN_SWITCHES = 8;
@@ -58,6 +71,9 @@ internal sealed class SignalPlanner
 
     /// <summary>Some yard tracks are closer together than the usual clearance.</summary>
     private const double TIGHT_CLEARANCE = 3.2;
+
+    /// <summary>The last resort for a dwarf between the closest yard tracks.</summary>
+    private const double SQUEEZED_CLEARANCE = 2.9;
     private const double MAST_CLEARANCE = 2.3;
     private const double DWARF_CLEARANCE = 1.8;
     private const double CELL = 8.0;
@@ -102,7 +118,7 @@ internal sealed class SignalPlanner
         foreach (var (switchIndex, port, rule) in places)
         {
             var link = _links[(switchIndex, port)];
-            if (Stand(link, port) is not { } spot)
+            if (Stand(link, port, rule == RUN_TRACK) is not { } spot)
             {
                 skipped.Add(new SkippedSignal(switchIndex, port, link.Governs, NO_ROOM));
                 continue;
@@ -136,18 +152,21 @@ internal sealed class SignalPlanner
             var service = link.Category == TrackCategory.Service && !link.Mainline;
             if (!service && link.YardTrack == null) continue;
 
+            // No signal where the only way on leads to more sidings.
+            if (!service && !ReachesMainline(pair.Key)) continue;
+
             var yard = link.YardTrack == null ? "" : NumberedTrack.Match(link.YardTrack).Groups["yard"].Value;
-            var room = passenger.Contains(yard) || (departures.Contains(yard) && ReachesMainline(link)) ? DEPARTURE_LEAD_ROOM : LEAD_ROOM;
+            var room = passenger.Contains(yard) || (departures.Contains(yard) && link.To is { } far && ReachesMainline(far)) ? DEPARTURE_LEAD_ROOM : LEAD_ROOM;
             var at = pair.Key;
             var best = at;
             var visited = new HashSet<(int, int)> { at };
 
             // Follow the train on for as long as its way only joins others.
-            while (at.Port != 0 && _links[(at.Switch, 0)].To is { } next && visited.Add(next))
+            while (at.Port != 0 && !JoinsRunningLine(at.Switch, 3 - at.Port) && _links[(at.Switch, 0)].To is { } next && visited.Add(next))
             {
                 var onward = _links[next];
-                if (onward.Mainline || onward.Category == TrackCategory.Abandoned || onward.YardTrack != null) break;
-                if (onward.Through && onward.Length >= _trainLength) break;
+                if (onward.Category == TrackCategory.Abandoned || onward.YardTrack != null) break;
+                if (onward.Through || (onward.Mainline && onward.Length >= LEAD_ROOM && (!onward.InStation || onward.Length >= RUN_TRACK_LENGTH || TracksBehind(at.Switch) < SHARED_LEAD_TRACKS))) break;
                 if (service && onward.Category != TrackCategory.Service) break;
 
                 at = next;
@@ -161,12 +180,64 @@ internal sealed class SignalPlanner
         return exits;
     }
 
-    /// <summary>Whether a train that runs along this link to its far end can go on to the mainline without reversing.</summary>
-    private bool ReachesMainline(Link link)
+    /// <summary>How many numbered tracks join into one at this switch.</summary>
+    private int TracksBehind(int switchIndex)
     {
-        var open = new Stack<(int Switch, int Port)>();
+        var open = new Stack<(int Switch, int Port)>([(switchIndex, 1), (switchIndex, 2)]);
         var visited = new HashSet<(int, int)>();
-        if (link.To is { } far) open.Push(far);
+        var tracks = new HashSet<string>();
+
+        while (open.Count > 0)
+        {
+            var at = open.Pop();
+            if (!visited.Add(at)) continue;
+
+            var link = _links[at];
+            if (link.YardTrack != null) tracks.Add(link.YardTrack);
+            else if (link.Length < RUN_TRACK_LENGTH && link.To is { } to)
+            {
+                for (var exit = 0; exit < _layout.Switches[to.Switch].Ports.Length; exit++)
+                {
+                    if ((to.Port == 0) != (exit == 0)) open.Push((to.Switch, exit));
+                }
+            }
+        }
+
+        return tracks.Count;
+    }
+
+    /// <summary>The open line, or a through track of a yard.</summary>
+    private static bool IsRunningLine(Link link) => (link.Mainline && !link.InStation) || link.Through;
+
+    /// <summary>Whether this side of a switch leads to a running line over nothing but the short pieces of a ladder.</summary>
+    private bool JoinsRunningLine(int switchIndex, int port)
+    {
+        var open = new Stack<(int Switch, int Port)>([(switchIndex, port)]);
+        var visited = new HashSet<(int, int)>();
+
+        while (open.Count > 0)
+        {
+            var at = open.Pop();
+            if (!visited.Add(at)) continue;
+
+            var link = _links[at];
+            if (IsRunningLine(link)) return true;
+            if (link.Length >= LEAD_ROOM || link.YardTrack != null || link.To is not { } to) continue;
+
+            for (var exit = 0; exit < _layout.Switches[to.Switch].Ports.Length; exit++)
+            {
+                if ((to.Port == 0) != (exit == 0)) open.Push((to.Switch, exit));
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a train that reaches this side of a switch can go on to the mainline without reversing.</summary>
+    private bool ReachesMainline((int Switch, int Port) from)
+    {
+        var open = new Stack<(int Switch, int Port)>([from]);
+        var visited = new HashSet<(int, int)>();
 
         while (open.Count > 0)
         {
@@ -195,10 +266,7 @@ internal sealed class SignalPlanner
 
         if (link.Category == TrackCategory.Service && !link.Mainline) return (false, "inside a service area");
 
-        if (link.Through && link.To != null)
-        {
-            return link.Length >= _trainLength ? (true, "through track") : (false, "through track shorter than a train");
-        }
+        if (link.Through && link.To != null) return (true, "through track");
 
         if (_handThrown.Contains(switchIndex)) return (false, "switch inside a hand-thrown yard");
 
@@ -209,9 +277,17 @@ internal sealed class SignalPlanner
                 : (false, "dead end that is not a yard track");
         }
 
-        if (link.InStation && !link.Mainline) return (false, "inside a station, off its mainline");
+        if (link.InStation && !link.Mainline)
+        {
+            return link.Length >= Math.Max(RUN_TRACK_LENGTH, _trainLength)
+                ? (true, RUN_TRACK)
+                : (false, "inside a station, off its mainline");
+        }
 
-        return link.Length >= _trainLength
+        // Inside a station only a road long enough to be a run track is signalled, the rest belongs to the interlockings.
+        var shortest = link.InStation ? Math.Max(RUN_TRACK_LENGTH, _trainLength) : _trainLength;
+
+        return link.Length >= shortest
             ? (true, "track between switches that holds a train")
             : (false, "track shorter than a train, part of an interlocking");
     }
@@ -238,7 +314,7 @@ internal sealed class SignalPlanner
         public bool InStation;
 
         /// <summary>A yard's through track, "--" in its name.</summary>
-        public bool Through => Name.StartsWith("[Y]") && Name.Contains("[--]");
+        public bool Through => Name.StartsWith("[Y]") && Name.Contains("[--]") && Length >= THROUGH_LENGTH;
     }
 
     private void BuildLinks()
@@ -399,13 +475,14 @@ internal sealed class SignalPlanner
     }
 
     /// <summary>The first place next to the track, going away from the switch, that is clear of all other tracks.</summary>
-    private Spot? Stand(Link link, int port)
+    private Spot? Stand(Link link, int port, bool runTrack = false)
     {
         var dwarf = Find(link, port, TRACK_CLEARANCE, DWARF_CLEARANCE, true)
-                    ?? Find(link, port, TIGHT_CLEARANCE, DWARF_CLEARANCE, true);
+                    ?? Find(link, port, TIGHT_CLEARANCE, DWARF_CLEARANCE, true)
+                    ?? Find(link, port, SQUEEZED_CLEARANCE, DWARF_CLEARANCE, true);
         // A numbered track, a lead and a siding are not passthrough, so they get dwarfs.
         var mainline = link.Mainline && link.YardTrack == null;
-        if (!mainline && !link.Through) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;
+        if (!mainline && !link.Through && !runTrack) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;
 
         var mast = Find(link, port, TRACK_CLEARANCE, MAST_CLEARANCE, false)
                    ?? Find(link, port, TIGHT_CLEARANCE, MAST_CLEARANCE, false);
@@ -416,7 +493,7 @@ internal sealed class SignalPlanner
             return near with { Reason = "limited space for a mast" };
         }
 
-        if (mast is { } tall) return tall with { Reason = link.Mainline ? "mainline" : "passthrough yard track with room" };
+        if (mast is { } tall) return tall with { Reason = link.Mainline ? "mainline" : "passthrough track with room" };
 
         return dwarf is { } last ? last with { Reason = "no room for a mast anywhere, last resort", LastResort = true } : null;
     }
