@@ -81,7 +81,7 @@ for n in (1, 2):
     export(f'Mast_{n}Head', build.build_mast, n)
 
 # A signal is built with only the colours it can ever show (Rendering/Styles.cs). Sets of colours, from the top of a head.
-SETS = ('R', 'YR', 'GYR', 'YRL', 'GYRL')
+SETS = ('R', 'GR', 'YR', 'RL', 'GYR', 'GRL', 'YRL', 'GYRL')  # every set with red, which arms rest at
 # The mod colours the lenses of a multi-chamber head itself, so one model per number of chambers is enough.
 COLOURS = {1: 'R', 2: 'YR', 3: 'GYR', 4: 'GYRL'}
 
@@ -89,8 +89,8 @@ COLOURS = {1: 'R', 2: 'YR', 3: 'GYR', 4: 'GYRL'}
 for n, colours in COLOURS.items():
     export(f'Head_{n}Light', build.build_head, colours)
     export(f'Dwarf1_{n}', build.build_dwarf, [colours])
-for top in (1, 2, 3):
-    for bottom in (2, 3, 4):
+for top in (1, 2, 3, 4):
+    for bottom in (1, 2, 3, 4):
         export(f'Dwarf2_{top}_{bottom}', build.build_dwarf, [COLOURS[top], COLOURS[bottom]])
 
 # Searchlight.

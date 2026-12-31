@@ -19,15 +19,12 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>How much farther from the track than other styles this one stands, in metres.</summary>
     public virtual float ExtraTrackDistance => 0f;
 
-    /// <summary>A signal with one head, which is then also its bottom head.</summary>
-    private bool _singleHead;
+    /// <summary>Which set of the rulebook the signal follows.</summary>
+    private SignalType _type;
 
     private RouteReach _reach;
 
     private Rulebook _rulebook = null!;
-
-    /// <summary>A dwarf without the top head, which would only ever show red. Its one head is the bottom one.</summary>
-    private bool _lowerOnly;
 
     /// <summary>The restricting aspect this signal is built for. Not always the selected one.</summary>
     public RestrictingAspect Restricting { get; private set; }
@@ -48,36 +45,22 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         // B&O has its own lunar pair, so restricting is always that, whatever the option says.
         if (style == HeadStyle.ColourPosition) restricting = RestrictingAspect.Lunar;
 
-        // The second head is there if the rulebook ever lights it, apart from restricting, which a one head signal shows on its one
-        // head. A yellow restricting also needs a head of its own under the approach yellow.
-        var lower = Lights(reach.PossibleOnes()
-            .Where(i => i != Indication.Restricting)
-            .Select(i => rulebook.Heads(i, restricting, false).Bottom.Colour));
-        var yellow = rulebook.Heads(Indication.Restricting, restricting, false).Bottom.Colour == HeadColour.Yellow;
-        var heads = lower || yellow ? 2 : 1;
-
-        // Every colour that each head can ever show, in the letters the models are named by.
-        var states = reach.PossibleOnes().Select(i => rulebook.Heads(i, restricting, heads == 1)).ToArray();
-        var colours = new[] { Letters(states.Select(s => s.Top.Colour)), Letters(states.Select(s => s.Bottom.Colour)) };
-        if (heads == 1) colours = [colours[0]];
-
-        // A dwarf does not keep a top head that only ever shows red. A yellow restricting still needs both heads.
-        var lowerOnly = dwarf && heads == 2 && !yellow && !Lights(states.Select(s => s.Top.Colour));
-        if (lowerOnly)
-        {
-            heads = 1;
-            colours = [colours[1]];
-        }
+        // First the type, then what the rulebook has for it. Each head gets a chamber for everything it can then show.
+        var type = SignalTypes.Decide(reach, restricting, dwarf);
+        var heads = type.Heads();
+        var states = reach.PossibleOnes().Select(i => rulebook.Show(type, i, restricting)).ToArray();
+        var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
             HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, reach, models, glare, root),
-            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours.Select(SemaphoreSet).ToArray(), models, glare, root),
+            // An arm is level when it shows nothing else, so it always has the red roundel.
+            HeadStyle.Semaphore => new SemaphoreStyle(dwarf,
+                colours.Select(c => Letters(c.Select(Colour).Append(HeadColour.Red))).ToArray(), models, glare, root),
             _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
         };
-        created._singleHead = heads == 1 && !lowerOnly;
-        created._lowerOnly = lowerOnly;
+        created._type = type;
         created._reach = reach;
         created._rulebook = rulebook;
         created.Restricting = restricting;
@@ -85,28 +68,17 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         return created;
     }
 
-    /// <summary>
-    /// Whether a head with these states is worth having: it is not if it only ever shows red, or is always off. One that is
-    /// sometimes red and sometimes off is kept, or the red would be lost.
-    /// </summary>
-    private static bool Lights(IEnumerable<HeadColour> states)
-    {
-        var used = new HashSet<HeadColour>(states);
-        return used.Count > 1 || used.Any(c => c is not (HeadColour.Red or HeadColour.Off));
-    }
-
-    /// <summary>Red, which every head has, and the other colours used, from the top of a head.</summary>
+    /// <summary>The colours a head has lamps for, from the top of a head. One that is always off still has its red one.</summary>
     private static string Letters(IEnumerable<HeadColour> used)
     {
-        var set = new HashSet<HeadColour>(used) { HeadColour.Red };
+        var set = new HashSet<HeadColour>(used);
+        set.Remove(HeadColour.Off);
+        if (set.Count == 0) set.Add(HeadColour.Red);
+
         return string.Concat(new[] { HeadColour.Green, HeadColour.Yellow, HeadColour.Red, HeadColour.Lunar }
             .Where(set.Contains)
             .Select(Letter));
     }
-
-    /// <summary>Semaphores come in a few sets of roundels only, so this is the first one with all the colours.</summary>
-    private static string SemaphoreSet(string colours) =>
-        new[] { "R", "YR", "GYR", "YRL", "GYRL" }.First(set => colours.All(c => set.IndexOf(c) >= 0));
 
     protected static char Letter(HeadColour colour) => colour switch
     {
@@ -128,23 +100,14 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public virtual string Markers => "";
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
-    public HeadState[] HeadsFor(Indication indication)
-    {
-        var (top, bottom) = States(_reach.Fit(indication));
-        return Heads == 1 ? [top] : [top, bottom];
-    }
+    public HeadState[] HeadsFor(Indication indication) => _rulebook.Show(_type, _reach.Fit(indication), Restricting);
 
     public virtual void Show(Indication indication)
     {
         Indication = _reach.Fit(indication);
-        (Top, Bottom) = States(Indication);
-    }
-
-    /// <summary>The first and second head the signal is built with. A signal with one head only uses the first.</summary>
-    private (HeadState Top, HeadState Bottom) States(Indication indication)
-    {
-        var (top, bottom) = _rulebook.Heads(indication, Restricting, _singleHead);
-        return _lowerOnly ? (bottom, bottom) : (top, bottom);
+        var states = HeadsFor(Indication);
+        // The first and second head the signal is built with. A signal with one head only uses the first.
+        (Top, Bottom) = (states[0], states[states.Length - 1]);
     }
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)

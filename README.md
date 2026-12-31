@@ -21,16 +21,22 @@ The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for 
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
 flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
 
-A rulebook decides what the heads show for each indication. There is one so far, `test`, which is the table below. To make
-your own, copy `Rulebooks/test.json` in the mod's folder under another name, edit it, restart the game and select it in the
-options. A rulebook can change what the heads show, but not add indications. B&O signals do not use it.
+A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
+To make your own, copy `Rulebooks/test.json` in the mod's folder under another name, edit it, restart the game and select it in
+the options. A rulebook cannot add indications or heads. B&O signals do not use it.
 
-The file has `aspects`, with `top` and `bottom` head for every indication, and optionally `solidYellowRestricting`, whose rows
-replace those while the restricting aspect is solid yellow. A `description` text is allowed. Heads are `R` red, `Y` yellow,
-`G` green, `L` lunar, `O` off, `FR`, `FY`, `FG`, `FL` flashing, or `restricting` for the aspect selected in the options. Only the bottom head
-can show lunar or restricting. A signal with one head shows the top one, except for Restricting, where it shows the bottom one.
-A dark head needs no lens. A semaphore arm is level with its lamp out. A head that would always be off is left out.
-A file with an error is not used: the options and the log say where the error is, and signals show `test`.
+- The file has a set for each signal type: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`, by the number of heads. No signal has
+  three heads yet, so `mast3` may be left out.
+- A set has a row for every indication, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
+  off, `FR`, `FY`, `FG`, `FL` flashing, or `restricting` for the restricting aspect selected in the options.
+- A set may have `whenRestrictingIs`, with rows that replace the others for one restricting aspect (`lunar`, `flashingRed`,
+  `flashingYellow`, `solidYellow`).
+- A `description` text is allowed in the file and in a set.
+
+A signal's type is decided from its routes before the rulebook is looked at (with a yellow restricting aspect it has two heads).
+Each head gets a lens, or semaphore roundel, for every colour it can then show. A semaphore arm also has the red one it rests
+at, and shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
+and signals show `test`.
 
 A change of train length moves signals only when a save is loaded.
 

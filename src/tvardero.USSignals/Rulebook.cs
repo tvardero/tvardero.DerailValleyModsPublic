@@ -4,64 +4,108 @@ using Newtonsoft.Json.Linq;
 namespace tvardero.USSignals;
 
 /// <summary>
-/// What the heads show for each indication, read from a JSON file. The top head is for the straight route, the bottom head for
-/// the diverging one. The README describes the format. B&amp;O signals have their own aspects and do not use it.
+/// What the heads of a signal show for each indication, with a set for each <see cref="SignalType" />, read from a JSON file. The
+/// README describes it. B&amp;O signals have their own aspects and do not use it.
 /// </summary>
 internal sealed class Rulebook
 {
-    private const string ASPECTS = "aspects";
-    private const string SOLID_YELLOW = "solidYellowRestricting";
+    private const string WHEN_RESTRICTING_IS = "whenRestrictingIs";
     private const string DESCRIPTION = "description";
-    private const string TOP = "top";
-    private const string BOTTOM = "bottom";
     private const string RESTRICTING = "restricting";
 
-    // A null head is the restricting aspect selected in the options.
-    private readonly Dictionary<Indication, (HeadState? Top, HeadState? Bottom)> _rows = [];
-    private readonly Dictionary<Indication, (HeadState? Top, HeadState? Bottom)> _solidYellowRows = [];
+    // By the names of the options in the file, in the order of RestrictingAspect.
+    private static readonly string[] RestrictingKeys = ["lunar", "flashingRed", "flashingYellow", "solidYellow"];
 
-    /// <exception cref="Newtonsoft.Json.JsonReaderException">The text is not JSON.</exception>
+    // Per type, then per restricting option. A row has a head for each of the signal's, from the top; null is the restricting
+    // aspect selected in the options.
+    private readonly Dictionary<SignalType, Dictionary<Indication, HeadState?[]>[]> _sets = [];
+
+    /// <exception cref="JsonReaderException">The text is not JSON.</exception>
     /// <exception cref="FormatException">The text is not a whole rulebook.</exception>
     public static Rulebook Parse(string text)
     {
         var root = JObject.Parse(text);
-        OnlyKeys(root, ASPECTS, SOLID_YELLOW, DESCRIPTION);
+        var types = (SignalType[])Enum.GetValues(typeof(SignalType));
+        OnlyKeys(root, [..types.Select(t => t.Key()), DESCRIPTION]);
 
         var rulebook = new Rulebook();
-        Rows(Object(root, ASPECTS), rulebook._rows);
-        if (root[SOLID_YELLOW] != null) Rows(Object(root, SOLID_YELLOW), rulebook._solidYellowRows);
+        foreach (var type in types)
+        {
+            if (root[type.Key()] == null)
+            {
+                if (SignalTypes.InUse.Contains(type)) throw Error(root, $"there is no \"{type.Key()}\"");
+                continue;
+            }
 
-        foreach (Indication indication in Enum.GetValues(typeof(Indication)))
-            if (!rulebook._rows.ContainsKey(indication))
-                throw Error(root[ASPECTS]!, $"there is no {indication}");
+            rulebook._sets[type] = Set(Object(root, type.Key()), type.Heads());
+        }
 
         return rulebook;
     }
 
-    private static void Rows(JObject section, Dictionary<Indication, (HeadState? Top, HeadState? Bottom)> rows)
+    /// <summary>What each head shows, from the top.</summary>
+    public HeadState[] Show(SignalType type, Indication indication, RestrictingAspect restricting)
     {
-        var names = Enum.GetNames(typeof(Indication));
-        OnlyKeys(section, names);
-
-        foreach (var name in names)
-        {
-            if (section[name] == null) continue;
-            var row = Object(section, name);
-            OnlyKeys(row, TOP, BOTTOM);
-            var top = Head(row, TOP);
-            if (top is null or { Colour: HeadColour.Lunar }) throw Error(row[TOP]!, "only the bottom head can show lunar or restricting");
-            rows[(Indication)Enum.Parse(typeof(Indication), name)] = (top, Head(row, BOTTOM));
-        }
+        var selected = Selected(restricting);
+        return _sets[type][(int)restricting][indication].Select(head => head ?? selected).ToArray();
     }
 
-    private static HeadState? Head(JObject row, string key)
+    private static HeadState Selected(RestrictingAspect aspect) => aspect switch
     {
-        var token = row[key] ?? throw Error(row, $"there is no \"{key}\"");
+        RestrictingAspect.FlashingRed => new HeadState(HeadColour.Red, true),
+        RestrictingAspect.FlashingYellow => new HeadState(HeadColour.Yellow, true),
+        RestrictingAspect.Yellow => new HeadState(HeadColour.Yellow),
+        _ => new HeadState(HeadColour.Lunar),
+    };
+
+    /// <summary>The rows of one signal type, for each restricting option.</summary>
+    private static Dictionary<Indication, HeadState?[]>[] Set(JObject set, int heads)
+    {
+        var names = Enum.GetNames(typeof(Indication));
+        OnlyKeys(set, [..names, WHEN_RESTRICTING_IS, DESCRIPTION]);
+
+        var general = Rows(set, heads);
+        foreach (var name in names)
+            if (set[name] == null)
+                throw Error(set, $"there is no {name}");
+
+        var variants = set[WHEN_RESTRICTING_IS] == null ? null : Object(set, WHEN_RESTRICTING_IS);
+        if (variants != null) OnlyKeys(variants, RestrictingKeys);
+
+        return RestrictingKeys.Select(key =>
+                              {
+                                  var rows = new Dictionary<Indication, HeadState?[]>(general);
+                                  if (variants?[key] == null) return rows;
+
+                                  var variant = Object(variants, key);
+                                  OnlyKeys(variant, names);
+                                  foreach (var row in Rows(variant, heads)) rows[row.Key] = row.Value;
+                                  return rows;
+                              })
+                              .ToArray();
+    }
+
+    private static Dictionary<Indication, HeadState?[]> Rows(JObject parent, int heads)
+    {
+        var rows = new Dictionary<Indication, HeadState?[]>();
+        foreach (Indication indication in Enum.GetValues(typeof(Indication)))
+        {
+            if (parent[indication.ToString()] is not { } token) continue;
+            if (token is not JArray list || list.Count != heads)
+                throw Error(token, $"expected a list in [ ] of {heads}, one for each head from the top");
+
+            rows[indication] = list.Select(Head).ToArray();
+        }
+
+        return rows;
+    }
+
+    private static HeadState? Head(JToken token)
+    {
         var word = token.Type == JTokenType.String ? (string)token! : "";
         if (word.Equals(RESTRICTING, StringComparison.OrdinalIgnoreCase)) return null;
 
-        var code = word.ToUpperInvariant();
-        return code switch
+        return word.ToUpperInvariant() switch
         {
             "R" => new HeadState(HeadColour.Red),
             "Y" => new HeadState(HeadColour.Yellow),
@@ -95,22 +139,4 @@ internal sealed class Rulebook
         var where = at.Path.Length > 0 ? at.Path : "top level";
         return new FormatException($"Line {((IJsonLineInfo)at).LineNumber}, {where}: {problem}.");
     }
-
-    /// <param name="singleHead">A mast with one head, which is then also its bottom head.</param>
-    public (HeadState Top, HeadState Bottom) Heads(Indication indication, RestrictingAspect restricting, bool singleHead)
-    {
-        if (restricting != RestrictingAspect.Yellow || !_solidYellowRows.TryGetValue(indication, out var row)) row = _rows[indication];
-
-        var selected = Selected(restricting);
-        var (top, bottom) = (row.Top ?? selected, row.Bottom ?? selected);
-        return (singleHead && indication == Indication.Restricting ? bottom : top, bottom);
-    }
-
-    private static HeadState Selected(RestrictingAspect aspect) => aspect switch
-    {
-        RestrictingAspect.FlashingRed => new HeadState(HeadColour.Red, true),
-        RestrictingAspect.FlashingYellow => new HeadState(HeadColour.Yellow, true),
-        RestrictingAspect.Yellow => new HeadState(HeadColour.Yellow),
-        _ => new HeadState(HeadColour.Lunar),
-    };
 }

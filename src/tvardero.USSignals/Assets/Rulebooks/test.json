@@ -1,14 +1,61 @@
 {
-  "aspects": {
-    "Stop": { "top": "R", "bottom": "R" },
-    "Clear": { "top": "G", "bottom": "R" },
-    "Approach": { "top": "Y", "bottom": "R" },
-    "DivergingClear": { "top": "R", "bottom": "G" },
-    "DivergingApproach": { "top": "R", "bottom": "Y" },
-    "Restricting": { "top": "R", "bottom": "restricting" }
+  "mast1": {
+    "Stop": ["R"],
+    "Clear": ["G"],
+    "Approach": ["Y"],
+    "DivergingClear": ["G"],
+    "DivergingApproach": ["Y"],
+    "Restricting": ["restricting"]
   },
-  "solidYellowRestricting": {
-    "DivergingClear": { "top": "R", "bottom": "FG" },
-    "DivergingApproach": { "top": "R", "bottom": "FY" }
+  "mast2": {
+    "Stop": ["R", "R"],
+    "Clear": ["G", "R"],
+    "Approach": ["Y", "R"],
+    "DivergingClear": ["R", "G"],
+    "DivergingApproach": ["R", "Y"],
+    "Restricting": ["R", "restricting"],
+    "whenRestrictingIs": {
+      "solidYellow": {
+        "DivergingClear": ["R", "FG"],
+        "DivergingApproach": ["R", "FY"]
+      }
+    }
+  },
+  "mast3": {
+    "description": "Stand-in: no signal has three heads yet. The two head aspects with a red third head.",
+    "Stop": ["R", "R", "R"],
+    "Clear": ["G", "R", "R"],
+    "Approach": ["Y", "R", "R"],
+    "DivergingClear": ["R", "G", "R"],
+    "DivergingApproach": ["R", "Y", "R"],
+    "Restricting": ["R", "R", "restricting"],
+    "whenRestrictingIs": {
+      "solidYellow": {
+        "DivergingClear": ["R", "FG", "R"],
+        "DivergingApproach": ["R", "FY", "R"]
+      }
+    }
+  },
+  "dwarf1": {
+    "Stop": ["R"],
+    "Clear": ["G"],
+    "Approach": ["Y"],
+    "DivergingClear": ["G"],
+    "DivergingApproach": ["Y"],
+    "Restricting": ["restricting"]
+  },
+  "dwarf2": {
+    "Stop": ["R", "R"],
+    "Clear": ["G", "R"],
+    "Approach": ["Y", "R"],
+    "DivergingClear": ["R", "G"],
+    "DivergingApproach": ["R", "Y"],
+    "Restricting": ["R", "restricting"],
+    "whenRestrictingIs": {
+      "solidYellow": {
+        "DivergingClear": ["R", "FG"],
+        "DivergingApproach": ["R", "FY"]
+      }
+    }
   }
 }
