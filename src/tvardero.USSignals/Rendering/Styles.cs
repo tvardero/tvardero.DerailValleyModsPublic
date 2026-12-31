@@ -1,3 +1,4 @@
+using tvardero.USSignals.Placement;
 using UnityEngine;
 
 namespace tvardero.USSignals.Rendering;
@@ -18,8 +19,10 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>How much farther from the track than other styles this one stands, in metres.</summary>
     public virtual float ExtraTrackDistance => 0f;
 
-    /// <summary>A mast with one head, which is then also its bottom head.</summary>
+    /// <summary>A signal with one head, which is then also its bottom head.</summary>
     private bool _singleHead;
+
+    private RouteReach _reach;
 
     /// <summary>The restricting aspect this signal is built for. Not always the selected one.</summary>
     public RestrictingAspect Restricting { get; private set; }
@@ -33,42 +36,76 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     protected static bool FlashOn => Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
 
-    public static SignalStyle Create(HeadStyle style, RestrictingAspect restricting, bool dwarf, int routes, ModelLibrary models,
+    /// <param name="reach">The routes the signal can ever have. It is built without what it then never shows.</param>
+    public static SignalStyle Create(HeadStyle style, RestrictingAspect restricting, bool dwarf, RouteReach reach, ModelLibrary models,
                                      GameGlare glare, Transform root)
     {
         // B&O has its own lunar pair, so restricting is always that, whatever the option says.
         if (style == HeadStyle.ColourPosition) restricting = RestrictingAspect.Lunar;
 
-        // Lunar lamps and roundels are only built in when restricting uses them.
-        var lunar = restricting == RestrictingAspect.Lunar;
-
-        // A yellow restricting needs a head of its own under the approach yellow, so a one-head mast gets a second one.
+        // The second head is for diverging routes. A yellow restricting also needs a head of its own under the approach yellow.
+        var diverging = reach.Possible(Indication.DivergingApproach);
         var yellow = restricting is RestrictingAspect.Yellow or RestrictingAspect.FlashingYellow;
-        if (!dwarf && routes == 1 && yellow) routes = 2;
+        var heads = diverging || yellow ? 2 : 1;
+
+        // Every colour that each head can ever show, in the letters the models are named by.
+        var states = reach.PossibleOnes().Select(i => AspectTable.Heads(i, restricting, heads == 1)).ToArray();
+        var colours = new[] { Letters(states.Select(s => s.Top.Colour)), Letters(states.Select(s => s.Bottom.Colour)) };
+        if (heads == 1) colours = [colours[0]];
+
         SignalStyle created = style switch
         {
-            HeadStyle.Searchlight => new SearchlightStyle(dwarf, routes, models, glare, root),
-            HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, routes, models, glare, root),
-            HeadStyle.Semaphore => new SemaphoreStyle(lunar, dwarf, routes, models, glare, root),
-            _ => new MultiChamberStyle(lunar, dwarf, routes, models, glare, root),
+            HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
+            HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, reach, models, glare, root),
+            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
+            _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
         };
-        created._singleHead = !dwarf && routes == 1 && !yellow;
+        created._singleHead = heads == 1;
+        created._reach = reach;
         created.Restricting = restricting;
-        created.Heads = dwarf ? 2 : routes;
+        created.Heads = heads;
         return created;
     }
+
+    /// <summary>Red, which every head has, and the other colours used, from the top of a head.</summary>
+    private static string Letters(IEnumerable<HeadColour> used)
+    {
+        var set = new HashSet<HeadColour>(used) { HeadColour.Red };
+        return string.Concat(new[] { HeadColour.Green, HeadColour.Yellow, HeadColour.Red, HeadColour.Lunar }
+            .Where(set.Contains)
+            .Select(Letter));
+    }
+
+    protected static char Letter(HeadColour colour) => colour switch
+    {
+        HeadColour.Green => 'G',
+        HeadColour.Yellow => 'Y',
+        HeadColour.Lunar => 'L',
+        _ => 'R',
+    };
+
+    protected static HeadColour Colour(char letter) => letter switch
+    {
+        'G' => HeadColour.Green,
+        'Y' => HeadColour.Yellow,
+        'L' => HeadColour.Lunar,
+        _ => HeadColour.Red,
+    };
+
+    /// <summary>Which marker lamps tell the route: the suffix of B&O hover images.</summary>
+    public virtual string Markers => "";
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication)
     {
-        var (top, bottom) = AspectTable.Heads(indication, Restricting, _singleHead);
+        var (top, bottom) = AspectTable.Heads(_reach.Fit(indication), Restricting, _singleHead);
         return Heads == 1 ? [top] : [top, bottom];
     }
 
     public virtual void Show(Indication indication)
     {
-        Indication = indication;
-        (Top, Bottom) = AspectTable.Heads(indication, Restricting, _singleHead);
+        Indication = _reach.Fit(indication);
+        (Top, Bottom) = AspectTable.Heads(Indication, Restricting, _singleHead);
     }
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)
@@ -92,10 +129,10 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     }
 
     /// <summary>Spawns a mast and returns the places for its heads, from the top.</summary>
-    protected Vector3[] SpawnMast(int routes, string kind = "Mast")
+    protected Vector3[] SpawnMast(int heads, string kind = "Mast")
     {
-        var mast = Spawn($"{kind}_{routes}Head");
-        return routes == 1 ? [mast.Mounts["Mount_Top"]] : [mast.Mounts["Mount_Top"], mast.Mounts["Mount_Bottom"]];
+        var mast = Spawn($"{kind}_{heads}Head");
+        return heads == 1 ? [mast.Mounts["Mount_Top"]] : [mast.Mounts["Mount_Top"], mast.Mounts["Mount_Bottom"]];
     }
 
     /// <summary>Lights the <see cref="SignalLamp.Wanted" /> lamps of a group, after the others have mostly gone dark.</summary>
@@ -110,46 +147,61 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 /// <summary>Heads with one lamp per colour.</summary>
 internal sealed class MultiChamberStyle : SignalStyle
 {
-    private readonly List<SignalLamp[]> _heads = [];
+    /// <summary>The colouring the head models of one to four chambers come in. The lenses are named after it.</summary>
+    private static readonly string[] ModelColours = ["R", "YR", "GYR", "GYRL"];
 
-    public MultiChamberStyle(bool lunar, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    private readonly List<(HeadColour[] Colours, SignalLamp[] Lamps)> _heads = [];
+
+    /// <param name="dwarf">Whether this is a dwarf.</param>
+    /// <param name="colours">The lenses of each head, from the top.</param>
+    public MultiChamberStyle(bool dwarf, string[] colours, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn(lunar ? "Dwarf2_GYR_GYRL" : "Dwarf2_GYR_GYR");
-            AddHead(model, "Lens_Top_Red", "Lens_Top_Yellow", "Lens_Top_Green");
-            string[] bottom = ["Lens_Bottom_Red", "Lens_Bottom_Yellow", "Lens_Bottom_Green"];
-            AddHead(model, lunar ? [..bottom, "Lens_Bottom_Lunar"] : bottom);
+            var model = Spawn($"Dwarf{colours.Length}_" + string.Join("_", colours.Select(c => c.Length)));
+            for (var i = 0; i < colours.Length; i++)
+            {
+                var head = i == 0 ? "Top" : "Bottom";
+                var names = ModelColours[colours[i].Length - 1].Select(c => $"Lens_{head}_{Colour(c)}").ToArray();
+                AddHead(model, names, colours[i]);
+            }
+
             return;
         }
 
-        var mounts = SpawnMast(routes);
+        var mounts = SpawnMast(colours.Length);
         for (var i = 0; i < mounts.Length; i++)
         {
-            // Only the lowest head can show restricting.
-            if (lunar && i == mounts.Length - 1) AddHead(Spawn("Head_4Light", mounts[i]), "Lens_3", "Lens_2", "Lens_1", "Lens_4");
-            else AddHead(Spawn("Head_3Light", mounts[i]), "Lens_3", "Lens_2", "Lens_1");
+            var names = Enumerable.Range(1, colours[i].Length).Select(n => $"Lens_{n}").ToArray();
+            AddHead(Spawn($"Head_{colours[i].Length}Light", mounts[i]), names, colours[i]);
         }
     }
 
-    /// <summary>Lenses are passed in the order of <see cref="HeadColour" />.</summary>
-    private void AddHead(SpawnedModel model, params string[] lenses)
+    /// <summary>Lenses and their colours are passed from the top.</summary>
+    private void AddHead(SpawnedModel model, string[] lenses, string colours)
     {
-        var head = lenses.Select((lens, colour) => SignalLamp.ForLens(model.Renderer(lens), LampColours.Of((HeadColour)colour), Glare))
-                         .ToArray();
-        _heads.Add(head);
-        Lamps.AddRange(head);
+        var lamps = new SignalLamp[lenses.Length];
+        for (var i = 0; i < lamps.Length; i++)
+        {
+            var colour = Colour(colours[i]);
+            var renderer = model.Renderer(lenses[i]);
+            renderer.sharedMaterial = Models.GetMaterial($"SignalLens_{colour}");
+            lamps[i] = SignalLamp.ForLens(renderer, LampColours.Of(colour), Glare);
+        }
+
+        _heads.Add((colours.Select(Colour).ToArray(), lamps));
+        Lamps.AddRange(lamps);
     }
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
         for (var i = 0; i < _heads.Count; i++)
         {
-            var head = _heads[i];
+            var (colours, lamps) = _heads[i];
             var state = i == 0 ? Top : Bottom;
             var lit = !state.Flashing || FlashOn;
-            for (var colour = 0; colour < head.Length; colour++) head[colour].Wanted = lit && colour == (int)state.Colour;
-            Select(head);
+            for (var n = 0; n < lamps.Length; n++) lamps[n].Wanted = lit && colours[n] == state.Colour;
+            Select(lamps);
         }
 
         base.Tick(deltaTime, settings, eye);
@@ -168,17 +220,16 @@ internal sealed class SearchlightStyle : SignalStyle
 
     private readonly List<Head> _heads = [];
 
-    public SearchlightStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public SearchlightStyle(bool dwarf, int heads, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn("Searchlight_Dwarf2");
-            AddHead(model, "Lens_1");
-            AddHead(model, "Lens_2");
+            var model = Spawn($"Searchlight_Dwarf{heads}");
+            for (var i = 1; i <= heads; i++) AddHead(model, $"Lens_{i}");
             return;
         }
 
-        foreach (var mount in SpawnMast(routes)) AddHead(Spawn("Searchlight_Head", mount), "Lens_1");
+        foreach (var mount in SpawnMast(heads)) AddHead(Spawn("Searchlight_Head", mount), "Lens_1");
     }
 
     private void AddHead(SpawnedModel model, string lens)
@@ -256,44 +307,45 @@ internal sealed class SearchlightStyle : SignalStyle
 /// </summary>
 internal sealed class ColourPositionStyle : SignalStyle
 {
-    private readonly List<(string Pair, SignalLamp Lamp)> _main = [];
+    private readonly List<(char Pair, SignalLamp Lamp)> _main = [];
     private readonly SignalLamp[] _target;
     private SignalLamp? _markerTop;
     private SignalLamp? _markerBottom;
 
     public override float ExtraTrackDistance => 0.2f;
 
-    public ColourPositionStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public override string Markers => _markerBottom == null ? "1" : _markerTop == null ? "B" : "2";
+
+    public ColourPositionStyle(bool dwarf, RouteReach reach, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
+        var straight = reach.Possible(Indication.Approach);
+        var diverging = reach.Possible(Indication.DivergingApproach);
+        // The green pair is covered where no route can ever be clear.
+        var pairs = reach.Possible(Indication.Clear) || reach.Possible(Indication.DivergingClear) ? "GYRL" : "YRL";
+
         if (dwarf)
         {
-            var model = Spawn("CPL_Dwarf_GYRL_M_M");
-            AddPairs(model, "G", "Y", "R", "L");
-            _markerTop = Marker(model, "Lens_T2");
-            _markerBottom = Marker(model, "Lens_B2");
+            var model = Spawn($"CPL_Dwarf_{pairs}_{(straight ? "M" : "0")}_{(diverging ? "M" : "0")}");
+            AddPairs(model, pairs);
+            if (straight) _markerTop = Marker(model, "Lens_T2");
+            if (diverging) _markerBottom = Marker(model, "Lens_B2");
             _target = _main.Select(m => m.Lamp).ToArray();
             return;
         }
 
         var mast = Spawn("CPL_Mast");
-        AddPairs(Spawn("CPL_Head_GYRL", mast.Mounts["Mount_Top"]), "G", "Y", "R", "L");
+        AddPairs(Spawn($"CPL_Head_{pairs}", mast.Mounts["Mount_Top"]), pairs);
         _target = _main.Select(m => m.Lamp).ToArray();
         // Route signalling only ever lights the middle marker lamps, so the bars are built without the others.
-        _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
-        if (routes == 2) _markerBottom = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Bottom"]), "Lens_2");
+        if (straight) _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
+        if (diverging) _markerBottom = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Bottom"]), "Lens_2");
     }
 
-    private void AddPairs(SpawnedModel model, params string[] pairs)
+    private void AddPairs(SpawnedModel model, string pairs)
     {
         foreach (var pair in pairs)
         {
-            var colour = pair switch
-            {
-                "G" => LampColours.Green,
-                "Y" => LampColours.Yellow,
-                "R" => LampColours.Red,
-                _ => LampColours.Lunar,
-            };
+            var colour = LampColours.Of(Colour(pair));
             for (var i = 1; i <= 2; i++)
             {
                 var lamp = SignalLamp.ForLens(model.Renderer($"Lens_{pair}{i}"), colour, Glare);
@@ -314,10 +366,10 @@ internal sealed class ColourPositionStyle : SignalStyle
     {
         var pair = Indication switch
         {
-            Indication.Clear or Indication.DivergingClear => "G",
-            Indication.Approach or Indication.DivergingApproach => "Y",
-            Indication.Restricting => "L",
-            _ => "R",
+            Indication.Clear or Indication.DivergingClear => 'G',
+            Indication.Approach or Indication.DivergingApproach => 'Y',
+            Indication.Restricting => 'L',
+            _ => 'R',
         };
 
         foreach (var (name, lamp) in _main) lamp.Wanted = name == pair;
@@ -348,44 +400,52 @@ internal sealed class SemaphoreStyle : SignalStyle
 
     private readonly List<Arm> _arms = [];
 
-    public SemaphoreStyle(bool lunar, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    /// <param name="dwarf">Whether this is a dwarf.</param>
+    /// <param name="colours">The roundels of each arm, from the top.</param>
+    public SemaphoreStyle(bool dwarf, string[] colours, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn(lunar ? "Semaphore_Dwarf2_4Aspect" : "Semaphore_Dwarf2_3Aspect");
-            AddArm(model, "Arm_Top", "Mount_Pivot_Top", "Lens_1");
-            AddArm(model, "Arm_Bottom", "Mount_Pivot_Bottom", "Lens_2");
+            var body = Spawn($"Semaphore_Dwarf{colours.Length}");
+            for (var i = 0; i < colours.Length; i++)
+            {
+                var mount = colours.Length == 1 ? "Mount_Pivot" : i == 0 ? "Mount_Pivot_Top" : "Mount_Pivot_Bottom";
+                var arm = Spawn($"Semaphore_DwarfArm_{colours[i]}", body.Mounts[mount]);
+                AddArm(arm, Vector3.zero, body.Renderer($"Lens_{i + 1}"));
+            }
+
             return;
         }
 
-        var mounts = SpawnMast(routes, "SemaphoreMast");
+        var mounts = SpawnMast(colours.Length, "SemaphoreMast");
         for (var i = 0; i < mounts.Length; i++)
         {
-            // Only the lowest arm can drop to restricting, so only it has the lunar roundel.
-            var aspects = lunar && i == mounts.Length - 1 ? 4 : 3;
-            AddArm(Spawn($"Semaphore_Square_{aspects}Aspect", mounts[i]), "Arm", "Mount_Pivot", "Lens_1");
+            var head = Spawn($"Semaphore_Square_{colours[i]}", mounts[i]);
+            AddArm(head, head.Mounts["Mount_Pivot"], head.Renderer("Lens_1"));
         }
     }
 
-    private void AddArm(SpawnedModel model, string part, string pivotMount, string lensName)
+    private void AddArm(SpawnedModel model, Vector3 pivotPosition, MeshRenderer lens)
     {
-        var pivot = new GameObject(part + " pivot").transform;
+        var pivot = new GameObject("Arm pivot").transform;
         pivot.SetParent(model.Root.transform, false);
-        pivot.localPosition = model.Mounts[pivotMount];
+        pivot.localPosition = pivotPosition;
 
-        var parts = model.Parts.Where(p => p.Name == part).ToArray();
+        var parts = model.Parts.Where(p => p.Name == "Arm").ToArray();
         foreach (var p in parts)
         {
             p.Renderer.transform.SetParent(pivot, false);
-            p.Renderer.transform.localPosition = -pivot.localPosition;
+            p.Renderer.transform.localPosition = -pivotPosition;
         }
 
         // The roundel covers the lamp, so the light and glare go in front of the roundel.
-        var lens = model.Renderer(lensName);
         var center = lens.GetComponent<MeshFilter>().sharedMesh.bounds.center + Vector3.forward * 0.06f;
         var lamp = new SignalLamp(lens.transform, null, center, LampColours.Red, Glare) { On = true };
         Lamps.Add(lamp);
-        _arms.Add(new Arm(pivot, lamp, parts.Where(p => p.Material.StartsWith("SignalGlass_", StringComparison.Ordinal)).ToArray()));
+
+        var glass = parts.Where(p => p.Material.StartsWith("SignalGlass_", StringComparison.Ordinal)).ToArray();
+        var positions = Positions.Where(position => glass.Any(g => g.Material == position.Glass)).ToArray();
+        _arms.Add(new Arm(pivot, lamp, glass, positions));
     }
 
     // Without a lunar roundel, restricting is the arm position of its colour, with a flashing lamp where it flashes.
@@ -431,8 +491,9 @@ internal sealed class SemaphoreStyle : SignalStyle
         // +Z looks at the driver, whose right is -X, so a rising arm turns clockwise around Z.
         arm.Pivot.localRotation = Quaternion.Euler(0f, 0f, -arm.Angle);
 
-        var position = Positions[0];
-        foreach (var other in Positions)
+        // Only the roundels this arm has: it was built without those it never stops at.
+        var position = arm.Positions[0];
+        foreach (var other in arm.Positions)
             if (Mathf.Abs(other.Angle - arm.Angle) < Mathf.Abs(position.Angle - arm.Angle))
                 position = other;
         var covered = Mathf.Clamp01(1f - Mathf.Abs(position.Angle - arm.Angle) / 22.5f);
@@ -448,8 +509,9 @@ internal sealed class SemaphoreStyle : SignalStyle
         }
     }
 
-    private sealed class Arm(Transform pivot, SignalLamp lamp, SpawnedPart[] glass)
+    private sealed class Arm(Transform pivot, SignalLamp lamp, SpawnedPart[] glass, (float Angle, string Glass, Color Colour)[] positions)
     {
+        public readonly (float Angle, string Glass, Color Colour)[] Positions = positions;
         public readonly Transform Pivot = pivot;
         public readonly SignalLamp Lamp = lamp;
         public readonly SpawnedPart[] Glass = glass;

@@ -20,6 +20,9 @@ The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for 
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
 flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
 
+Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
+signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there.
+
 Signals are placed by US practice, worked out from the track when a world loads:
 
 - Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.

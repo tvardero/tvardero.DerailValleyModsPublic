@@ -14,11 +14,12 @@ internal static class HudIcons
 
     public static void Setup(string modPath) => _folder = Path.Combine(modPath, "Icons");
 
+    /// <param name="markers">Which marker lamps a B&O signal has.</param>
     /// <param name="heads">What each head of the signal shows, from the top.</param>
-    public static Sprite Get(HeadStyle style, bool dwarf, Indication indication, params HeadState[] heads)
+    public static Sprite Get(HeadStyle style, bool dwarf, Indication indication, string markers, params HeadState[] heads)
     {
         var name = style == HeadStyle.ColourPosition
-            ? $"cpl_{(dwarf ? "dwarf" : $"mast{heads.Length}")}_{indication}"
+            ? $"cpl_{(dwarf ? "dwarf" : "mast")}{markers}_{indication}"
             : $"{(style == HeadStyle.Semaphore ? "semaphore" : "lights")}_{(dwarf ? "dwarf" : "mast")}_"
               + string.Join("_", heads.Select(Code));
 

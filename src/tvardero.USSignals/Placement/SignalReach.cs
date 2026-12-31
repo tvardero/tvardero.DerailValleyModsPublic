@@ -1,0 +1,101 @@
+namespace tvardero.USSignals.Placement;
+
+/// <summary>Which kinds of route a signal can ever have in front of it.</summary>
+[Flags]
+internal enum RouteReach
+{
+    None = 0,
+
+    /// <summary>A route with no diverging leg.</summary>
+    Straight = 1,
+
+    /// <summary>Such a route that ends at another signal rather than at the end of the track.</summary>
+    StraightToSignal = 2,
+
+    /// <summary>A route over the diverging leg of a switch.</summary>
+    Diverging = 4,
+
+    /// <summary>Such a route that ends at another signal rather than at the end of the track.</summary>
+    DivergingToSignal = 8,
+
+    AnyStraight = Straight | StraightToSignal,
+    All = AnyStraight | Diverging | DivergingToSignal,
+}
+
+/// <summary>
+/// Follows every route from a signal, whatever way the switches are set, up to the next signal or the end of the track.
+/// A route counts as diverging the way DV Signals sees it: it runs over a switch track other than "[track through]".
+/// </summary>
+internal static class SignalReach
+{
+    private const string THROUGH_TRACK = "[track through]";
+
+    /// <returns>One entry for each signal of the plan, in its order.</returns>
+    public static RouteReach[] Of(TrackLayout layout, SignalPlan plan)
+    {
+        var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
+        return plan.Signals.Select(signal =>
+        {
+            var reach = RouteReach.None;
+            Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], ref reach);
+
+            // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
+            if (!signal.Dwarf && signal.Routes == 1)
+                reach = (RouteReach)(((int)reach | ((int)reach >> 2)) & (int)RouteReach.AnyStraight);
+
+            return reach;
+        }).ToArray();
+    }
+
+    /// <summary>A train moves towards a switch and arrives through one of its sides.</summary>
+    private static void Follow(TrackLayout layout, HashSet<(int, int)> signalled, (int Switch, int Port) at, bool diverging,
+                               HashSet<(int, int, bool)> seen, HashSet<(int, int, bool)> path, ref RouteReach reach)
+    {
+        var key = (at.Switch, at.Port, diverging);
+
+        // A loop without a signal never reaches the end of the track, which DV Signals shows as clear.
+        if (path.Contains(key)) reach |= Kind(diverging, true);
+        if (!seen.Add(key)) return;
+        path.Add(key);
+
+        var ports = layout.Switches[at.Switch].Ports;
+        for (var exit = 0; exit < ports.Length; exit++)
+        {
+            // Trains pass a switch between the single track and one leg.
+            if ((at.Port == 0) == (exit == 0)) continue;
+
+            var leg = ports[at.Port == 0 ? exit : at.Port].Track;
+            var turned = diverging || layout.Tracks[leg].Name != THROUGH_TRACK;
+            var next = End(layout, ports[exit]);
+
+            if (next.Switch < 0) reach |= Kind(turned, false);
+            else if (signalled.Contains((next.Switch, next.Port))) reach |= Kind(turned, true);
+            else Follow(layout, signalled, (next.Switch, next.Port), turned, seen, path, ref reach);
+        }
+
+        path.Remove(key);
+    }
+
+    private static RouteReach Kind(bool diverging, bool toSignal)
+    {
+        var kind = diverging ? RouteReach.Diverging : RouteReach.Straight;
+        if (toSignal) kind |= diverging ? RouteReach.DivergingToSignal : RouteReach.StraightToSignal;
+        return kind;
+    }
+
+    /// <summary>Follows the track away from a switch to the next switch, or to the end of the line.</summary>
+    private static Connection End(TrackLayout layout, (int Track, bool Start) from)
+    {
+        var (track, fromStart) = from;
+        var visited = new HashSet<int>();
+
+        while (visited.Add(track))
+        {
+            var next = fromStart ? layout.Tracks[track].End : layout.Tracks[track].Start;
+            if (next.Switch >= 0 || next.Track < 0) return next;
+            (track, fromStart) = (next.Track, next.TrackStart);
+        }
+
+        return Connection.DeadEnd;
+    }
+}

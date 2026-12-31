@@ -3,6 +3,7 @@ using Signals.Common;
 using Signals.Common.Aspects;
 using tvardero.USSignals.DvSignals;
 using tvardero.USSignals.Hud;
+using tvardero.USSignals.Placement;
 using UnityEngine;
 using UnityModManagerNet;
 
@@ -28,6 +29,9 @@ internal sealed class SignalVisual : MonoBehaviour
 
     /// <summary>One object per <see cref="Indication" />, which DV Signals switches on with its aspect.</summary>
     public GameObject[] Markers = [];
+
+    /// <summary>Everything, until the placer says what this signal can have in front of it.</summary>
+    private RouteReach _reach = RouteReach.All;
 
     private SignalStyle? _style;
     private HeadStyle _builtStyle;
@@ -60,6 +64,14 @@ internal sealed class SignalVisual : MonoBehaviour
         }
     }
 
+    /// <summary>Rebuilds the signal without what it can never show. Call before DV Signals creates its controller.</summary>
+    public void Limit(RouteReach reach)
+    {
+        if (reach == _reach) return;
+        _reach = reach;
+        Build();
+    }
+
     // Built at once, because DV Signals collects the renderers right after it creates the signal.
     private void Awake()
     {
@@ -90,7 +102,9 @@ internal sealed class SignalVisual : MonoBehaviour
             _view.transform.SetParent(transform, false);
             _builtStyle = SelectedStyle;
             _builtRestricting = _settings.Restricting;
-            _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, Routes, _models, _glare, _view.transform);
+            // A mast placed for one route has no diverging aspects, whoever placed it.
+            var reach = Routes == 1 ? _reach & RouteReach.AnyStraight : _reach;
+            _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, reach, _models, _glare, _view.transform);
             _style.Show(_indication);
             SetHoverImages(_style);
             // +X is towards the track.
@@ -108,7 +122,7 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>DV Signals reads the image of the current aspect when the player points at the signal.</summary>
     private void SetHoverImages(SignalStyle style)
     {
-        Sprite Image(Indication indication) => HudIcons.Get(_builtStyle, Dwarf, indication, style.HeadsFor(indication));
+        Sprite Image(Indication indication) => HudIcons.Get(_builtStyle, Dwarf, indication, style.Markers, style.HeadsFor(indication));
 
         GetComponent<SignalDefinition>().OffStateHUDSprite = Image(Indication.Stop);
 

@@ -41,12 +41,20 @@ def mesh_data(o):
     return by_material
 
 
-def export(name, build_model, *args):
+def aspects(colours):
+    """The arm positions for the roundel colours of one semaphore arm."""
+    return tuple(a for a, c in build.ROUNDEL_COL.items() if c in colours)
+
+
+def export(name, build_model, *args, without=None):
+    """Writes one model, leaving out the objects whose names start with `without`."""
     build.reset()
     build_model(*args)
     bpy.context.view_layer.update()
     meshes, mounts = [], []
     for o in bpy.context.scene.collection.all_objects:
+        if without and o.name.startswith(without):
+            continue
         if o.type == 'MESH':
             for material, (verts, index) in mesh_data(o).items():
                 meshes.append((o.name, material, list(verts), index))
@@ -72,27 +80,44 @@ def export(name, build_model, *args):
 for n in (1, 2):
     export(f'Mast_{n}Head', build.build_mast, n)
 
+# A signal is built with only the colours it can ever show (Rendering/Styles.cs). Sets of colours, from the top of a head.
+SETS = ('R', 'YR', 'GYR', 'YRL', 'GYRL')
+# The mod colours the lenses of a multi-chamber head itself, so one model per number of chambers is enough.
+COLOURS = {1: 'R', 2: 'YR', 3: 'GYR', 4: 'GYRL'}
+
 # Multi-chamber colour light.
-export('Head_3Light', build.build_head, 'GYR')
-export('Head_4Light', build.build_head, 'GYRL')  # bottom head with lunar
-export('Dwarf2_GYR_GYR', build.build_dwarf, ['GYR', 'GYR'])
-export('Dwarf2_GYR_GYRL', build.build_dwarf, ['GYR', 'GYRL'])
+for n, colours in COLOURS.items():
+    export(f'Head_{n}Light', build.build_head, colours)
+    export(f'Dwarf1_{n}', build.build_dwarf, [colours])
+for top in (1, 2, 3):
+    for bottom in (2, 3, 4):
+        export(f'Dwarf2_{top}_{bottom}', build.build_dwarf, [COLOURS[top], COLOURS[bottom]])
 
 # Searchlight.
 export('Searchlight_Head', build.build_searchlight)
-export('Searchlight_Dwarf2', build.build_searchlight_dwarf, 2)
+for n in (1, 2):
+    export(f'Searchlight_Dwarf{n}', build.build_searchlight_dwarf, n)
 
-# Colour position light (B&O).
+# Colour position light (B&O). Pairs that can never light get a metal cover.
 export('CPL_Mast', build.build_cpl_mast)
-export('CPL_Head_GYRL', build.build_cpl, 'GYRL')
 for lamps in ('M', 'LM', 'MR', 'LMR'):  # the game only uses M until speed signalling
     export(f'CPL_SpeedBar_{lamps}', build.build_cpl_bar, lamps)
-export('CPL_Dwarf_GYRL_M_M', build.build_cpl_dwarf, 'GYRL', 'M', 'M')
+for pairs in ('GYRL', 'YRL'):
+    export(f'CPL_Head_{pairs}', build.build_cpl, pairs)
+    for top, bottom in (('M', ''), ('', 'M'), ('M', 'M')):
+        export(f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}', build.build_cpl_dwarf, pairs, top, bottom)
 
-# Upper quadrant semaphore.
+# Upper quadrant semaphore. Dwarf arms are separate models, so that each pair of arms needs no model of its own.
 for n in (1, 2):
     export(f'SemaphoreMast_{n}Head', build.build_semaphore_mast, n)
-for n in ('3', '4'):
-    export(f'Semaphore_Square_{n}Aspect', build.build_semaphore, 'Square', n)
-for n in ('3', '4'):
-    export(f'Semaphore_Dwarf2_{n}Aspect', build.build_semaphore_dwarf, n, 2)
+    export(f'Semaphore_Dwarf{n}', build.build_semaphore_dwarf, '3', n, without='Arm')
+
+
+def dwarf_arm(colours):
+    build.PIVOT = (0, 0, 0)  # the mod puts it on the post's Mount_Pivot
+    build.build_arm('Square', aspects(colours), build.SEMA_DWARF, .72)
+
+
+for colours in SETS:
+    export(f'Semaphore_Square_{colours}', build.build_semaphore, 'Square', aspects(colours))
+    export(f'Semaphore_DwarfArm_{colours}', dwarf_arm, colours)

@@ -622,7 +622,7 @@ SEMA_DWARF=(.21,.068,.66,.065)
 def build_semaphore(kind,n):
     """Ground/doll mast head. Origin = mount point; the pivot is in front of the mast."""
     global PIVOT
-    aspects=(DISTANT_ASPECTS if kind=='Fishtail' else MAST_ASPECTS)[n]
+    aspects=n if isinstance(n,tuple) else (DISTANT_ASPECTS if kind=='Fishtail' else MAST_ASPECTS)[n]
     rs=SEMA[0]; rl=.07; ya=-(MAST_R+.13); PIVOT=(0,ya,0); lx,lz=polar(rs,LAMP_DEG)
     for q in(0,1,2):
         p=Part(q); seg={0:24,1:12,2:8}[q]

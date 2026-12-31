@@ -4,6 +4,7 @@ using System.Reflection.Emit;
 using Signals.Common;
 using tvardero.JetBrains.Annotations;
 using tvardero.USSignals.Placement;
+using tvardero.USSignals.Rendering;
 using UnityEngine;
 using UnityModManagerNet;
 
@@ -103,7 +104,9 @@ public static class UsSignalPlacer
             builder = new Builder(world, _pack);
 
             // The plan is sorted by switch, so the controllers come out in its order.
-            foreach (var junction in plan.Signals.GroupBy(s => s.Switch)) builder.AddGroup(registry, junction.Key, junction);
+            var reach = SignalReach.Of(world.Layout, plan);
+            foreach (var junction in plan.Signals.Select((signal, i) => (signal, reach[i])).GroupBy(s => s.signal.Switch))
+                builder.AddGroup(registry, junction.Key, junction);
 
             _logger.Log($"Placed {plan.Signals.Count(s => !s.Dwarf)} mast and {plan.Signals.Count(s => s.Dwarf)} dwarf signals at "
                         + $"{world.Junctions.Count} junctions. No room for {plan.NoRoom}.");
@@ -168,15 +171,16 @@ public static class UsSignalPlacer
             _instantiate = _placer.GetMethod("InstantiateFromDef", Reflect.STATIC)!;
         }
 
-        public void AddGroup(IDictionary registry, int switchIndex, IEnumerable<PlannedSignal> signals)
+        public void AddGroup(IDictionary registry, int switchIndex, IEnumerable<(PlannedSignal, RouteReach)> signals)
         {
             var junction = _world.Junctions[switchIndex];
             object? facing = null;
             var trailing = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(_trackController));
 
-            foreach (var signal in signals)
+            foreach (var (signal, reach) in signals)
             {
                 var (instance, placement) = Instantiate(signal);
+                ((Component)instance).GetComponentInChildren<SignalVisual>(true).Limit(reach);
 
                 if (signal.Port == 0)
                 {

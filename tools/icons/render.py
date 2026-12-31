@@ -92,7 +92,7 @@ def semaphore(dwarf, heads):
 
 def colour_position(kind, indication):
     """B&O: the angle of the lit pair and its colour, a marker above (straight) or below (diverging) the target."""
-    dwarf = kind == 'dwarf'
+    dwarf = kind.startswith('dwarf')
     icon = Icon(height(dwarf))
     centre, target, marker = (74, 36, 56) if dwarf else (96, 50, 74)
     icon.mast(64, centre - marker, dwarf)
@@ -108,8 +108,10 @@ def colour_position(kind, indication):
         for side in (1, -1):
             lamp(64 + side * x, centre - side * y, target * .2, colour if colour == lit else None)
 
-    markers = [(-marker, ('Clear', 'Approach'))]
-    if kind != 'mast1':
+    markers = []
+    if not kind.endswith('B'):           # no straight route: no marker above
+        markers.append((-marker, ('Clear', 'Approach')))
+    if not kind.endswith('1'):
         markers.append((marker, ('DivergingClear', 'DivergingApproach')))
     for offset, on in markers:
         icon.circle(64, centre + offset, 14, BLACK)
@@ -124,11 +126,11 @@ def main():
             os.remove(os.path.join(OUT, f))
 
     for style, paint in (('lights', lights), ('semaphore', semaphore)):
-        for kind, count in (('mast', 1), ('mast', 2), ('dwarf', 2)):
+        for kind, count in (('mast', 1), ('mast', 2), ('dwarf', 1), ('dwarf', 2)):
             for heads in product(STATES, repeat=count):
                 paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
 
-    for kind in ('mast1', 'mast2', 'dwarf'):
+    for kind in ('mast1', 'mast2', 'mastB', 'dwarf1', 'dwarf2', 'dwarfB'):
         for indication in ('Stop', 'Clear', 'Approach', 'DivergingClear', 'DivergingApproach', 'Restricting'):
             colour_position(kind, indication).save(f'cpl_{kind}_{indication}')
 
