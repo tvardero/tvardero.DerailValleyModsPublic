@@ -33,7 +33,7 @@ internal enum RouteReach
 
 /// <summary>
 /// Follows every route from a signal, whatever way the switches are set, up to the next signal or the end of the track.
-/// A route counts as diverging if it runs over the diverging leg of a switch, see <see cref="Turnout" />.
+/// Routes into a spur are left out. A route counts as diverging if it runs over the diverging leg of a switch, see <see cref="Turnout" />.
 /// </summary>
 internal static class SignalReach
 {
@@ -47,7 +47,7 @@ internal static class SignalReach
                           {
                               var reach = RouteReach.None;
                               var passed = new HashSet<int>();
-                              Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], next[i], passed, ref reach);
+                              Follow(layout, plan.Map, signalled, (signal.Switch, signal.Port), false, [], [], next[i], passed, ref reach);
                               entry[i] = passed.Any(t => plan.Map.Tracks[t].InStation);
 
                               // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
@@ -81,7 +81,7 @@ internal static class SignalReach
     private static bool OneRoute(PlannedSignal signal) => !signal.Dwarf && signal.Routes == 1;
 
     /// <summary>A train moves towards a switch and arrives through one of its sides.</summary>
-    private static void Follow(TrackLayout layout, HashSet<(int, int)> signalled, (int Switch, int Port) at, bool diverging,
+    private static void Follow(TrackLayout layout, StationMap map, HashSet<(int, int)> signalled, (int Switch, int Port) at, bool diverging,
                                HashSet<(int, int, bool)> seen, HashSet<(int, int, bool)> path,
                                HashSet<(bool, (int, int))> ends, HashSet<int> passed, ref RouteReach reach)
     {
@@ -100,7 +100,12 @@ internal static class SignalReach
 
             var leg = ports[at.Port == 0 ? exit : at.Port].Track;
             var turned = diverging || !Turnout.IsThrough(layout.Tracks[leg].Name);
-            var next = End(layout, ports[exit], passed);
+            var way = new HashSet<int>();
+            var next = End(layout, ports[exit], way);
+
+            // A route into a spur only ever shows stop, so it asks for nothing of the signal.
+            if (way.Any(t => map.Tracks[t].Category == TrackCategory.Spur)) continue;
+            passed.UnionWith(way);
 
             if (next.Switch < 0) reach |= Kind(turned, false);
             else if (signalled.Contains((next.Switch, next.Port)))
@@ -108,7 +113,7 @@ internal static class SignalReach
                 reach |= Kind(turned, true);
                 ends.Add((turned, (next.Switch, next.Port)));
             }
-            else Follow(layout, signalled, (next.Switch, next.Port), turned, seen, path, ends, passed, ref reach);
+            else Follow(layout, map, signalled, (next.Switch, next.Port), turned, seen, path, ends, passed, ref reach);
         }
 
         path.Remove(key);

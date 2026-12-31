@@ -94,7 +94,8 @@ Signals are placed by US practice, worked out from the track when a world loads:
 - Yard tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline, and in yards that
   trains depart from, each track has its own. A mainline through a station counts as the lead only where four or more tracks
   join into it and it is shorter than 300 m. Yard tracks that lead only to more sidings have none. A service area has a signal
-  only where it is left, a spur only at its exit, and abandoned track none. Buffer ends have none.
+  only where it is left, spurs and abandoned track none, not even at their exits. Buffer ends have none.
+- A signal whose switches are lined into a spur shows stop, reserved or not. That route asks for no lamps of its own.
 - A yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a station.
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
 - Signals stand on the right, clear of the neighbouring track.

@@ -113,6 +113,10 @@ public static class UsSignalPlacer
             var plan = SignalPlanner.Plan(world.Layout, trainLength, platforms);
             builder = new Builder(world, _pack);
 
+            SpurStop.Tracks.Clear();
+            for (var t = 0; t < world.Tracks.Count; t++)
+                if (plan.Map.Tracks[t].Category == TrackCategory.Spur) SpurStop.Tracks.Add(world.Tracks[t]);
+
             // The plan is sorted by switch, so the controllers come out in its order.
             var reach = SignalReach.Of(world.Layout, plan);
             var names = SignalNames.Of(world.Layout, plan);

@@ -31,7 +31,7 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// in yards that trains depart from, each track has its own.</item>
 /// <item>A yard's through track and a long road through a station are signalled at both ends.</item>
 /// <item>A service area has a signal where it is left, and none inside.</item>
-/// <item>A spur is signalled only at its exit, abandoned track not at all.</item>
+/// <item>A spur has no signals, not even at its exit, and neither has abandoned track.</item>
 /// <item>The buffer end of a track gets no signal.</item>
 /// <item>A signal stands to the right of its track, behind the point where it would foul the neighbouring one.</item>
 /// <item>The mainline, through tracks and run tracks have masts, everything else dwarfs.</item>
@@ -60,8 +60,6 @@ internal sealed class SignalPlanner
 
     /// <summary>A road through a station at least this long between two switches is a run track, signalled at both ends.</summary>
     private const double RUN_TRACK_LENGTH = 300.0;
-
-    private const double RUNNING_STUB = 300.0;
 
     /// <summary>Where this many numbered tracks join, their lead takes the signal even if it is a mainline through the station.</summary>
     private const int SHARED_LEAD_TRACKS = 4;
@@ -323,6 +321,8 @@ internal sealed class SignalPlanner
         // Numbered tracks and service areas have their signals where Exits puts them.
         if (link.YardTrack != null) return (false, "served by the signal on its lead");
 
+        if (link.Category == TrackCategory.Spur) return (false, "spur");
+
         if (link.Category == TrackCategory.Abandoned) return (false, "abandoned track");
 
         if (link.Category == TrackCategory.Service && !link.Mainline) return (false, "inside a service area");
@@ -331,12 +331,7 @@ internal sealed class SignalPlanner
 
         if (_handThrown.Contains(switchIndex)) return (false, "switch inside a hand-thrown yard");
 
-        if (link.To is not { } to)
-        {
-            return link.Category == TrackCategory.Spur && link.Length >= RUNNING_STUB
-                ? (true, "exit of a long spur")
-                : (false, "dead end that is not a yard track");
-        }
+        if (link.To is not { } to) return (false, "dead end that is not a yard track");
 
         if (link.InStation && !link.Mainline)
         {
@@ -475,6 +470,9 @@ internal sealed class SignalPlanner
             {
                 // Trains pass a switch between the single track and one leg.
                 if ((at.Port == 0) == (exit == 0)) continue;
+
+                // A route into a spur only ever shows stop.
+                if (_links[(at.Switch, exit)].Category == TrackCategory.Spur) continue;
 
                 var leg = at.Port == 0 ? exit : at.Port;
                 if (leg != current.Through) return true;
