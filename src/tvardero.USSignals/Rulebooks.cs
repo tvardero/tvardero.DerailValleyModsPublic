@@ -14,12 +14,15 @@ internal static class Rulebooks
     /// <summary>The names to choose from, which are the file names, with the files that have errors.</summary>
     public static string[] Names { get; private set; } = [];
 
+    /// <summary>The one in the mod's file of the DLL, for when a file of the default name cannot be used.</summary>
+    private static Rulebook _builtIn = null!;
+
     public static void Load(string modPath, UnityModManager.ModEntry.ModLogger logger)
     {
         // Built in too, so that there is always a rulebook to fall back to. A file of the same name replaces it.
         using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream($"{DEFAULT}.json")!)
         using (var reader = new StreamReader(stream))
-            Loaded[DEFAULT] = Rulebook.Parse(reader.ReadToEnd());
+            Loaded[DEFAULT] = _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
         var folder = Path.Combine(modPath, "Rulebooks");
         foreach (var file in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
@@ -37,8 +40,10 @@ internal static class Rulebooks
         }
 
         foreach (var rulebook in Loaded)
-            if (rulebook.Value.Warning() is { } warning)
-                logger.Warning($"Rulebook {rulebook.Key}: {warning}");
+        {
+            if (rulebook.Value.Warning() is { } warning) logger.Warning($"Rulebook {rulebook.Key}: {warning}");
+            if (rulebook.Value.AddDistantSignals) logger.Log($"Rulebook {rulebook.Key}: distant signals are not available yet.");
+        }
 
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
@@ -54,6 +59,10 @@ internal static class Rulebooks
               $"Put {name}.json in the mod's Rulebooks folder and restart the game.";
     }
 
-    /// <summary>The named rulebook, or the default one if we do not have it.</summary>
-    public static Rulebook Get(string name) => Loaded.TryGetValue(name, out var rulebook) ? rulebook : Loaded[DEFAULT];
+    /// <summary>The named rulebook, or the default one if we do not have it or cannot use it yet.</summary>
+    public static Rulebook Get(string name)
+    {
+        if (Loaded.TryGetValue(name, out var rulebook) && rulebook.Usable) return rulebook;
+        return Loaded[DEFAULT].Usable ? Loaded[DEFAULT] : _builtIn;
+    }
 }

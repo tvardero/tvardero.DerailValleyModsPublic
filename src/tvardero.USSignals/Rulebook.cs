@@ -1,7 +1,21 @@
+using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace tvardero.USSignals;
+
+/// <summary>What a rulebook's signals tell the driver, which decides the aspect names it has.</summary>
+internal enum SignallingType
+{
+    /// <summary>Only whether to go on: neither the route nor a speed, and no restricting.</summary>
+    None,
+
+    /// <summary>The speed to run at. The mod cannot work out route speeds yet, so such a rulebook is checked but not used.</summary>
+    Speed,
+
+    /// <summary>Which way the route goes.</summary>
+    Route,
+}
 
 /// <summary>
 /// What the heads of a signal show for each indication, with a set for each <see cref="SignalType" />, read from a JSON file. The
@@ -9,20 +23,57 @@ namespace tvardero.USSignals;
 /// </summary>
 internal sealed class Rulebook
 {
+    private const string SIGNAL_TYPE = "signalType";
+    private const string ADD_DISTANT_SIGNALS = "addDistantSignals";
     private const string DESCRIPTION = "description";
+    private const string CLEAR = "Clear";
+    private const string APPROACH = "Approach";
+    private const string STOP = "Stop";
+    private const string RESTRICTING = "Restricting";
+
+    // Sets for intermediate and distant signals, whose rules are still to come. They are not read.
+    private static readonly Regex Reserved = new("^(abs[1-9][0-9]*|distant)$");
+
+    // Proposed names for speed signalling: the speed at this signal, then the one at the next.
+    private static readonly string[] SpeedAspects =
+    [
+        ..from here in new[] { "", "Limited", "Medium", "Slow" }
+        from next in new[] { CLEAR, "ApproachLimited", "ApproachMedium", "ApproachSlow", "ApproachRestricting", APPROACH }
+        select here + next,
+        STOP, RESTRICTING,
+    ];
 
     // A row has a head for each of the signal's, from the top.
-    private readonly Dictionary<SignalType, Dictionary<Indication, HeadState[]>> _sets = [];
+    private readonly Dictionary<SignalType, Dictionary<string, HeadState[]>> _sets = [];
+
+    public SignallingType Type { get; private set; }
+
+    /// <summary>Whether distant signals are wanted. Nothing places them yet.</summary>
+    public bool AddDistantSignals { get; private set; }
+
+    /// <summary>Whether signals of this rulebook can show restricting at all.</summary>
+    public bool HasRestricting => Type != SignallingType.None;
+
+    /// <summary>Whether signals can follow this rulebook yet.</summary>
+    public bool Usable => Type != SignallingType.Speed;
 
     /// <exception cref="JsonReaderException">The text is not JSON.</exception>
     /// <exception cref="FormatException">The text is not a whole rulebook.</exception>
     public static Rulebook Parse(string text)
     {
         var root = JObject.Parse(text);
-        var types = (SignalType[])Enum.GetValues(typeof(SignalType));
-        OnlyKeys(root, [..types.Select(t => t.Key()), DESCRIPTION]);
+        var rulebook = new Rulebook { Type = ReadType(root) };
 
-        var rulebook = new Rulebook();
+        if (root[ADD_DISTANT_SIGNALS] is { } distant)
+            rulebook.AddDistantSignals = distant.Type == JTokenType.Boolean ? (bool)distant : throw Error(distant, "expected true or false");
+
+        var types = (SignalType[])Enum.GetValues(typeof(SignalType));
+        foreach (var property in root.Properties())
+            if (property.Name is not (SIGNAL_TYPE or ADD_DISTANT_SIGNALS or DESCRIPTION) && !types.Any(t => t.Key() == property.Name)
+                && !Reserved.IsMatch(property.Name))
+                throw Error(property, $"unknown name, expected one of: {SIGNAL_TYPE}, {ADD_DISTANT_SIGNALS}, {DESCRIPTION}, "
+                                      + $"{string.Join(", ", types.Select(t => t.Key()))}, abs1, abs2..., distant");
+
         foreach (var type in types)
         {
             if (root[type.Key()] == null)
@@ -31,7 +82,7 @@ internal sealed class Rulebook
                 continue;
             }
 
-            rulebook._sets[type] = Set(Object(root, type.Key()), type.Heads());
+            rulebook._sets[type] = Set(Object(root, type.Key()), type.Heads(), rulebook.Type);
         }
 
         return rulebook;
@@ -47,42 +98,82 @@ internal sealed class Rulebook
         if (!restricting) return type;
 
         for (SignalType? candidate = type; candidate is { } set; candidate = set.Bigger())
-            if (_sets.TryGetValue(set, out var rows) && rows.ContainsKey(Indication.Restricting))
+            if (_sets.TryGetValue(set, out var rows) && rows.ContainsKey(RESTRICTING))
                 return set;
 
         return null;
     }
 
     /// <summary>What each head shows, from the top.</summary>
-    public HeadState[] Show(SignalType set, Indication indication) => _sets[set][indication];
+    public HeadState[] Show(SignalType set, Indication indication)
+    {
+        // Without a signalling type there is only whether to go on.
+        var name = Type != SignallingType.None
+            ? indication.ToString()
+            : indication switch
+            {
+                Indication.DivergingClear => CLEAR,
+                Indication.DivergingApproach => APPROACH,
+                Indication.Restricting => STOP,
+                _ => indication.ToString(),
+            };
+        return _sets[set][name];
+    }
 
     /// <summary>What a player should know about a rulebook that loads, or null.</summary>
     public string? Warning()
     {
+        if (!Usable) return $"Speed signalling is not available yet, so signals show \"{Rulebooks.DEFAULT}\".";
+        if (!HasRestricting) return null;
+
         var without = SignalTypes.InUse.Where(type => SetFor(type, true) == null).Select(type => type.Key()).ToArray();
         return without.Length == 0
             ? null
             : $"There is no Restricting for {string.Join(", ", without)}, so those signals stay at stop instead.";
     }
 
-    private static Dictionary<Indication, HeadState[]> Set(JObject set, int heads)
+    private static SignallingType ReadType(JObject root)
     {
-        var names = Enum.GetNames(typeof(Indication));
+        var token = root[SIGNAL_TYPE] ?? throw Error(root, $"there is no \"{SIGNAL_TYPE}\"");
+        return (token.Type == JTokenType.String ? (string)token! : "") switch
+        {
+            "none" => SignallingType.None,
+            "speed" => SignallingType.Speed,
+            "route" => SignallingType.Route,
+            _ => throw Error(token, "expected \"none\", \"speed\" or \"route\""),
+        };
+    }
+
+    private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type)
+    {
+        var names = type switch
+        {
+            SignallingType.None => [CLEAR, APPROACH, STOP],
+            SignallingType.Speed => SpeedAspects,
+            _ => Enum.GetNames(typeof(Indication)),
+        };
+        // Which speed aspects a rulebook must have is not settled yet.
+        var required = type switch
+        {
+            SignallingType.None => names,
+            SignallingType.Speed => [CLEAR, APPROACH, STOP],
+            _ => names.Where(name => name != RESTRICTING).ToArray(),
+        };
         OnlyKeys(set, [..names, DESCRIPTION]);
 
-        var rows = new Dictionary<Indication, HeadState[]>();
-        foreach (Indication indication in Enum.GetValues(typeof(Indication)))
+        var rows = new Dictionary<string, HeadState[]>();
+        foreach (var name in names)
         {
-            if (set[indication.ToString()] is not { } token)
+            if (set[name] is not { } token)
             {
-                if (indication == Indication.Restricting) continue;
-                throw Error(set, $"there is no {indication}");
+                if (required.Contains(name)) throw Error(set, $"there is no {name}");
+                continue;
             }
 
             if (token is not JArray list || list.Count != heads)
                 throw Error(token, $"expected a list in [ ] of {heads}, one for each head from the top");
 
-            rows[indication] = list.Select(Head).ToArray();
+            rows[name] = list.Select(Head).ToArray();
         }
 
         return rows;

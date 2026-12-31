@@ -43,8 +43,10 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         var type = SignalTypes.Decide(reach, dwarf);
         if (style != HeadStyle.ColourPosition)
         {
-            if (rulebook.SetFor(type, reach.Possible(Indication.Restricting)) is { } set) type = set;
-            else reach &= ~RouteReach.Restricting;
+            var restricting = rulebook.HasRestricting && reach.Possible(Indication.Restricting);
+            if (rulebook.SetFor(type, restricting) is { } set) type = set;
+            else restricting = false;
+            if (!restricting) reach &= ~RouteReach.Restricting;
         }
 
         var heads = type.Heads();

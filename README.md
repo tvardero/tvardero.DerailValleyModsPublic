@@ -22,17 +22,28 @@ searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 
 A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
 To make your own, copy `Rulebooks/test.json` in the mod's folder under another name, edit it, restart the game and select it in
-the options. A rulebook cannot add indications or heads. B&O signals do not use it.
+the options. A rulebook cannot add aspect names or heads. B&O signals do not use it.
 
-- The file has a set for each signal type: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`, by the number of heads. No signal has
-  three heads yet, so `mast3` may be left out.
-- A set has a row for every indication, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
-  off, `FR`, `FY`, `FG`, `FL` flashing. A `Restricting` row is optional, the others are required.
+- `signalType` says which aspect names the file has:
+  - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `Restricting`. All but `Restricting` are
+    required.
+  - `none`: `Stop`, `Clear`, `Approach`. A diverging route shows plain clear or approach, and nothing shows restricting.
+  - `speed`: not available yet. The file is checked, but signals show `test`. The proposed names are `Clear`, `Approach`,
+    `ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, the same six with `Limited`, `Medium` or `Slow`
+    in front for the speed at this signal (such as `MediumApproachSlow`), `Restricting` and `Stop`. Only `Clear`, `Approach` and
+    `Stop` are required.
+- `addDistantSignals`, `true` or `false`, does nothing until distant signals are built. It will change where signals stand, so
+  it will then need a save reload.
+- The file has a set for each signal type, by the number of heads: `controlPoint1`, `controlPoint2`, `controlPoint3` for the
+  signals at switches, and `dwarf1`, `dwarf2`. No signal has three heads of its own yet, so `controlPoint3` may be left out.
+  `abs1`, `abs2` and so on (intermediate signals) and `distant` are reserved, and not read yet.
+- A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
+  off, `FR`, `FY`, `FG`, `FL` flashing.
 - A `description` text is allowed in the file and in a set.
 
 A signal's type is decided from its routes before the rulebook is looked at. If the signal can show restricting and its set has
-no `Restricting` row, it follows the next bigger set that has one, and gets that many heads: `mast1`, `mast2`, `mast3`, or
-`dwarf1`, `dwarf2`. If none has one, it stays at stop instead, and the options say so.
+no `Restricting` row, it follows the next bigger set that has one, and gets that many heads: `controlPoint1`, `controlPoint2`,
+`controlPoint3`, or `dwarf1`, `dwarf2`. If none has one, it stays at stop instead, and the options say so.
 Each head gets a lens, or semaphore roundel, for every colour it can then show. A semaphore arm also has the red one it rests
 at, and shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
 and signals show `test`.

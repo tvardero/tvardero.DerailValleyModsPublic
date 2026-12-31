@@ -1,5 +1,7 @@
 {
-  "mast1": {
+  "signalType": "route",
+  "addDistantSignals": false,
+  "controlPoint1": {
     "Stop": ["R"],
     "Clear": ["G"],
     "Approach": ["Y"],
@@ -7,7 +9,7 @@
     "DivergingApproach": ["Y"],
     "Restricting": ["L"]
   },
-  "mast2": {
+  "controlPoint2": {
     "Stop": ["R", "R"],
     "Clear": ["G", "R"],
     "Approach": ["Y", "R"],
@@ -15,7 +17,7 @@
     "DivergingApproach": ["R", "Y"],
     "Restricting": ["R", "L"]
   },
-  "mast3": {
+  "controlPoint3": {
     "description": "Stand-in: no signal has three heads yet. The two head aspects with a red third head.",
     "Stop": ["R", "R", "R"],
     "Clear": ["G", "R", "R"],
