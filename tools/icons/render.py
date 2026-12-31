@@ -143,12 +143,14 @@ POT = ((1, .08), (.95, .02), (.81, 0), (.55, .03), (.36, .13), (.21, .32), (.10,
        (.97, 1), (1, .93))
 
 
-def position_light(dwarf, pot=False):
-    """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way.
-    The one head dwarf, the pot, has a shape of its own."""
-    kind = 'prr_pot' if pot else 'prr_dwarf' if dwarf else 'prr_mast'
+def position_light(dwarf, pot=False, three=False):
+    """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way, so that a
+    PRR rulebook can give any head any light. The one head dwarf, the pot, has a shape of its own."""
+    kind = 'prr_pot' if pot else 'prr_dwarf' if dwarf else 'prr_mast3' if three else 'prr_mast'
     # The pot sits low, on its short foot.
-    centres = (114,) if pot else (40, 92) if dwarf else (50, 128)
+    centres = (114,) if pot else (40, 92) if dwarf else (50, 128, 206) if three else (50, 128)
+    tags = ('top',) if pot else ('top', 'middle', 'bottom') if three else ('top', 'bottom')
+    size = 300 if three else height(dwarf)
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
@@ -160,12 +162,12 @@ def position_light(dwarf, pot=False):
         pair = [(math.cos(a), math.sin(a)), (-math.cos(a), -math.sin(a))]
         return pair if coloured else pair + [(0, 0)]
 
-    for heads in (1,) if pot else (2,) if dwarf else (1, 2):
-        icon = Icon(height(dwarf))
+    for heads in (1,) if pot else (2,) if dwarf else (3,) if three else (1, 2):
+        icon = Icon(size)
         icon.mast(64, centres[0], dwarf)
         for y in centres[:heads]:
             if pot:                    # the foot reaches the ground, in place of the post
-                icon = Icon(height(dwarf))
+                icon = Icon(size)
                 icon.polygon([(64 - 24 + u * 44, y - 22 + v * 42) for u, v in POT], BLACK)
                 icon.polygon([(46, y + 19), (81, y + 19), (84, y + 40), (43, y + 40)], BLACK)
             elif dwarf:                # one backboard behind both sets of lamps
@@ -174,18 +176,18 @@ def position_light(dwarf, pot=False):
                 icon.circle(64, y, 38, BLACK)
         yield f'{kind}_base_{heads}', icon, True
 
-    for (lower, tag), coloured, state in product(enumerate(('top',) if pot else ('top', 'bottom')), (False, True), STATES):
+    for (at, tag), coloured, state in product(enumerate(tags), (False, True), STATES):
         if state == 'O':
             continue
-        icon = Icon(height(dwarf))
+        icon = Icon(size)
         colour = state[-1]
         if dwarf:
             fill = COLOURS['R' if coloured and colour == 'R' and not pot else 'L']
         else:
             fill = COLOURS[colour] if coloured else COLOURS['Y']
         spread = 11 if dwarf else 21
-        y = centres[lower]
-        for dx, dy in places(lower, colour, coloured):
+        y = centres[at]
+        for dx, dy in places(at > 0, colour, coloured):
             icon.circle(64 + dx * spread, y - dy * spread, 7 if dwarf else 9, fill)
         if state.startswith('F'):
             for side in (-1, 1):
@@ -207,7 +209,7 @@ def main():
                 paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
 
     for dwarf in (False, True):
-        for name, icon, rim in (*colour_position(dwarf), *position_light(dwarf), *(position_light(True, True) if dwarf else ())):
+        for name, icon, rim in (*colour_position(dwarf), *position_light(dwarf), *(position_light(True, True) if dwarf else position_light(False, three=True))):
             icon.save(name, rim)
 
 

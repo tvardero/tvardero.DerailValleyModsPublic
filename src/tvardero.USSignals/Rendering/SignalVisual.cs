@@ -147,8 +147,12 @@ internal sealed class SignalVisual : MonoBehaviour
             _builtReach = Reach;
 
             // A rulebook without a distant group has no distant signals. The object stays for DV Signals, unseen.
-            var shown = !Distant || (_builtRulebook.HasDistant && (_builtStyle != HeadStyle.ColourPosition
-                                                                    || Rulebooks.ColourPosition(_builtRulebook).HasDistant));
+            var shown = !Distant || (_builtRulebook.HasDistant && _builtStyle switch
+            {
+                HeadStyle.ColourPosition => Rulebooks.ColourPosition(_builtRulebook).HasDistant,
+                HeadStyle.PositionLight or HeadStyle.ColourPositionPrr => Rulebooks.PositionLight(_builtRulebook).HasDistant,
+                _ => true,
+            });
             if (Distant) GetComponent<BoxCollider>().enabled = shown;
             if (!shown)
             {

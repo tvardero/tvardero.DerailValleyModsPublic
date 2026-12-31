@@ -48,11 +48,11 @@ internal static class HudIcons
     /// <summary>PRR pictures are the signal dark and one picture for each of its heads.</summary>
     public static Sprite PositionLight(bool dwarf, bool coloured, HeadState[] heads)
     {
-        // The one head dwarf is shaped unlike the two head one.
-        var kind = !dwarf ? "prr_mast" : heads.Length == 1 ? "prr_pot" : "prr_dwarf";
+        // The one head dwarf is shaped unlike the two head one, and three heads need a taller picture.
+        var kind = dwarf ? heads.Length == 1 ? "prr_pot" : "prr_dwarf" : heads.Length == 3 ? "prr_mast3" : "prr_mast";
         var form = coloured ? "colour" : "position";
         // A flashing head is drawn lit, with rays.
-        var lit = heads.Select((head, i) => $"{kind}_{form}_{(i == 0 ? "top" : "bottom")}_{Code(head)}")
+        var lit = heads.Select((head, i) => $"{kind}_{form}_{(i == 0 ? "top" : i == heads.Length - 1 ? "bottom" : "middle")}_{Code(head)}")
                        .Where(name => !name.EndsWith("_O", StringComparison.Ordinal));
         return Layered($"{kind}_base_{heads.Length}", lit.ToList());
     }
