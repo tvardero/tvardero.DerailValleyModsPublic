@@ -24,12 +24,10 @@ internal enum RouteReach
 
 /// <summary>
 /// Follows every route from a signal, whatever way the switches are set, up to the next signal or the end of the track.
-/// A route counts as diverging the way DV Signals sees it: it runs over a switch track other than "[track through]".
+/// A route counts as diverging if it runs over the diverging leg of a switch, see <see cref="Turnout" />.
 /// </summary>
 internal static class SignalReach
 {
-    private const string THROUGH_TRACK = "[track through]";
-
     /// <returns>One entry for each signal of the plan, in its order.</returns>
     public static RouteReach[] Of(TrackLayout layout, SignalPlan plan)
     {
@@ -65,7 +63,7 @@ internal static class SignalReach
             if ((at.Port == 0) == (exit == 0)) continue;
 
             var leg = ports[at.Port == 0 ? exit : at.Port].Track;
-            var turned = diverging || layout.Tracks[leg].Name != THROUGH_TRACK;
+            var turned = diverging || !Turnout.IsThrough(layout.Tracks[leg].Name);
             var next = End(layout, ports[exit]);
 
             if (next.Switch < 0) reach |= Kind(turned, false);

@@ -9,6 +9,7 @@
     <ItemGroup>
         <PackageReference Include="UnityEngine.Modules" IncludeAssets="compile" PrivateAssets="all"/>
         <PackageReference Include="UnityModManager" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="Lib.Harmony" IncludeAssets="compile" PrivateAssets="all"/>
         <PackageReference Include="PolySharp">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

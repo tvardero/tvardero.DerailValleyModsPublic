@@ -57,7 +57,7 @@ internal sealed class WorldTracks
         {
             var track = ports[port].Get("track")!;
             added.Ports[port] = (AddTrack(track), (bool)ports[port].Get("first")!);
-            if (port > 0 && ((Component)track).name == "[track through]") added.Through = port;
+            if (port > 0 && Turnout.IsThrough(((Component)track).name)) added.Through = port;
         }
 
         added.Name = junction.Get("junctionData")!.Get("junctionIdLong") as string ?? "";

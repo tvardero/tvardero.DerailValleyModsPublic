@@ -13,6 +13,7 @@ namespace tvardero.USSignals.DvSignals;
 /// </summary>
 internal sealed class DvSignalsBridge(string modId, Settings options, UnityModManager.ModEntry.ModLogger logger)
 {
+    private readonly DivergingRoutes _diverging = new(modId);
     private SignalPack? _pack;
 
     /// <summary>Why the signals could not be added, or empty.</summary>
@@ -29,6 +30,7 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
             Packs(manager)[modId] = pack;
             _pack = pack;
             UsSignalPlacer.Install(pack, options, logger);
+            _diverging.Install();
 
             var mod = Reflect.Find("Signals.Game.SignalsMod");
             var settings = mod.GetProperty("Settings", Reflect.STATIC)!.GetValue(null);
@@ -54,6 +56,7 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
     {
         if (_pack == null) return;
         UsSignalPlacer.Uninstall();
+        _diverging.Uninstall();
         Packs(Reflect.Find("Signals.Game.SignalManager")).Remove(modId);
         _pack = null;
     }
