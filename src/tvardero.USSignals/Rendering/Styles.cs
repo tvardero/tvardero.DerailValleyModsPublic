@@ -50,8 +50,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
         // The second head is there if the rulebook ever lights it, apart from restricting, which a one head signal shows on its one
         // head. A yellow restricting also needs a head of its own under the approach yellow.
-        var lower = reach.PossibleOnes()
-            .Any(i => i != Indication.Restricting && rulebook.Heads(i, restricting, false).Bottom.Colour != HeadColour.Red);
+        var lower = Lights(reach.PossibleOnes()
+            .Where(i => i != Indication.Restricting)
+            .Select(i => rulebook.Heads(i, restricting, false).Bottom.Colour));
         var yellow = rulebook.Heads(Indication.Restricting, restricting, false).Bottom.Colour == HeadColour.Yellow;
         var heads = lower || yellow ? 2 : 1;
 
@@ -61,7 +62,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         if (heads == 1) colours = [colours[0]];
 
         // A dwarf does not keep a top head that only ever shows red. A yellow restricting still needs both heads.
-        var lowerOnly = dwarf && heads == 2 && !yellow && colours[0] == "R";
+        var lowerOnly = dwarf && heads == 2 && !yellow && !Lights(states.Select(s => s.Top.Colour));
         if (lowerOnly)
         {
             heads = 1;
@@ -82,6 +83,16 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         created.Restricting = restricting;
         created.Heads = heads;
         return created;
+    }
+
+    /// <summary>
+    /// Whether a head with these states is worth having: it is not if it only ever shows red, or is always off. One that is
+    /// sometimes red and sometimes off is kept, or the red would be lost.
+    /// </summary>
+    private static bool Lights(IEnumerable<HeadColour> states)
+    {
+        var used = new HashSet<HeadColour>(states);
+        return used.Count > 1 || used.Any(c => c is not (HeadColour.Red or HeadColour.Off));
     }
 
     /// <summary>Red, which every head has, and the other colours used, from the top of a head.</summary>
@@ -277,7 +288,8 @@ internal sealed class SearchlightStyle : SignalStyle
             var head = _heads[i];
             var state = i == 0 ? Top : Bottom;
 
-            if (state.Colour != head.Target)
+            var off = state.Colour == HeadColour.Off;
+            if (!off && state.Colour != head.Target)
             {
                 head.Filter.Clear();
                 if (head.Target != HeadColour.Red && state.Colour != HeadColour.Red) head.Filter.Enqueue(HeadColour.Red);
@@ -299,7 +311,7 @@ internal sealed class SearchlightStyle : SignalStyle
                 head.Time = 0f;
             }
 
-            head.Lamp.On = !head.Moving && (!state.Flashing || FlashOn);
+            head.Lamp.On = !off && !head.Moving && (!state.Flashing || FlashOn);
         }
 
         base.Tick(deltaTime, settings, eye);
@@ -310,7 +322,8 @@ internal sealed class SearchlightStyle : SignalStyle
         for (var i = 0; i < _heads.Count; i++)
         {
             var head = _heads[i];
-            head.Target = (i == 0 ? Top : Bottom).Colour;
+            var colour = (i == 0 ? Top : Bottom).Colour;
+            if (colour != HeadColour.Off) head.Target = colour;
             head.Lamp.Colour = LampColours.Of(head.Target);
             head.Filter.Clear();
             head.Moving = false;
@@ -476,6 +489,7 @@ internal sealed class SemaphoreStyle : SignalStyle
         _arms.Add(new Arm(pivot, lamp, glass, positions));
     }
 
+    // An arm always shows something, so for a dark head it is level.
     // Without a lunar roundel, restricting is the arm position of its colour, with a flashing lamp where it flashes.
     private static float Target(HeadState state) => state.Colour switch
     {
@@ -492,7 +506,7 @@ internal sealed class SemaphoreStyle : SignalStyle
             var arm = _arms[i];
             var state = i == 0 ? Top : Bottom;
             var target = Target(state);
-            arm.Lamp.On = !state.Flashing || FlashOn;
+            arm.Lamp.On = state.Colour != HeadColour.Off && (!state.Flashing || FlashOn);
             if (deltaTime > 0f)
                 arm.Angle = Mathf.SmoothDamp(arm.Angle, target, ref arm.Speed, SMOOTH_TIME, MAX_SPEED, deltaTime);
             Pose(arm, settings, eye);
@@ -506,9 +520,10 @@ internal sealed class SemaphoreStyle : SignalStyle
         for (var i = 0; i < _arms.Count; i++)
         {
             var arm = _arms[i];
-            arm.Angle = Target(i == 0 ? Top : Bottom);
+            var state = i == 0 ? Top : Bottom;
+            arm.Angle = Target(state);
             arm.Speed = 0f;
-            arm.Lamp.On = true;
+            arm.Lamp.On = state.Colour != HeadColour.Off;
             arm.Lamp.Tick(10f, settings, eye);
             Pose(arm, settings, eye);
         }

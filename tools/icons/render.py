@@ -11,8 +11,8 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src'
 S = 4                                    # drawn this much larger, then scaled down for smooth edges
 W = 128
 BLACK, WHITE, GREY, RED = (16, 16, 18), (245, 245, 240), (95, 98, 104), (215, 30, 25)
-COLOURS = {'R': (250, 20, 10), 'Y': (255, 196, 20), 'G': (40, 215, 130), 'L': (236, 246, 255)}
-STATES = ['R', 'Y', 'G', 'L', 'FR', 'FY', 'FG']
+COLOURS = {'R': (250, 20, 10), 'Y': (255, 196, 20), 'G': (40, 215, 130), 'L': (236, 246, 255), 'O': (70, 74, 80)}
+STATES = ['R', 'Y', 'G', 'L', 'O', 'FR', 'FY', 'FG']   # O is off
 
 
 class Icon:
@@ -73,7 +73,7 @@ def semaphore(dwarf, heads):
     icon.mast(post, top - 17, dwarf)                  # ends just above the top arm, as on the model
     for i, state in enumerate(heads):
         y = top + i * pitch
-        angle = math.radians(dict(R=0, Y=45, G=90, L=-45)[state[-1]])
+        angle = math.radians(dict(R=0, Y=45, G=90, L=-45, O=0)[state[-1]])
         u, v = (math.cos(angle), -math.sin(angle)), (math.sin(angle), math.cos(angle))
 
         def at(along, across):

@@ -45,6 +45,7 @@ internal static class HudIcons
             HeadColour.Green => "G",
             HeadColour.Yellow => "Y",
             HeadColour.Lunar => "L",
+            HeadColour.Off => "O",
             _ => "R",
         };
         return head.Flashing ? "F" + letter : letter;

@@ -53,6 +53,9 @@ internal enum HeadColour
     Yellow,
     Green,
     Lunar,
+
+    /// <summary>Dark, which needs no lamp.</summary>
+    Off,
 }
 
 internal readonly record struct HeadState(HeadColour Colour, bool Flashing = false);

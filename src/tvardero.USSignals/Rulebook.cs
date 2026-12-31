@@ -61,17 +61,18 @@ internal sealed class Rulebook
         if (word.Equals(RESTRICTING, StringComparison.OrdinalIgnoreCase)) return null;
 
         var code = word.ToUpperInvariant();
-        var flashing = code.Length == 2 && code[0] == 'F';
-        if (flashing) code = code.Substring(1);
-        HeadColour colour = code switch
+        return code switch
         {
-            "R" => HeadColour.Red,
-            "Y" => HeadColour.Yellow,
-            "G" => HeadColour.Green,
-            "L" => HeadColour.Lunar,
-            _ => throw Error(token, "expected R, Y, G, L, FR, FY, FG or restricting"),
+            "R" => new HeadState(HeadColour.Red),
+            "Y" => new HeadState(HeadColour.Yellow),
+            "G" => new HeadState(HeadColour.Green),
+            "L" => new HeadState(HeadColour.Lunar),
+            "O" => new HeadState(HeadColour.Off),
+            "FR" => new HeadState(HeadColour.Red, true),
+            "FY" => new HeadState(HeadColour.Yellow, true),
+            "FG" => new HeadState(HeadColour.Green, true),
+            _ => throw Error(token, "expected R, Y, G, L, O, FR, FY, FG or restricting"),
         };
-        return new HeadState(colour, flashing);
     }
 
     private static JObject Object(JObject parent, string key)

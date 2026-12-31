@@ -27,8 +27,9 @@ options. A rulebook can change what the heads show, but not add indications. B&O
 
 The file has `aspects`, with `top` and `bottom` head for every indication, and optionally `solidYellowRestricting`, whose rows
 replace those while the restricting aspect is solid yellow. A `description` text is allowed. Heads are `R` red, `Y` yellow,
-`G` green, `L` lunar, `FR`, `FY`, `FG` flashing, or `restricting` for the aspect selected in the options. Only the bottom head
+`G` green, `L` lunar, `O` off, `FR`, `FY`, `FG` flashing, or `restricting` for the aspect selected in the options. Only the bottom head
 can show lunar or restricting. A signal with one head shows the top one, except for Restricting, where it shows the bottom one.
+A dark head needs no lens. A semaphore arm is level with its lamp out. A head that would always be off is left out.
 A file with an error is not used: the options and the log say where the error is, and signals show `test`.
 
 A change of train length moves signals only when a save is loaded.
