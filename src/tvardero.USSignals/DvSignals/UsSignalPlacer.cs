@@ -163,6 +163,7 @@ public static class UsSignalPlacer
                 _settings.PlacedVariables = variables;
                 _distants = (builder, world, plan, reach, names, variables);
                 _settings.PlacedPlatforms = platforms;
+                PlaceSigns(world, plan);
                 return true;
             }
         }
@@ -175,6 +176,25 @@ public static class UsSignalPlacer
         builder?.Remove();
         registry.Clear();
         return false;
+    }
+
+    /// <summary>The signals stand without the signs, so a failure here is only logged.</summary>
+    private static void PlaceSigns(WorldTracks world, SignalPlan plan)
+    {
+        try
+        {
+            var signs = SignPlanner.Plan(world.Layout, plan);
+            SignView.Clear();
+            foreach (var sign in signs.Signs)
+                SignView.Build(sign, ((Component)world.Tracks[sign.Track]).transform, SignalVisual.Models);
+
+            _logger.Log($"Placed {signs.Signs.Count(s => s.Kind == SignKind.YardLimit)} yard limit and "
+                        + $"{signs.Signs.Count(s => s.Kind == SignKind.TrackEnd)} track end signs. No room for {signs.NoRoom}.");
+        }
+        catch (Exception e)
+        {
+            _logger.LogException("Sign placement", e);
+        }
     }
 
     private static Type Emit(Type placer)

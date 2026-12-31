@@ -83,6 +83,10 @@ for n in (1, 2, 3):
 # The D plate, which marks a distant signal below its head.
 export('Marker_D', build.build_marker_plate, 'D')
 
+# Signs beside the track (Rendering/SignView.cs). Their origin is the foot of the post, the lettered face towards +Z.
+export('Sign_YardLimit', build.build_yardlimit)
+export('Sign_EndOfTrack', build.build_endoftrack)
+
 # A signal is built with only the colours it can ever show (Rendering/Styles.cs). Sets of colours, from the top of a head.
 SETS = ('R', 'GR', 'YR', 'RL', 'GYR', 'GRL', 'YRL', 'GYRL')  # every set with red, which arms rest at
 # The mod colours the lenses of a multi-chamber head itself, so one model per number of chambers is enough.
