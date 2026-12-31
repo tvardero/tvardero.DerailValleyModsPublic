@@ -86,6 +86,9 @@ internal sealed class SignalPlanner
     private readonly Dictionary<(int Switch, int Port), Link> _links = [];
     private readonly Dictionary<(int X, int Z), List<(int Track, int Point)>> _grid = [];
     private readonly HashSet<int> _handThrown = [];
+
+    /// <summary>The signals that trains leaving a passenger platform come to first, which are masts.</summary>
+    private readonly HashSet<(int Switch, int Port)> _platformExits = [];
     private StationMap _map = null!;
 
     private SignalPlanner(TrackLayout layout, double trainLength) => (_layout, _trainLength) = (layout, trainLength);
@@ -118,7 +121,8 @@ internal sealed class SignalPlanner
         foreach (var (switchIndex, port, rule) in places)
         {
             var link = _links[(switchIndex, port)];
-            if (Stand(link, port, rule == RUN_TRACK) is not { } spot)
+            var platform = _platformExits.Contains((switchIndex, port));
+            if (Stand(link, port, rule == RUN_TRACK, platform) is not { } spot)
             {
                 skipped.Add(new SkippedSignal(switchIndex, port, link.Governs, NO_ROOM));
                 continue;
@@ -175,6 +179,7 @@ internal sealed class SignalPlanner
 
             var why = service ? "exit of a service area" : best == pair.Key ? "yard track exit" : "lead out of a yard";
             exits[best] = why;
+            if (link.YardTrack != null && NumberedTrack.Match(link.YardTrack).Groups["use"].Value == "LP") _platformExits.Add(best);
         }
 
         return exits;
@@ -475,17 +480,19 @@ internal sealed class SignalPlanner
     }
 
     /// <summary>The first place next to the track, going away from the switch, that is clear of all other tracks.</summary>
-    private Spot? Stand(Link link, int port, bool runTrack = false)
+    private Spot? Stand(Link link, int port, bool runTrack = false, bool platform = false)
     {
         var dwarf = Find(link, port, TRACK_CLEARANCE, DWARF_CLEARANCE, true)
                     ?? Find(link, port, TIGHT_CLEARANCE, DWARF_CLEARANCE, true)
                     ?? Find(link, port, SQUEEZED_CLEARANCE, DWARF_CLEARANCE, true);
         // A numbered track, a lead and a siding are not passthrough, so they get dwarfs.
         var mainline = link.Mainline && link.YardTrack == null;
-        if (!mainline && !link.Through && !runTrack) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;
+        if (!mainline && !link.Through && !runTrack && !platform) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;
 
         var mast = Find(link, port, TRACK_CLEARANCE, MAST_CLEARANCE, false)
                    ?? Find(link, port, TIGHT_CLEARANCE, MAST_CLEARANCE, false);
+
+        if (platform && mast is { } departure) return departure with { Reason = "exit from a passenger platform" };
 
         // In a yard, a mast that would have to stand much farther back than a dwarf counts as having limited space.
         if (link.InStation && !link.Mainline && dwarf is { } near && (mast == null || mast.Value.Distance > near.Distance + 30.0))
