@@ -11,8 +11,6 @@ internal sealed class SignalLamp
 {
     private const string EMISSION_COLOR = "_EmissionColor";
     private const string TINT_COLOR = "_TintColor";
-    private const float RISE_TIME = 0.15f;
-    private const float FALL_TIME = 0.22f;
 
     private readonly Transform _transform;
     private readonly MeshRenderer? _lens;
@@ -27,6 +25,9 @@ internal sealed class SignalLamp
     private bool _dark;
 
     public Color Colour;
+
+    public float RiseTime = 0.15f;
+    public float FallTime = 0.22f;
 
     /// <summary>Set by a style that switches between the lamps of a group.</summary>
     public bool Wanted;
@@ -62,7 +63,7 @@ internal sealed class SignalLamp
 
     public void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
-        Level = Mathf.MoveTowards(Level, On ? 1f : 0f, deltaTime / (On ? RISE_TIME : FALL_TIME));
+        Level = Mathf.MoveTowards(Level, On ? 1f : 0f, deltaTime / (On ? RiseTime : FallTime));
 
         var lit = Level > 0f;
         if (!lit && _dark) return;

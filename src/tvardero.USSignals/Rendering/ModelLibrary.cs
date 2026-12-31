@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace tvardero.USSignals.Rendering;
 
@@ -83,6 +84,20 @@ internal sealed class ModelLibrary(string modPath)
             };
             material.SetFloat("_Glossiness", 0.85f);
             EnableEmission(material);
+        }
+        else if (name == "Rust")
+        {
+            // Standard shader in its Fade mode, for the soft see-through edges.
+            material.mainTexture = LoadTexture("Rust_Albedo", false);
+            material.mainTexture.wrapMode = TextureWrapMode.Clamp;
+            material.SetFloat("_Glossiness", 0.08f);
+            material.SetFloat("_Mode", 2f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite", 0);
+            material.EnableKeyword("_ALPHABLEND_ON");
+            material.renderQueue = (int)RenderQueue.Transparent;
         }
         else if (name is "SignalArmRed" or "SignWhite" or "SignYellow")
         {

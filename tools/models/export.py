@@ -83,9 +83,12 @@ export('Searchlight_Dwarf2', build.build_searchlight_dwarf, 2)
 # Colour position light (B&O).
 export('CPL_Mast', build.build_cpl_mast)
 export('CPL_Head_GYR', build.build_cpl, 'GYR')
-export('CPL_SpeedBar', build.build_cpl_bar)
-export('CPL_Dwarf_GYRL_SpeedBoth', build.build_cpl_dwarf, 'GYRL', 1, 1)
+for lamps in ('M', 'LM', 'MR', 'LMR'):  # the game only uses M until speed signalling
+    export(f'CPL_SpeedBar_{lamps}', build.build_cpl_bar, lamps)
+export('CPL_Dwarf_GYRL_M_M', build.build_cpl_dwarf, 'GYRL', 'M', 'M')
 
 # Upper quadrant semaphore.
+for n in (1, 2):
+    export(f'SemaphoreMast_{n}Head', build.build_semaphore_mast, n)
 export('Semaphore_Square_3Aspect', build.build_semaphore, 'Square', '3')
 export('Semaphore_Dwarf2_4Aspect', build.build_semaphore_dwarf, '4', 2)

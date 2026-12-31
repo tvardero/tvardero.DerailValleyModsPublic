@@ -43,7 +43,26 @@ normal('LensFresnel_Normal',ridge,2.0)
 # foundation bolts: dark oily rust, against pale concrete and grey steel
 a=tint([.30,.15,.07],1+.12*mid+.08*fine)
 save('SignalBolt_Albedo',a); normal('SignalBolt_Normal',mid*.3+fine*.2,.15); ms('SignalBolt_MetallicSmoothness',np.full((N,N),.35),np.full((N,N),.3))
-# rust patches: mottled orange and dark brown
-m=np.clip(.5+.3*mid+.2*fine,0,1)[...,None]
-a=np.array([.22,.10,.05])*(1-m)+np.array([.46,.22,.08])*m
-save('Rust_Albedo',a); normal('Rust_Normal',mid*.4+fine*.4,.4); ms('Rust_MetallicSmoothness',np.zeros((N,N)),np.full((N,N),.08))
+# rust decals, RGBA with soft see-through edges: top row four blotches, bottom row four streaks running down from the top
+C=128
+def smooth(a,b,v): t=np.clip((v-a)/(b-a),0,1); return t*t*(3-2*t)
+def mix(a,b,t): return np.array(a)*(1-t[...,None])+np.array(b)*t[...,None]
+dark,brown,orange=(.13,.055,.03),(.27,.11,.045),(.47,.23,.08)
+atlas=np.zeros((2*C,4*C,4))
+y,x=(np.mgrid[0:C,0:C]+.5)/C*2-1; down=(y+1)/2
+border=smooth(1,.85,np.abs(x))*smooth(1,.85,np.abs(y))
+for k in range(4):
+    warp,tone,grain=noise(1.7),noise(1.1),noise(.3)
+    w,t,g=warp[:C,k*C:(k+1)*C],tone[:C,k*C:(k+1)*C],grain[:C,k*C:(k+1)*C]
+    r=np.hypot(x,y)+.28*w+.05*g
+    core=smooth(.62,.25,r); halo=smooth(1.05,.3,r)
+    specks=smooth(1.4,2.4,g)*smooth(1,.5,np.hypot(x,y))                     # pitting around the patch
+    a=np.clip(halo*(.5+.2*t)+core*.45+specks*.7+.08*g*halo,0,.95)*border
+    c=mix(orange,brown,smooth(-1,1,t+core*1.2-.6)); c=c+(np.array(dark)-c)*(core*smooth(-.3,1.2,g+t*.5))[...,None]
+    atlas[:C,k*C:(k+1)*C]=np.dstack([c,a])
+    n=noise(1.0)
+    wob=.3*w[:,C//2][:,None]*down; lines=n[0,k*C:(k+1)*C][None,:]+.4*g       # one row stretched down: striations
+    half=np.clip(.75-.5*down+.12*t,.08,1)
+    a=smooth(half,half*.1,np.abs(x-wob*.5))*(1-down)**.8*np.clip(.6+.25*lines,0,1)*border*.85
+    atlas[C:,k*C:(k+1)*C]=np.dstack([mix(orange,brown,smooth(.9,0,down)+.3*t),a])
+Image.fromarray((np.clip(atlas,0,1)*255).astype('uint8'),'RGBA').save(f'{out}/Rust_Albedo.png')

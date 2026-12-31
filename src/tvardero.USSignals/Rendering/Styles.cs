@@ -15,6 +15,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>Everything spawned, for the level of detail group.</summary>
     public readonly List<SpawnedPart> Parts = [];
 
+    /// <summary>How much farther from the track than other styles this one stands, in metres.</summary>
+    public virtual float ExtraTrackDistance => 0f;
+
     protected HeadState Top = new(HeadColour.Red);
     protected HeadState Bottom = new(HeadColour.Red);
     protected Indication Indication = Indication.Stop;
@@ -57,9 +60,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     }
 
     /// <summary>Spawns a mast and returns the places for its heads, from the top.</summary>
-    protected Vector3[] SpawnMast(int routes)
+    protected Vector3[] SpawnMast(int routes, string kind = "Mast")
     {
-        var mast = Spawn($"Mast_{routes}Head");
+        var mast = Spawn($"{kind}_{routes}Head");
         return routes == 1 ? [mast.Mounts["Mount_Top"]] : [mast.Mounts["Mount_Top"], mast.Mounts["Mount_Bottom"]];
     }
 
@@ -115,13 +118,13 @@ internal sealed class MultiChamberStyle : SignalStyle
 }
 
 /// <summary>
-/// One lamp per head with a moving colour filter. Red is the filter's rest position in the middle, so a change between green
-/// and yellow passes through red.
+/// One lamp per head with a moving colour filter. The light goes out while the filter moves. Red is the filter's rest position in
+/// the middle, so a change between green and yellow shows red on the way.
 /// </summary>
 internal sealed class SearchlightStyle : SignalStyle
 {
-    private const float STEP_TIME = 0.2f;
-    private const float EDGE_TIME = 0.07f;
+    private const float DARK_TIME = 0.1f;
+    private const float PASSING_TIME = 0.2f;
 
     private readonly List<Head> _heads = [];
 
@@ -141,6 +144,9 @@ internal sealed class SearchlightStyle : SignalStyle
     private void AddHead(SpawnedModel model, string lens)
     {
         var lamp = SignalLamp.ForLens(model.Renderer(lens), LampColours.Red, Glare);
+        // A shutter, not a filament: the filter cuts the light off sharply.
+        lamp.RiseTime = 0.04f;
+        lamp.FallTime = 0.02f;
         _heads.Add(new Head(lamp));
         Lamps.Add(lamp);
     }
@@ -158,18 +164,23 @@ internal sealed class SearchlightStyle : SignalStyle
                 if (head.Target != HeadColour.Red && state.Colour != HeadColour.Red) head.Filter.Enqueue(HeadColour.Red);
                 head.Filter.Enqueue(state.Colour);
                 head.Target = state.Colour;
-                head.Time = STEP_TIME;
-            }
-
-            head.Time += deltaTime;
-            if (head.Time >= STEP_TIME && head.Filter.Count > 0)
-            {
-                head.Lamp.Colour = LampColours.Of(head.Filter.Dequeue());
+                head.Moving = true;
                 head.Time = 0f;
             }
 
-            // The light dips while the edge of a filter passes the lamp.
-            head.Lamp.On = head.Time >= EDGE_TIME && (!state.Flashing || FlashOn);
+            head.Time += deltaTime;
+            if (head.Moving && head.Time >= DARK_TIME)
+            {
+                head.Lamp.Colour = LampColours.Of(head.Filter.Dequeue());
+                head.Moving = false;
+            }
+            else if (!head.Moving && head.Filter.Count > 0 && head.Time >= DARK_TIME + PASSING_TIME)
+            {
+                head.Moving = true;
+                head.Time = 0f;
+            }
+
+            head.Lamp.On = !head.Moving && (!state.Flashing || FlashOn);
         }
 
         base.Tick(deltaTime, settings, eye);
@@ -183,7 +194,7 @@ internal sealed class SearchlightStyle : SignalStyle
             head.Target = (i == 0 ? Top : Bottom).Colour;
             head.Lamp.Colour = LampColours.Of(head.Target);
             head.Filter.Clear();
-            head.Time = STEP_TIME;
+            head.Moving = false;
         }
 
         base.Snap(settings, eye);
@@ -194,7 +205,8 @@ internal sealed class SearchlightStyle : SignalStyle
         public readonly SignalLamp Lamp = lamp;
         public readonly Queue<HeadColour> Filter = new();
         public HeadColour Target = HeadColour.Red;
-        public float Time = STEP_TIME;
+        public bool Moving;
+        public float Time;
     }
 }
 
@@ -209,11 +221,13 @@ internal sealed class ColourPositionStyle : SignalStyle
     private SignalLamp? _markerTop;
     private SignalLamp? _markerBottom;
 
+    public override float ExtraTrackDistance => 0.2f;
+
     public ColourPositionStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn("CPL_Dwarf_GYRL_SpeedBoth");
+            var model = Spawn("CPL_Dwarf_GYRL_M_M");
             AddPairs(model, "G", "Y", "R", "L");
             _markerTop = Marker(model, "Lens_T2");
             _markerBottom = Marker(model, "Lens_B2");
@@ -224,9 +238,9 @@ internal sealed class ColourPositionStyle : SignalStyle
         var mast = Spawn("CPL_Mast");
         AddPairs(Spawn("CPL_Head_GYR", mast.Mounts["Mount_Top"]), "G", "Y", "R");
         _target = _main.Select(m => m.Lamp).ToArray();
-        if (routes == 1) return;
-        _markerTop = Marker(Spawn("CPL_SpeedBar", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
-        _markerBottom = Marker(Spawn("CPL_SpeedBar", mast.Mounts["Mount_Bar_Bottom"]), "Lens_2");
+        // Route signalling only ever lights the middle marker lamps, so the bars are built without the others.
+        _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
+        if (routes == 2) _markerBottom = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Bottom"]), "Lens_2");
     }
 
     private void AddPairs(SpawnedModel model, params string[] pairs)
@@ -280,8 +294,8 @@ internal sealed class ColourPositionStyle : SignalStyle
 internal sealed class SemaphoreStyle : SignalStyle
 {
     private const string EMISSION_COLOR = "_EmissionColor";
-    private const float SMOOTH_TIME = 0.4f;
-    private const float MAX_SPEED = 75f; // degrees per second
+    private const float SMOOTH_TIME = 0.53f;
+    private const float MAX_SPEED = 56f; // degrees per second
 
     // Arm angle from horizontal, and the roundel that is at the lamp there.
     private static readonly (float Angle, string Glass, Color Colour)[] Positions =
@@ -304,7 +318,7 @@ internal sealed class SemaphoreStyle : SignalStyle
             return;
         }
 
-        foreach (var mount in SpawnMast(routes))
+        foreach (var mount in SpawnMast(routes, "SemaphoreMast"))
             AddArm(Spawn("Semaphore_Square_3Aspect", mount), "Arm", "Mount_Pivot", "Lens_1");
     }
 

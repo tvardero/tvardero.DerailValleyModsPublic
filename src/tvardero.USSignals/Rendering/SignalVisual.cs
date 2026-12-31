@@ -85,6 +85,8 @@ internal sealed class SignalVisual : MonoBehaviour
             _builtStyle = SelectedStyle;
             _style = SignalStyle.Create(_builtStyle, Dwarf, Routes, _models, _glare, _view.transform);
             _style.Show(_indication);
+            // +X is towards the track.
+            _view.transform.localPosition = Vector3.left * _style.ExtraTrackDistance;
             AddLevelsOfDetail(_view, _style.Parts);
             _snap = true;
         }

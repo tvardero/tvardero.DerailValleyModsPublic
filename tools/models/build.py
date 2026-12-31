@@ -12,6 +12,9 @@ MAST_R=5.563*IN/2                 # 5 in pipe
 HEAD_Z=[15*.3048-.2, 10*.3048-.2] # one head: centre 15 ft over rail. Several: lowest 10 ft. Both 20 cm shorter from in game feedback
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
+MAST_OVER=.75                     # mast above the top head centre, so the pointed cap shows
+SEMA_Z=6.5                        # upper semaphore arm pivot
+SEMA_STEP=2.0                     # between the two arm pivots
 FOUND_TOP,FOUND_BOT=0,-2.0        # 2 m, entirely below the origin, for unknown terrain
 # ------------------------------------------------------------------------
 BLACK,STEEL,CONC=0,1,2
@@ -206,7 +209,9 @@ def mast(p,ztop):
             for z in(b+.12,b+.52): screw(p,(x,.180,z),(0,1,0))
     p.cyl((0,0,b+.60),(0,0,b+.72),.135,STEEL,r2=MAST_R+.012)
     p.cyl((0,0,b+.70),(0,0,ztop),MAST_R,STEEL)
-    if p.q<2: p.cyl((0,0,ztop),(0,0,ztop+.05),MAST_R+.008,STEEL,r2=.02)
+    if p.q<2:
+        p.cyl((0,0,ztop),(0,0,ztop+.05),MAST_R+.008,STEEL,r2=.02)
+        p.cyl((0,0,ztop+.04),(0,0,ztop+.3),.035,STEEL,r2=.004)          # finial
 
 def bracket(p,z,n,y_back):
     if p.q==2: return
@@ -225,12 +230,21 @@ def build_mast(n):
     base=HEAD_Z[0] if n==1 else HEAD_Z[1]
     zs=[base+HEAD_STEP*(n-1-i) for i in range(n)]; tags={1:['Top'],2:['Top','Bottom'],3:['Top','Middle','Bottom']}[n]
     for q in(0,1,2):
-        p=Part(q); mast(p,zs[0]+.16); p.finish(f'Body_LOD{q}')
+        p=Part(q); mast(p,zs[0]+MAST_OVER); p.finish(f'Body_LOD{q}')
         l=Part(q)
         if q<2: ladder(l,FOUND_TOP+.02,zs[0]-.1,.42); l.finish(f'Ladder_LOD{q}')
         else: l.bm.free()
     for z,t in zip(zs+[zs[-1]-MARKER_DROP],tags+['Marker']):
         e=bpy.data.objects.new('Mount_'+t,None); e.empty_display_size=.15; e.location=(0,0,z); bpy.context.collection.objects.link(e)
+def build_semaphore_mast(n):
+    """Tall mast for semaphore arms. Mount_* empties sit on the mast axis at each arm pivot."""
+    zs=[SEMA_Z-SEMA_STEP*i for i in range(n)]; tags=['Top','Bottom'][:n]
+    for q in(0,1,2):
+        p=Part(q); mast(p,SEMA_Z+MAST_OVER); p.finish(f'Body_LOD{q}')
+        l=Part(q)
+        if q<2: ladder(l,FOUND_TOP+.02,SEMA_Z-.3,.42); l.finish(f'Ladder_LOD{q}')
+        else: l.bm.free()
+    mounts([(t,(0,0,z)) for z,t in zip(zs,tags)]+[('Marker',(0,0,zs[-1]-MARKER_DROP))])
 def build_head(h):
     """Standalone head. Origin = mount point. Lenses are numbered from the top; h is only the default colouring."""
     for q in(0,1,2):
@@ -460,7 +474,7 @@ def bolt(p,x,z,y,r=.014):
 CPL_PAIRS=(('G',90),('Y',45),('R',0),('L',135))      # degrees from the driver's right, anticlockwise
 CPL_R=.46
 CPL_BAR=1.35                 # speed bars above and below the target centre
-BAR_DX,BAR_R=.62,.18         # spacing and target radius of the three speed lamps
+BAR_DX,BAR_R=.36,.14         # spacing and target radius of the three speed lamps
 CPL_SETS=('GYRL','GYR','YR','RL')      # lit pairs; the other positions get a metal cover
 def cpl_lamps(p,out,z,yf,ring,r,hl,colours):
     for c,a in CPL_PAIRS:
@@ -482,40 +496,45 @@ def build_cpl(colours):
         p.cyl((0,yf,0),(0,YB,0),.21,BLACK,seg=seg//2)
         cpl_lamps(p,L,0,yf,.31,5.5*IN/2,.12,colours); bracket(p,0,1,YB); p.finish(f'Body_LOD{q}')
     for n,(c,at,r) in L.items(): lens(n,c,at,r)
-def build_cpl_bar():
-    """Speed bar with three lamps, used above or below the target. Origin = mount point on the mast axis."""
+def build_cpl_bar(lamps='LMR'):
+    """Speed marker lamps above or below the target: L and M lunar, R (slow) yellow. A signal that can never show a speed is
+    built without that lamp. Lenses are numbered 1 left, 2 middle, 3 right. Origin = mount point on the mast axis."""
     yf=YB-.12; r=5.5*IN/2
+    xs=[BAR_DX*('LMR'.index(k)-1) for k in lamps]; x0,x1=min(xs+[0]),max(xs+[0])
     for q in(0,1,2):
         p=Part(q); seg={0:32,1:16,2:8}[q]
-        for x in(-BAR_DX,0,BAR_DX):
+        for x in xs:
             p.cyl((x,yf,0),(x,yf-.012,0),BAR_R,BLACK,seg=seg)
             p.cyl((x,yf,0),(x,yf+.085,0),.095,BLACK,seg=seg//2)
             if q<2: p.cyl((x,yf-.01,0),(x,yf-.028,0),r+.014,BLACK,r2=r+.008); hood(p,x,yf-.012,0,r+.018,.19)
-        for z in(-.12,.12): p.box(-BAR_DX,BAR_DX,yf+.03,yf+.06,z-.015,z+.015,BLACK)
-        p.cyl((0,0,-.14),(0,0,.14),MAST_R+.012,STEEL)
-        p.box(-.04,.04,yf+.05,-MAST_R*.8,-.13,.13,BLACK)
+        if x1>x0:
+            for z in(-.09,.09): p.box(x0,x1,yf+.03,yf+.06,z-.015,z+.015,BLACK)
+        p.cyl((0,0,-.11),(0,0,.11),MAST_R+.012,STEEL)
+        p.box(-.04,.04,yf+.05,-MAST_R*.8,-.1,.1,BLACK)
         if q<2:
-            for k in(-1,1): p.cyl((0,-MAST_R,-.42),(k*BAR_DX*.7,yf+.045,-.12),.016,BLACK,seg=6)
+            for x in(x0,x1):
+                if x: p.cyl((0,-MAST_R,-.32),(x*.8,yf+.045,-.09),.016,BLACK,seg=6)
         p.finish(f'Body_LOD{q}')
-    for i,x in enumerate((-BAR_DX,0,BAR_DX)): lens(str(i+1),'L',(x,yf-.029,0),r)
+    for k,x in zip(lamps,xs): lens(str('LMR'.index(k)+1),'Y' if k=='R' else 'L',(x,yf-.029,0),r)
 def build_cpl_mast():
     z=HEAD_Z[0]; top=z+CPL_BAR+.2
     for q in(0,1,2):
         p=Part(q); mast(p,top)
-        if q<2: p.cyl((0,0,top+.04),(0,0,top+.3),.035,STEEL,r2=.004)          # finial
         p.finish(f'Body_LOD{q}')
         l=Part(q)
         if q<2: ladder(l,.02,z+CPL_BAR-.3,.42); l.finish(f'Ladder_LOD{q}')
         else: l.bm.free()
     mounts([('Top',(0,0,z)),('Bar_Top',(0,0,z+CPL_BAR)),('Bar_Bottom',(0,0,z-CPL_BAR)),('Marker',(0,0,z+.7))])
-def dwarf_speed(p,L,z,yf,tag,in_body):
-    """Three speed lamps on a pipe. With in_body the middle one is part of the target casting."""
-    r=.055; dx=.30
-    p.cyl((-dx,.02,z),(dx,.02,z),.022,STEEL,seg=8)
-    for i,x in enumerate((-dx,0,dx)):
+DWARF_DX=.22
+def dwarf_speed(p,L,z,yf,tag,lamps,in_body):
+    """Speed lamps on a pipe, L, M, R as on the mast bars. With in_body the middle one is part of the target casting."""
+    r=.055
+    xs=[DWARF_DX*('LMR'.index(k)-1) for k in lamps]
+    if max(xs+[0])>min(xs+[0]): p.cyl((min(xs+[0]),.02,z),(max(xs+[0]),.02,z),.022,STEEL,seg=8)
+    for k,x in zip(lamps,xs):
         if not (x==0 and in_body): p.box(x-.085,x+.085,yf,yf+.11,z-.085,z+.085,BLACK,.012)
         if p.q<2: p.cyl((x,yf,z),(x,yf-.018,z),r+.012,BLACK,r2=r+.007); hood(p,x,yf-.002,z,r+.014,.10)
-        L[f'{tag}{i+1}']=('L',(x,yf-.019,z),r)
+        L[f'{tag}{"LMR".index(k)+1}']=('Y' if k=='R' else 'L',(x,yf-.019,z),r)
 def build_cpl_dwarf(colours,top,bottom):
     ped=4*IN; R=.27; yf=-.06; z=ped+R+(.18 if bottom else 0); L={}; zb=z-R-.085
     for q in(0,1,2):
@@ -526,8 +545,11 @@ def build_cpl_dwarf(colours,top,bottom):
         p.cyl((0,yf+.02,z),(0,.1,z),.19,BLACK,seg=seg//2)
         if bottom: p.box(-.095,.095,yf+.02,.07,zb-.075,zb+.09,BLACK,.012)
         cpl_lamps(p,L,z,yf,.18,.05,.07,colours)
-        if top: dwarf_speed(p,L,z+R+.09,yf,'T',False); p.box(-.39,.39,yf+.02,yf+.08,z+R-.005,z+R+.012,BLACK)
-        if bottom: dwarf_speed(p,L,zb,yf-.012,'B',True)
+        if top:
+            dwarf_speed(p,L,z+R+.09,yf,'T',top,False)
+            half=DWARF_DX+.09 if len(top)>1 else .09
+            p.box(-half,half,yf+.02,yf+.08,z+R-.005,z+R+.012,BLACK)
+        if bottom: dwarf_speed(p,L,zb,yf-.012,'B',bottom,True)
         p.finish(f'Body_LOD{q}')
     for n,(c,at,r) in L.items(): lens(n,c,at,r)
 
@@ -568,7 +590,9 @@ def casting(p,aspects,rs,rr,x0,w,k):
         ring(p,x,z,-.038-.0004*i,rr,rr+.022*k,.014)                       # raised bezel
         flat(p,circle(x,z,rr,n),-.014,GLASS0+i)
         for j in range(3):
-            a=math.radians(angles[aspects[i]]+120*j); bolt(p,x+(rr+.036*k)*cos(a),z+(rr+.036*k)*sin(a),-.026,.011*k)
+            a=math.radians(angles[aspects[i]]+120*j); bx,bz=x+(rr+.036*k)*cos(a),z+(rr+.036*k)*sin(a)
+            # The roundels sit close together: no bolt where it would stick over a neighbouring lens or its frame.
+            if all(math.hypot(bx-ox,bz-oz)>rr+.035*k for n2,(ox,oz) in enumerate(centres) if n2!=i): bolt(p,bx,bz,-.026,.011*k)
     p.cyl((0,-.045,0),(0,.012,0),.075*k,BLACK,seg=n); p.cyl((0,-.066,0),(0,-.045,0),.038*k,STEEL,seg=6)
     for dx in(.035,.10):
         for s in(-1,1): bolt(p,x0+dx*k,s*(w-.035*k),-.026,.016*k)
@@ -642,6 +666,7 @@ for n,v in enumerate(('R','YR','GYR','GYRL'),1): A('Heads',f'Head_{n}Light',buil
 for v in('GYR','YR','RL','GYRL'): A('Dwarfs',f'Dwarf1_{v}',build_dwarf,[v])
 for v in('GYR_GYR','GYR_R'): A('Dwarfs',f'Dwarf2_{v}',build_dwarf,v.split('_'))
 A('Parts','NumberPlate_Blank',build_plate)
+for n in(1,2): A('Semaphore',f'SemaphoreMast_{n}Head',build_semaphore_mast,n)
 A('Masts','Mast_Bracket',build_bracket)
 for n in(1,2,3): A('Masts',f'Doll_{n}Head',build_doll,n)
 A('Masts','Doll_Marker',build_marker)
@@ -653,10 +678,10 @@ for v in('Single','Dual','Diamond'): A('Signs',f'Sign_Speed{v}',build_speed,v)
 A('Searchlight','Searchlight_Head',build_searchlight)
 for n in(1,2): A('Searchlight',f'Searchlight_Dwarf{n}',build_searchlight_dwarf,n)
 for c in CPL_SETS: A('CPL',f'CPL_Head_{c}',build_cpl,c)
-A('CPL','CPL_SpeedBar',build_cpl_bar)
+for v in('M','LM','MR','LMR'): A('CPL',f'CPL_SpeedBar_{v}',build_cpl_bar,v)
 A('CPL','CPL_Mast',build_cpl_mast)
 for c in CPL_SETS:
-    for n,t,b in(('',0,0),('_SpeedTop',1,0),('_SpeedBottom',0,1),('_SpeedBoth',1,1)): A('CPL',f'CPL_Dwarf_{c}{n}',build_cpl_dwarf,c,t,b)
+    for t,b in(('',''),('M',''),('','M'),('M','M'),('LMR','LMR')): A('CPL',f'CPL_Dwarf_{c}_{t or "0"}_{b or "0"}',build_cpl_dwarf,c,t,b)
 for v in('Square','Pointed','Fishtail'):
     for n in('2','3','4'): A('Semaphore',f'Semaphore_{v}_{n}Aspect',build_semaphore,v,n)
 for n in('2','3','4'): A('Semaphore',f'Semaphore_Dwarf_{n}Aspect',build_semaphore_dwarf,n)

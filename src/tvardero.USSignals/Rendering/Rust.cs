@@ -4,13 +4,15 @@ using UnityEngine.Rendering;
 namespace tvardero.USSignals.Rendering;
 
 /// <summary>
-/// Small irregular rust patches laid on the painted metal of one signal. Real geometry just above the surface, so it needs no
-/// transparent shader. The seed decides where they go.
+/// Rust on the painted metal of one signal: soft see-through decals along edges and seams, more of them near the base, some
+/// with a streak running down. The seed decides where they go.
 /// </summary>
 internal sealed class Rust(ModelLibrary models, int patches)
 {
-    private const int SPOKES = 10;
     private const float LIFT = 0.0015f;
+    private const int VARIANTS = 4;           // columns of the texture atlas
+    private const float SHARP_EDGE = 0.86f;   // cosine between face normals
+    private const float STREAK_CHANCE = 0.6f;
 
     private GameObject? _decals;
     private int _seed;
@@ -34,91 +36,93 @@ internal sealed class Rust(ModelLibrary models, int patches)
     private GameObject Build(Transform signal, System.Random random)
     {
         var surface = CollectSurface(signal);
-        var total = surface.Sum(t => t.Area);
+        var edges = CollectEdges(surface);
+        var total = edges.Sum(e => e.Weight);
 
-        var vertices = new List<Vector3>();
-        var uvs = new List<Vector2>();
-        var indices = new List<int>();
+        var mesh = new Decals();
 
-        for (var patch = 0; patch < patches; patch++)
+        for (var patch = 0; patch < patches && edges.Count > 0; patch++)
         {
-            // A random point, evenly over the area.
+            // A random point on the sharp edges, where paint fails first.
             var at = Next(random) * total;
-            var triangle = surface[surface.Count - 1];
-            foreach (var t in surface)
+            var edge = edges[edges.Count - 1];
+            foreach (var e in edges)
             {
-                if ((at -= t.Area) > 0f) continue;
-                triangle = t;
+                if ((at -= e.Weight) > 0f) continue;
+                edge = e;
                 break;
             }
 
-            var u = Mathf.Sqrt(Next(random));
-            var v = Next(random);
-            var center = triangle.A * (1f - u) + triangle.B * (u * (1f - v)) + triangle.C * (u * v);
+            var triangle = edge.Face;
             var normal = triangle.Normal;
-            var radius = Mathf.Lerp(0.008f, 0.028f, Next(random));
-            var side = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
-            var other = Vector3.Cross(normal, side);
-            var uvOffset = new Vector2(Next(random), Next(random));
+            var radius = Mathf.Lerp(0.012f, 0.045f, Next(random));
 
-            var near = surface.Where(t => Vector3.Dot(t.Normal, normal) > 0.5f && t.Bounds.SqrDistance(center) < radius * radius * 2f)
+            // A little way in from the edge, so that most of the patch lies on the face.
+            var onEdge = Vector3.Lerp(edge.A, edge.B, Next(random));
+            var inward = Vector3.ProjectOnPlane(edge.Opposite - onEdge, edge.B - edge.A);
+            var center = onEdge + Vector3.ClampMagnitude(inward, radius * 0.35f);
+
+            var near = surface.Where(t => Vector3.Dot(t.Normal, normal) > 0.5f && t.Bounds.SqrDistance(center) < 0.07f)
                               .ToList();
 
-            var first = vertices.Count;
-            Add(Vector3.zero);
+            // Turned at random.
+            var side = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
+            side = Quaternion.AngleAxis(Next(random) * 360f, normal) * side;
+            var other = Vector3.Cross(normal, side);
+            var column = random.Next(VARIANTS);
+            mesh.Add(near, normal, center - (side + other) * radius, side * (radius * 2f), other * (radius * 2f), 5, 5,
+                     (u, v) => new Vector2((column + u) / VARIANTS, 0.5f + v * 0.5f));
 
-            var spokes = new Vector3[SPOKES];
-            for (var i = 0; i < SPOKES; i++)
-            {
-                var angle = i * Mathf.PI * 2f / SPOKES;
-                spokes[i] = (side * Mathf.Cos(angle) + other * Mathf.Sin(angle)) * (radius * Mathf.Lerp(0.4f, 1f, Next(random)));
-            }
+            if (Mathf.Abs(normal.y) > 0.35f || Next(random) > STREAK_CHANCE) continue;
 
-            // An inner and an outer ring, so the patch follows round surfaces.
-            foreach (var spoke in spokes) Add(spoke * 0.55f);
-            foreach (var spoke in spokes) Add(spoke);
-
-            for (var i = 0; i < SPOKES; i++)
-            {
-                var inner = first + 1 + i;
-                var nextInner = first + 1 + (i + 1) % SPOKES;
-                indices.AddRange([first, inner, nextInner]);
-                indices.AddRange([inner, inner + SPOKES, nextInner + SPOKES]);
-                indices.AddRange([inner, nextInner + SPOKES, nextInner]);
-            }
-
-            continue;
-
-            // Drops a point of the patch onto the surface. Where it would hang over an edge, pulls it towards the centre.
-            void Add(Vector3 offset)
-            {
-                var point = center + normal * LIFT;
-                for (var attempt = 0; attempt < 4; attempt++, offset *= 0.6f)
-                {
-                    if (!Project(near, center + offset, normal, out var hit)) continue;
-                    point = hit;
-                    break;
-                }
-
-                vertices.Add(point);
-                uvs.Add(new Vector2(Vector3.Dot(point, side), Vector3.Dot(point, other)) * 4f + uvOffset);
-            }
+            var down = Vector3.ProjectOnPlane(Vector3.down, normal).normalized;
+            var across = Vector3.Cross(down, normal);
+            var width = radius * 1.3f;
+            var length = Mathf.Lerp(0.07f, 0.24f, Next(random));
+            var streak = random.Next(VARIANTS);
+            mesh.Add(near, normal, center - across * (width * 0.5f), across * width, down * length, 4, 8,
+                     (u, v) => new Vector2((streak + u) / VARIANTS, 0.5f - v * 0.5f));
         }
-
-        var mesh = new Mesh { name = "Rust" };
-        mesh.SetVertices(vertices);
-        mesh.SetUVs(0, uvs);
-        mesh.SetTriangles(indices, 0);
-        mesh.RecalculateNormals();
-        mesh.RecalculateTangents();
 
         var decals = new GameObject("Rust");
         decals.transform.SetParent(signal, false);
-        decals.AddComponent<MeshFilter>().sharedMesh = mesh;
+        decals.AddComponent<MeshFilter>().sharedMesh = mesh.ToMesh();
         var renderer = decals.AddComponent<MeshRenderer>();
         renderer.sharedMaterial = models.GetMaterial("Rust");
         renderer.shadowCastingMode = ShadowCastingMode.Off;
         return decals;
+    }
+
+    /// <summary>Edges where two faces meet at an angle, weighted by length, with extra weight near the ground.</summary>
+    private static List<Edge> CollectEdges(List<Triangle> surface)
+    {
+        var shared = new Dictionary<(Vector3Int, Vector3Int), List<Edge>>();
+
+        foreach (var t in surface)
+        {
+            Add(t.A, t.B, t.C, t);
+            Add(t.B, t.C, t.A, t);
+            Add(t.C, t.A, t.B, t);
+        }
+
+        return shared.Values
+                     .Where(list => list.Count == 1 || list.Any(e => Vector3.Dot(e.Face.Normal, list[0].Face.Normal) < SHARP_EDGE))
+                     .SelectMany(list => list)
+                     .ToList();
+
+        void Add(Vector3 a, Vector3 b, Vector3 opposite, Triangle face)
+        {
+            var from = Vector3Int.RoundToInt(a * 2000f);
+            var to = Vector3Int.RoundToInt(b * 2000f);
+            if (from == to) return;
+
+            var key = (from.x, from.y, from.z).CompareTo((to.x, to.y, to.z)) < 0 ? (from, to) : (to, from);
+            if (!shared.TryGetValue(key, out var list)) shared.Add(key, list = []);
+
+            var height = (a.y + b.y) * 0.5f;
+            var weight = Vector3.Distance(a, b) * (1f + 3f * Mathf.Clamp01(1f - height));
+            list.Add(new Edge(a, b, opposite, face, weight));
+        }
     }
 
     /// <summary>Triangles of the painted bodies, in the signal's own space. Undersides are left out.</summary>
@@ -177,6 +181,74 @@ internal sealed class Rust(ModelLibrary models, int patches)
     }
 
     private static float Next(System.Random random) => (float)random.NextDouble();
+
+    /// <summary>Grids of decal vertices dropped onto the surface.</summary>
+    private sealed class Decals
+    {
+        private readonly List<Vector3> _vertices = [];
+        private readonly List<Vector2> _uvs = [];
+        private readonly List<int> _indices = [];
+
+        /// <param name="right">Full width of the grid. Cross of right and up must give the surface normal.</param>
+        public void Add(List<Triangle> surface, Vector3 normal, Vector3 corner, Vector3 right, Vector3 up, int columns, int rows,
+                        Func<float, float, Vector2> uv)
+        {
+            var first = _vertices.Count;
+            var middle = corner + right * 0.5f + up * 0.5f;
+
+            // Streaks start at their top, blotches in their middle.
+            var anchor = rows > columns ? corner + right * 0.5f : middle;
+
+            for (var row = 0; row <= rows; row++)
+            for (var column = 0; column <= columns; column++)
+            {
+                var u = (float)column / columns;
+                var v = (float)row / rows;
+                var offset = corner + right * u + up * v - anchor;
+
+                // Where a point would hang over an edge, pulls it towards the anchor.
+                var point = anchor + normal * LIFT;
+                for (var attempt = 0; attempt < 5; attempt++, offset *= 0.6f)
+                {
+                    if (!Project(surface, anchor + offset, normal, out var hit)) continue;
+                    point = hit;
+                    break;
+                }
+
+                _vertices.Add(point);
+                _uvs.Add(uv(u, v));
+            }
+
+            for (var row = 0; row < rows; row++)
+            for (var column = 0; column < columns; column++)
+            {
+                var a = first + row * (columns + 1) + column;
+                var d = a + columns + 1;
+                _indices.AddRange([a, a + 1, d + 1]);
+                _indices.AddRange([a, d + 1, d]);
+            }
+        }
+
+        public Mesh ToMesh()
+        {
+            var mesh = new Mesh { name = "Rust" };
+            mesh.SetVertices(_vertices);
+            mesh.SetUVs(0, _uvs);
+            mesh.SetTriangles(_indices, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            return mesh;
+        }
+    }
+
+    private readonly struct Edge(Vector3 a, Vector3 b, Vector3 opposite, Triangle face, float weight)
+    {
+        public readonly Vector3 A = a;
+        public readonly Vector3 B = b;
+        public readonly Vector3 Opposite = opposite;
+        public readonly Triangle Face = face;
+        public readonly float Weight = weight;
+    }
 
     private readonly struct Triangle(Vector3 a, Vector3 b, Vector3 c)
     {
