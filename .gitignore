@@ -482,3 +482,7 @@ $RECYCLE.BIN/
 *.swp
 
 Directory.Build.targets
+
+
+# JetBrains Air
+.awb/
