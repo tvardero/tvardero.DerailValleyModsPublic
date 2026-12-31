@@ -1,5 +1,6 @@
 using tvardero.JetBrains.Annotations;
 using tvardero.USSignals.DvSignals;
+using tvardero.USSignals.Hud;
 using tvardero.USSignals.Rendering;
 using UnityModManagerNet;
 
@@ -16,6 +17,7 @@ public static class Main
     public static bool Load(UnityModManager.ModEntry modEntry)
     {
         _settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
+        HudIcons.Setup(modEntry.Path);
         SignalVisual.Setup(_settings, new ModelLibrary(modEntry.Path), modEntry.Logger);
         _bridge = new DvSignalsBridge(modEntry.Info.Id, _settings, modEntry.Logger);
 

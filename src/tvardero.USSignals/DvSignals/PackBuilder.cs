@@ -177,7 +177,10 @@ internal static class PackBuilder
         visual.Dwarf = dwarf;
         visual.Routes = routes;
         visual.Markers = new GameObject[Enum.GetValues(typeof(Indication)).Length];
-        return (signal.AddComponent<SignalDefinition>(), visual);
+        var definition = signal.AddComponent<SignalDefinition>();
+        // Shows the image when the player points at the signal. DV Signals only adds it to packs it loads from bundles.
+        signal.AddComponent(Reflect.Find("Signals.Game.SignalHover"));
+        return (definition, visual);
     }
 
     private static GameObject Child(GameObject parent, string name)

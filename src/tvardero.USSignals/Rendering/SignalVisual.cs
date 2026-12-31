@@ -1,4 +1,8 @@
 using System.Reflection;
+using Signals.Common;
+using Signals.Common.Aspects;
+using tvardero.USSignals.DvSignals;
+using tvardero.USSignals.Hud;
 using UnityEngine;
 using UnityModManagerNet;
 
@@ -88,6 +92,7 @@ internal sealed class SignalVisual : MonoBehaviour
             _builtRestricting = _settings.Restricting;
             _style = SignalStyle.Create(_builtStyle, _builtRestricting, Dwarf, Routes, _models, _glare, _view.transform);
             _style.Show(_indication);
+            SetHoverImages(_style);
             // +X is towards the track.
             _view.transform.localPosition = Vector3.left * _style.ExtraTrackDistance;
             AddLevelsOfDetail(_view, _style.Parts);
@@ -97,6 +102,22 @@ internal sealed class SignalVisual : MonoBehaviour
         {
             _style = null;
             _logger.LogException("Signal model", e);
+        }
+    }
+
+    /// <summary>DV Signals reads the image of the current aspect when the player points at the signal.</summary>
+    private void SetHoverImages(SignalStyle style)
+    {
+        Sprite Image(Indication indication) => HudIcons.Get(_builtStyle, Dwarf, indication, style.HeadsFor(indication));
+
+        GetComponent<SignalDefinition>().OffStateHUDSprite = Image(Indication.Stop);
+
+        foreach (var aspect in GetComponentsInChildren<AspectBaseDefinition>(true))
+        {
+            // Aspects that are only conditions of other aspects have no changer.
+            if (aspect.Changer == null) continue;
+            var indication = Array.IndexOf(Markers, aspect.Changer.EnableObjects[0]);
+            if (indication >= 0) aspect.HUDSprite = Image((Indication)indication);
         }
     }
 
@@ -183,6 +204,15 @@ internal sealed class SignalVisual : MonoBehaviour
     private void RefreshHighlight()
     {
         const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+
+        // The hover highlight keeps its own list, which would otherwise hold the destroyed renderers.
+        var hover = GetComponent("SignalHover");
+        if (hover != null)
+        {
+            Reflect.Find("Signals.Game.Util.ReflectionHelpers")
+                   .GetMethod("SetRenderers", any | BindingFlags.Static)
+                   ?.Invoke(null, [hover, GetComponentsInChildren<MeshRenderer>(true)]);
+        }
 
         var link = GetComponent("SignalDefinitionToInstance");
         var signal = link == null ? null : link.GetType().GetField("Signal", any)?.GetValue(link);

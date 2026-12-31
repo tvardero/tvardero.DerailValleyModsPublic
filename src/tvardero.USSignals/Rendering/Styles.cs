@@ -21,7 +21,11 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>A mast with one head, which is then also its bottom head.</summary>
     private bool _singleHead;
 
-    private RestrictingAspect _restricting;
+    /// <summary>The restricting aspect this signal is built for. Not always the selected one.</summary>
+    public RestrictingAspect Restricting { get; private set; }
+
+    /// <summary>How many heads this signal is built with.</summary>
+    public int Heads { get; private set; }
 
     protected HeadState Top = new(HeadColour.Red);
     protected HeadState Bottom = new(HeadColour.Red);
@@ -49,14 +53,22 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
             _ => new MultiChamberStyle(lunar, dwarf, routes, models, glare, root),
         };
         created._singleHead = !dwarf && routes == 1 && !yellow;
-        created._restricting = restricting;
+        created.Restricting = restricting;
+        created.Heads = dwarf ? 2 : routes;
         return created;
+    }
+
+    /// <summary>What the heads of this signal show for an indication, from the top.</summary>
+    public HeadState[] HeadsFor(Indication indication)
+    {
+        var (top, bottom) = AspectTable.Heads(indication, Restricting, _singleHead);
+        return Heads == 1 ? [top] : [top, bottom];
     }
 
     public virtual void Show(Indication indication)
     {
         Indication = indication;
-        (Top, Bottom) = AspectTable.Heads(indication, _restricting, _singleHead);
+        (Top, Bottom) = AspectTable.Heads(indication, Restricting, _singleHead);
     }
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)

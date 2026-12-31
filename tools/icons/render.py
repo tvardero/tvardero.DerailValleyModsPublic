@@ -1,0 +1,136 @@
+"""Draws the hover images DV Signals shows for a pointed at signal. Usage: python render.py
+Needs `pip install pillow`. Flat drawings in the manner of rulebook aspect charts: a thin black mast with coloured circles,
+rays around a flashing lamp. Every head state is drawn on every head, so a rulebook change needs no new images. Run again when
+a style, a colour or the look of a signal changes. Names are read by Hud/HudIcons.cs.
+A flashing lamp is one lit frame with rays."""
+import math, os
+from itertools import product
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'tvardero.USSignals', 'Assets', 'Icons')
+S = 4                                    # drawn this much larger, then scaled down for smooth edges
+W = 128
+BLACK, WHITE, GREY, RED = (16, 16, 18), (245, 245, 240), (95, 98, 104), (215, 30, 25)
+COLOURS = {'R': (250, 20, 10), 'Y': (255, 196, 20), 'G': (40, 215, 130), 'L': (236, 246, 255)}
+STATES = ['R', 'Y', 'G', 'L', 'FR', 'FY', 'FG']
+
+
+class Icon:
+    def __init__(self, height):
+        self.height = height
+        self.image = Image.new('RGBA', (W * S, height * S))
+        self.draw = ImageDraw.Draw(self.image)
+
+    def line(self, a, b, width, colour):
+        self.draw.line([(a[0] * S, a[1] * S), (b[0] * S, b[1] * S)], colour, round(width * S))
+
+    def polygon(self, points, colour):
+        self.draw.polygon([(x * S, y * S) for x, y in points], colour)
+
+    def circle(self, x, y, r, fill, outline=None, width=0):
+        self.draw.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill, outline, round(width * S))
+
+    def lamp(self, x, y, r, state):
+        if state.startswith('F'):        # rays to both sides
+            for angle in (-35, 0, 35, 145, 180, 215):
+                dx, dy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+                self.line((x + dx * (r + 4), y + dy * (r + 4)), (x + dx * (r + 17), y + dy * (r + 17)), 5, BLACK)
+        self.circle(x, y, r, COLOURS[state[-1]], BLACK, 5)
+
+    def mast(self, x, top, dwarf):
+        bottom = self.height - 6
+        half = 20 if dwarf else 24
+        self.line((x, top), (x, bottom - 8), 9, BLACK)
+        self.polygon([(x - half, bottom), (x - 5, bottom - 20), (x + 5, bottom - 20), (x + half, bottom)], BLACK)
+
+    def save(self, name):
+        image = self.image.resize((W, self.height), Image.LANCZOS)
+        # A white rim, so that the black drawing also shows against a dark background.
+        rim = image.getchannel('A').filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(.6))
+        under = Image.new('RGBA', image.size, WHITE + (0,))
+        under.putalpha(rim.point(lambda a: a * 230 // 255))
+        Image.alpha_composite(under, image).quantize(128, Image.Quantize.FASTOCTREE).save(os.path.join(OUT, name + '.png'), optimize=True)
+
+
+def height(dwarf):
+    return 160 if dwarf else 256
+
+
+def lights(dwarf, heads):
+    """Multi-chamber and searchlight signals: one circle per head."""
+    icon = Icon(height(dwarf))
+    r, top, pitch = (23, 36, 58) if dwarf else (26, 36, 62)
+    icon.mast(64, top, dwarf)
+    for i, state in enumerate(heads):
+        icon.lamp(64, top + i * pitch, r, state)
+    return icon
+
+
+def semaphore(dwarf, heads):
+    """Arm to the driver's right: level for red, half raised for yellow, upright for green, dropped for lunar."""
+    icon = Icon(196 if dwarf else 256)                 # room above for an upright arm
+    post, top, pitch, length = (48, 66, 66, 44) if dwarf else (46, 82, 100, 70)
+    icon.mast(post, 18 if dwarf else 8, dwarf)
+    for i, state in enumerate(heads):
+        y = top + i * pitch
+        angle = math.radians(dict(R=0, Y=45, G=90, L=-45)[state[-1]])
+        u, v = (math.cos(angle), -math.sin(angle)), (math.sin(angle), math.cos(angle))
+
+        def at(along, across):
+            return post + u[0] * along + v[0] * across, y + u[1] * along + v[1] * across
+
+        def strip(a, b, half, colour):
+            icon.polygon([at(a, -half), at(b, -half), at(b, half), at(a, half)], colour)
+
+        strip(-4, length + 3, 13, BLACK)
+        strip(3, length, 10, RED)
+        strip(length * .6, length * .76, 10, WHITE)
+        icon.lamp(post - 14, y + 14, 14, state)
+        icon.circle(post, y, 5, GREY, BLACK, 2)
+    return icon
+
+
+def colour_position(kind, indication):
+    """B&O: the angle of the lit pair and its colour, a marker above (straight) or below (diverging) the target."""
+    dwarf = kind == 'dwarf'
+    icon = Icon(height(dwarf))
+    centre, target, marker = (74, 36, 56) if dwarf else (96, 50, 74)
+    icon.mast(64, centre - marker, dwarf)
+
+    def lamp(x, y, r, colour):
+        icon.circle(x, y, r, COLOURS[colour] if colour else (70, 74, 80))
+
+    icon.circle(64, centre, target, BLACK)
+    lit = dict(Clear='G', DivergingClear='G', Approach='Y', DivergingApproach='Y', Restricting='L', Stop='R')[indication]
+    for colour, degrees in (('G', 90), ('Y', 45), ('R', 0), ('L', 135)):
+        x = target * .68 * math.cos(math.radians(degrees))
+        y = target * .68 * math.sin(math.radians(degrees))
+        for side in (1, -1):
+            lamp(64 + side * x, centre - side * y, target * .2, colour if colour == lit else None)
+
+    markers = [(-marker, ('Clear', 'Approach'))]
+    if kind != 'mast1':
+        markers.append((marker, ('DivergingClear', 'DivergingApproach')))
+    for offset, on in markers:
+        icon.circle(64, centre + offset, 14, BLACK)
+        lamp(64, centre + offset, 9, 'L' if indication in on else None)
+    return icon
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        if f.endswith('.png'):
+            os.remove(os.path.join(OUT, f))
+
+    for style, paint in (('lights', lights), ('semaphore', semaphore)):
+        for kind, count in (('mast', 1), ('mast', 2), ('dwarf', 2)):
+            for heads in product(STATES, repeat=count):
+                paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
+
+    for kind in ('mast1', 'mast2', 'dwarf'):
+        for indication in ('Stop', 'Clear', 'Approach', 'DivergingClear', 'DivergingApproach', 'Restricting'):
+            colour_position(kind, indication).save(f'cpl_{kind}_{indication}')
+
+
+main()
