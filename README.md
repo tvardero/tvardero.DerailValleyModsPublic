@@ -14,7 +14,7 @@ tbd
 
 ### SDK and language version
 
-You can use latest available .NET SDK (.NET 10 for example) and latest available language version to build the mod. Building for `net48` /
+You can use latest available .NET SDK (.NET 11 for example) and latest available language version to build the mod. Building for `net48` /
 `netstandard2.0` is possible using the newest SDK. Missing language features in .NET Framework 4.8 from newest language versions are polyfilled with
 `PolySharp` package.
 

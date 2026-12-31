@@ -1,25 +1,12 @@
-using tvardero.DVDedicatedServer.Server.Extensions;
-using tvardero.DVDedicatedServer.Server.Util;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using tvardero.DVDedicatedServer.Server.HostedServices;
 
-WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+var builder = new HostApplicationBuilder(args);
 
-builder.Configuration.AddJsonFile("config.json", optional: true, reloadOnChange: true);
+builder.Services.AddHostedService<InfraInitHostedService>();
+builder.Services.TryAddSingleton<InfraInitHostedService>();
 
-builder.Services.AddControllers();
-
-var paths = new ServerPaths(builder.Environment.ContentRootPath);
-builder.Services.AddSingleton(paths);
-
-builder.ConfigureServerLogging(paths);
-builder.ConfigureServerCaching();
-
-WebApplication app = builder.Build();
-
-app.UseAuthorization();
-
-app.MapControllers();
-
+IHost app = builder.Build();
 app.Run();
-
-// clear temp directory on host machine
-Directory.Delete(paths.Temp, true);

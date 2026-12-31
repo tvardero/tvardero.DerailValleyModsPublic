@@ -1,8 +1,14 @@
 <Project>
     <PropertyGroup>
+        <LangVersion>latest</LangVersion>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+<!--        <GenerateDocumentationFile>true</GenerateDocumentationFile>-->
         <WarningsAsErrors>nullable</WarningsAsErrors>
     </PropertyGroup>
+
+    <!-- ImplicitUsings imports System, which makes "Object" ambiguous with Unity's. -->
+    <ItemGroup Condition="'$(UsesUnity)' == 'true'">
+        <Using Include="UnityEngine.Object" Alias="Object"/>
+    </ItemGroup>
 </Project>
