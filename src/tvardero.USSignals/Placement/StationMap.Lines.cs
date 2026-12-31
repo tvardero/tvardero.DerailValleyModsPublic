@@ -286,9 +286,6 @@ internal sealed partial class StationMap
         }
     }
 
-    /// <summary>A "--" track shorter than this is a piece of a ladder, not a passthrough track.</summary>
-    public const double THROUGH_LENGTH = 100.0;
-
     /// <summary>
     /// The mainline is the open line, and inside each station the fastest ways from its passenger platforms and its passthrough
     /// tracks to every line that leaves it. A passthrough track is one the game names "--" with such a way from both its ends. A
@@ -381,7 +378,7 @@ internal sealed partial class StationMap
             foreach (var seed in All(Inside))
             {
                 var platform = _parsed[seed].Usage == "LP" || given.Contains(seed);
-                var passthrough = _layout.Tracks[seed].Name.Contains("[--]") && TrackLayout.Length(_layout.Tracks[seed]) >= THROUGH_LENGTH;
+                var passthrough = _layout.Tracks[seed].Name.Contains("[--]") && TrackLayout.Length(_layout.Tracks[seed]) >= _variables.PassthroughLength;
                 if (!platform && !passthrough) continue;
 
                 var ways = new[] { _ends[seed].A, _ends[seed].B }.Select(node => Search(seed, node)).ToArray();

@@ -28,7 +28,7 @@ public static class UsSignalPlacer
 
     /// <summary>What the distant signals of the last placement are made from, until DV Signals asks for them.</summary>
     private static (Builder Builder, WorldTracks World, SignalPlan Plan, RouteReach[] Reach, string[] Names,
-        RulebookVariables Variables)? _distants;
+        SignalPlacementVariables Variables)? _distants;
 
     /// <summary>The last placement and its controllers, in the order of the plan's signals.</summary>
     private static (WorldTracks World, SignalPlan Plan, List<object> Controllers)? _last;
@@ -82,7 +82,7 @@ public static class UsSignalPlacer
 
         try
         {
-            var planned = DistantPlanner.Plan(world.Layout, plan, variables.MaxDistantDistance, variables.MinDistantDistance);
+            var planned = DistantPlanner.Plan(world.Layout, plan);
             foreach (var distant in planned)
                 builder.AddDistant((IList)distants, distant, reach[distant.Home], names[distant.Home]);
             _logger.Log($"Placed {planned.Count} distant signals.");
@@ -133,15 +133,15 @@ public static class UsSignalPlacer
         _last = null;
         _distants = null;
         _settings.PlacedPlatforms = "";
-        _settings.PlacedVariables = null;
+        _settings.PlacedVariables = "";
         try
         {
             var world = WorldTracks.Read();
             // Clients place with the host's numbers, whether or not they have its rulebook file.
-            var variables = _settings.Shared.Placed ?? Rulebooks.Get(_settings.Shared.Rulebook).Variables;
+            var variables = SignalPlacementText.Read(_settings.Shared.Placed) ?? Rulebooks.Get(_settings.Shared.Rulebook).Variables;
             // Clients place the same signals as the host, whichever of them has Passenger Jobs.
             var platforms = _settings.FollowingHost ? _settings.Shared.Platforms : PassengerJobs.Platforms(_logger);
-            var plan = SignalPlanner.Plan(world.Layout, variables.TrainLength, platforms);
+            var plan = SignalPlanner.Plan(world.Layout, variables, platforms);
             builder = new Builder(world, _pack);
 
             SpurStop.Tracks.Clear();
@@ -160,7 +160,7 @@ public static class UsSignalPlacer
             if (plan.Signals.Count > 0)
             {
                 _last = (world, plan, builder.Controllers);
-                _settings.PlacedVariables = variables;
+                _settings.PlacedVariables = SignalPlacementText.Write(variables);
                 _distants = (builder, world, plan, reach, names, variables);
                 _settings.PlacedPlatforms = platforms;
                 PlaceSigns(world, plan);

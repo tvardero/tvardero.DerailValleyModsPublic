@@ -1,6 +1,8 @@
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
+using tvardero.USSignals.Placement;
+
 namespace tvardero.USSignals;
 
 /// <summary>What a rulebook's signals tell the driver, which decides the aspect names it has.</summary>
@@ -23,17 +25,6 @@ internal enum SignallingType
 internal readonly record struct ModelChoice(SignalType Type, string[]? Unfit = null, bool CanRestrict = false);
 
 /// <summary>
-/// Numbers a rulebook may set in its "variables" object. They decide where signals stand, so a change takes a save reload.
-/// </summary>
-/// <param name="TrainLength">Track between two switches shorter than this cannot hold a train, so it gets no signals. In metres.</param>
-/// <param name="MaxDistantDistance">How far before its signal a distant stands, if there is room. In metres.</param>
-/// <param name="MinDistantDistance">The closest a distant may move to its signal where there is less room. In metres.</param>
-public record struct RulebookVariables(float TrainLength, float MaxDistantDistance, float MinDistantDistance)
-{
-    public static RulebookVariables Default => new(200f, 800f, 400f);
-}
-
-/// <summary>
 /// The signal models a signal can be built as, with what their heads show for each indication, read from a JSON file that
 /// may have // comments. The README describes it. B&amp;O signals have their own files, see <see cref="CplRulebook" />.
 /// </summary>
@@ -41,10 +32,7 @@ internal sealed class Rulebook
 {
     private const string SIGNAL_TYPE = "signalType";
     private const string NAME = "name";
-    private const string VARIABLES = "variables";
-    private const string TRAIN_LENGTH = "trainLength";
-    private const string MAX_DISTANT_DISTANCE = "maxDistantDistance";
-    private const string MIN_DISTANT_DISTANCE = "minDistantDistance";
+    private const string VARIABLES = "signalPlacementVariables";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
     private const string STOP = "Stop";
@@ -82,7 +70,7 @@ internal sealed class Rulebook
 
     public SignallingType Type { get; private set; }
 
-    public RulebookVariables Variables { get; private set; } = RulebookVariables.Default;
+    internal SignalPlacementVariables Variables { get; private set; } = new();
 
     /// <summary>Whether distant signals are wanted: the file has their group.</summary>
     public bool HasDistant => _distants.Count > 0;
@@ -122,25 +110,29 @@ internal sealed class Rulebook
         return rulebook;
     }
 
-    private static RulebookVariables ReadVariables(JObject set)
+    private static SignalPlacementVariables ReadVariables(JObject set)
     {
-        OnlyKeys(set, TRAIN_LENGTH, MAX_DISTANT_DISTANCE, MIN_DISTANT_DISTANCE);
-        var defaults = RulebookVariables.Default;
-        var variables = new RulebookVariables(Metres(TRAIN_LENGTH, defaults.TrainLength),
-            Metres(MAX_DISTANT_DISTANCE, defaults.MaxDistantDistance),
-            Metres(MIN_DISTANT_DISTANCE, defaults.MinDistantDistance));
+        var properties = typeof(SignalPlacementVariables).GetProperties().ToDictionary(p => Key(p.Name));
+        OnlyKeys(set, properties.Keys.ToArray());
+
+        var variables = new SignalPlacementVariables();
+        foreach (var entry in set.Properties())
+        {
+            var property = properties[entry.Name];
+            var whole = property.PropertyType == typeof(int);
+            var number = entry.Value.Type == JTokenType.Integer || (!whole && entry.Value.Type == JTokenType.Float)
+                ? (float)entry.Value
+                : 0f;
+            if (number <= 0f) throw Error(entry.Value, $"expected a {(whole ? "whole number" : "number")} above zero");
+            property.SetValue(variables, Convert.ChangeType(number, property.PropertyType));
+        }
 
         return variables.MinDistantDistance <= variables.MaxDistantDistance
             ? variables
-            : throw Error(set, $"{MIN_DISTANT_DISTANCE} ({variables.MinDistantDistance}) is above "
-                               + $"{MAX_DISTANT_DISTANCE} ({variables.MaxDistantDistance})");
+            : throw Error(set, $"{Key(nameof(variables.MinDistantDistance))} ({variables.MinDistantDistance}) is above "
+                               + $"{Key(nameof(variables.MaxDistantDistance))} ({variables.MaxDistantDistance})");
 
-        float Metres(string key, float fallback)
-        {
-            if (set[key] is not { } token) return fallback;
-            var metres = token.Type is JTokenType.Integer or JTokenType.Float ? (float)token : 0f;
-            return metres > 0f ? metres : throw Error(token, "expected a number of metres above zero");
-        }
+        static string Key(string property) => char.ToLowerInvariant(property[0]) + property.Substring(1);
     }
 
     /// <summary>Distants are masts only, and every model needs Approach, their most restrictive aspect.</summary>

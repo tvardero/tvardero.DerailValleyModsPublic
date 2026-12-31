@@ -20,9 +20,6 @@ internal enum TrackKind
 
 internal sealed partial class StationMap
 {
-    /// <summary>A yard's ladder is no farther than this from the end of its passthrough track.</summary>
-    private const double LADDER_REACH = 600.0;
-
     /// <summary>A numbered yard track, for example "[Y]_[HB]_[B-04-O]".</summary>
     public static readonly Regex NumberedTrack = new(@"^\[Y\]_\[(?<yard>\w+\]_\[\w+)-\d+-(?<use>\w+)\]");
 
@@ -30,7 +27,7 @@ internal sealed partial class StationMap
     public readonly HashSet<string> MainlineYards = [];
 
     private bool IsPassthrough(int t) => _layout.Tracks[t].Name is var name && name.StartsWith("[Y]") && name.Contains("[--]")
-                                         && _length[t] >= THROUGH_LENGTH;
+                                         && _length[t] >= _variables.PassthroughLength;
 
     private string? YardOf(int t) =>
         NumberedTrack.Match(_layout.Tracks[t].Name) is { Success: true } m ? m.Groups["yard"].Value : null;
@@ -191,7 +188,7 @@ internal sealed partial class StationMap
                 }
 
                 var total = length + _length[next.Track];
-                if (IsPassthrough(next.Track) || total > LADDER_REACH || (best.TryGetValue(next, out var other) && other <= total)) continue;
+                if (IsPassthrough(next.Track) || total > _variables.LadderReach || (best.TryGetValue(next, out var other) && other <= total)) continue;
 
                 best[next] = total;
                 open.Add((total, next.Track, next.FromStart));

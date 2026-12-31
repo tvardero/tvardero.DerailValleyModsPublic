@@ -14,25 +14,21 @@ internal sealed record PlannedDistant(int Home, int Track, int Point, bool AwayI
 /// </summary>
 internal static class DistantPlanner
 {
-    /// <summary>Room kept in front of the switch behind which the signal before stands.</summary>
-    private const double PREVIOUS_CLEARANCE = 100.0;
-
-    private const double CLEARANCE = 2.3;
     private const double STEP = 2.0;
 
     private readonly record struct Spot(int Track, int Point, bool Forward, double Distance);
 
-    /// <param name="maxDistance">How far before its signal a distant stands, if there is room.</param>
-    /// <param name="minDistance">The closest it may move to its signal. Closer gives too little time to stop.</param>
-    public static List<PlannedDistant> Plan(TrackLayout layout, SignalPlan plan, double maxDistance, double minDistance)
+    public static List<PlannedDistant> Plan(TrackLayout layout, SignalPlan plan)
     {
+        var variables = plan.Variables;
+        double maxDistance = variables.MaxDistantDistance, minDistance = variables.MinDistantDistance;
         var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
         var distants = new List<PlannedDistant>();
 
         for (var home = 0; home < plan.Signals.Count; home++)
         {
-            var (line, length) = Behind(layout, plan.Map, signalled, plan.Signals[home], maxDistance);
-            var limit = Math.Min(maxDistance, length - PREVIOUS_CLEARANCE);
+            var (line, length) = Behind(layout, plan.Map, signalled, plan.Signals[home], maxDistance + variables.DistantSwitchGap);
+            var limit = Math.Min(maxDistance, length - variables.DistantSwitchGap);
             if (limit < minDistance) continue;
 
             // As far back as there is room for, then closer until the place is on the open line and clear of other tracks.
@@ -41,7 +37,7 @@ internal static class DistantPlanner
                 var spot = line[i];
                 if (spot.Distance > limit) continue;
                 if (spot.Distance < minDistance) break;
-                if (!plan.Map.Tracks[spot.Track].OpenLine || !Clear(layout, spot)) continue;
+                if (!plan.Map.Tracks[spot.Track].OpenLine || !Clear(layout, spot, variables)) continue;
 
                 distants.Add(new PlannedDistant(home, spot.Track, spot.Point, spot.Forward, spot.Distance));
                 break;
@@ -67,7 +63,7 @@ internal static class DistantPlanner
         var previous = layout.Tracks[track].Points[i];
 
         // No need to know more than the farthest a distant can stand.
-        while (walked <= maxDistance + PREVIOUS_CLEARANCE && visited.Add((track, forward)))
+        while (walked <= maxDistance && visited.Add((track, forward)))
         {
             var points = layout.Tracks[track].Points;
             for (; i >= 0 && i < points.Length; i += forward ? 1 : -1)
@@ -134,7 +130,7 @@ internal static class DistantPlanner
     }
 
     /// <summary>Whether the signal beside this place is clear of every other track.</summary>
-    private static bool Clear(TrackLayout layout, Spot spot)
+    private static bool Clear(TrackLayout layout, Spot spot, SignalPlacementVariables variables)
     {
         var points = layout.Tracks[spot.Track].Points;
         var p = points[spot.Point];
@@ -146,7 +142,7 @@ internal static class DistantPlanner
         if (size < 1e-6) return false;
 
         // The signal faces the train, which comes from farther back, and stands on the train's right.
-        var (sx, sz) = (p.X - z / size * SignalPlanner.SIGNAL_OFFSET, p.Z + x / size * SignalPlanner.SIGNAL_OFFSET);
+        var (sx, sz) = (p.X - z / size * variables.SignalOffset, p.Z + x / size * variables.SignalOffset);
 
         for (var t = 0; t < layout.Tracks.Count; t++)
         {
@@ -155,7 +151,7 @@ internal static class DistantPlanner
             foreach (var other in layout.Tracks[t].Points)
             {
                 var (dx, dz) = (other.X - sx, other.Z - sz);
-                if (dx * dx + dz * dz < CLEARANCE * CLEARANCE && Math.Abs(other.Y - p.Y) < 4.0) return false;
+                if (dx * dx + dz * dz < variables.MastClearance * variables.MastClearance && Math.Abs(other.Y - p.Y) < 4.0) return false;
             }
         }
 

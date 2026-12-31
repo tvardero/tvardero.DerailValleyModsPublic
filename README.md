@@ -60,9 +60,32 @@ the options. A rulebook cannot add aspect names or heads. B&O signals have their
   next signal shows: `ApproachClear`, `ApproachDiverging`, `ApproachRestricting` and `Approach`, which every model needs. A
   next signal at clear or approach is `ApproachClear`, at a diverging aspect `ApproachDiverging`, and at stop `Approach`. A
   distant never shows stop and ends no block. A D plate below its head marks it.
-- `variables` holds numbers in metres: `trainLength` (200 if missing), `maxDistantDistance` (800 if missing) and `minDistantDistance` (400). A distant stands
-  the first before its signal, or closer where the signal before leaves less room, down to the second; otherwise there is
-  none. It stands on the open line, and only where a train has no other way to the signal. Changing these needs a save reload.
+- `signalPlacementVariables` holds the numbers that decide where signals stand. Lengths and distances are in metres. A missing
+  one has the value in brackets, and a change needs a save reload. A distant stands `maxDistantDistance` before its signal, or
+  closer where the signal before leaves less room, down to `minDistantDistance`; otherwise there is none. It stands on the open
+  line, and only where a train has no other way to the signal.
+  - `trainLength` (200): Track between two switches shorter than this cannot hold a train, so it gets no signals.
+  - `maxDistantDistance` (800): How far before its signal a distant stands, if there is room.
+  - `minDistantDistance` (400): The closest a distant may move to its signal where there is less room.
+  - `distantSwitchGap` (100): Track kept between a distant and the switch behind which the signal before it stands.
+  - `signalOffset` (2): How far to the side of its track a signal stands.
+  - `facingSwitchGap` (12): How near the signal may stand to a switch it guards on the single track side.
+  - `trailingSwitchGap` (8): The same on the side of a leg.
+  - `signalSearchLength` (250): How much farther than that a clear place for a signal is looked for.
+  - `sharedLeadLength` (40): A lead shorter than this cannot serve all the tracks behind it with one signal.
+  - `yardLeadLength` (34): The same for the lead out of a yard, which can be shorter.
+  - `departureLeadLength` (250): The same for yards with passenger platforms, and yards with outbound tracks that run through to the mainline. Trains depart from those, so only a long lead takes the signals off the tracks.
+  - `runTrackLength` (300): A road through a station at least this long between two switches is a run track, signalled at both ends.
+  - `sharedLeadTracks` (4): Where this many numbered tracks join, their lead takes the signal even if it is a mainline through the station.
+  - `handThrownSwitches` (8): A part of the railway behind a single lead with at most this many switches is hand-thrown.
+  - `passthroughLength` (100): A "--" track shorter than this is a piece of a ladder, not a passthrough track.
+  - `ladderReach` (600): A yard's ladder is no farther than this from the end of its passthrough track.
+  - `trackClearance` (3.8): How far the track beside a signal's own must be from the place where the signal stands.
+  - `tightTrackClearance` (3.2): Some yard tracks are closer together than the usual clearance.
+  - `squeezedTrackClearance` (2.9): The last resort for a dwarf between the closest yard tracks.
+  - `mastClearance` (2.3): How far a mast must stand from the other tracks.
+  - `dwarfClearance` (1.8): The same for a dwarf.
+  - `mastExtraDistance` (30): In a yard, a mast that would have to stand this much farther back than a dwarf gives way to the dwarf.
 - A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
   off, `FR`, `FY`, `FG`, `FL` flashing.
 - A row may instead name another aspect of the same set, which the signal then shows: `"SlowApproachMedium": "SlowApproachSlow"`.
@@ -79,7 +102,7 @@ One head always stays. A semaphore shows off as level with the lamp out. A file 
 and signals show `test`.
 
 In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, with its
-`variables`, and signal styles apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
+`signalPlacementVariables`, and signal styles apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
 player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
 Rulebooks with the same name should be the same on every machine.
 
@@ -101,17 +124,19 @@ Signals are placed by US practice, worked out from the track when a world loads:
   station, the fastest ways from its passenger platforms and passthrough tracks (named "--", with a way out from both ends) to
   every line that leaves it. A station with neither has the fastest way from each line that enters it to each neighbouring
   station beyond it. A yard track on the mainline counts as a passthrough track and has masts where its yard has signals.
-- A yard has signals on its tracks and ladder only if it has a passenger platform, or has a through track and does not head
-  into a dead end (some track of it leads to the mainline from both ends). A yards need the platform. Every other yard has one
-  signal on each way out, before the mainline. Where a ladder runs straight into the mainline, that is one for each track.
+- Each station's tracks are sorted into the mainline, yards the mainline runs through, and the rest. The mainline runs through
+  a yard that has a passenger platform, or has a passthrough track or a track on the mainline and does not head into a dead end
+  (some track of it leads to the mainline from both ends). A yards need the platform. A passthrough track belongs to the yard
+  whose ladder it joins.
+- A yard the mainline runs through has signals on its tracks and ladder. Every other yard and every service area has none
+  inside and none facing in: only one on each way out, at the last place before the mainline that all trains from a track pass.
 - In a yard with signals, tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline,
   and in yards that trains depart from, each track has its own. A mainline through a station counts as the lead only where four
   or more tracks join into it and it is shorter than 300 m. Tracks that lead only to more sidings have none.
 - A station that hangs off a junction by a single line under 300 m, cut off from all other stations, has a signal out on
   that line and one into the station, and no others, unless the game gives it a passenger platform. A station at the end of a
   branch line is signalled like any other.
-- A service area has a signal only where it is left, spurs and abandoned track none, not even at their exits. Buffer ends have
-  none.
+- Spurs and abandoned track have no signals, not even at their exits. Buffer ends have none.
 - A signalled yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a
   station.
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.

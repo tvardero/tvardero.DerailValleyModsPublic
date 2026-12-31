@@ -59,6 +59,7 @@ internal sealed partial class StationMap
     public readonly TrackInfo[] Tracks;
 
     private readonly TrackLayout _layout;
+    private SignalPlacementVariables _variables = new();
     private readonly int _count;
     private readonly (int A, int B)[] _ends;
     private readonly List<int>[] _touching;
@@ -109,9 +110,9 @@ internal sealed partial class StationMap
         }
     }
 
-    public static StationMap Build(TrackLayout layout, HashSet<int>? platforms = null)
+    public static StationMap Build(TrackLayout layout, SignalPlacementVariables variables, HashSet<int>? platforms = null)
     {
-        var map = new StationMap(layout);
+        var map = new StationMap(layout) { _variables = variables };
         map.Categorise();
         map.FindPosts();
         map.FindMainline(platforms ?? []);

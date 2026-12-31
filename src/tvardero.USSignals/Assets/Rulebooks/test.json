@@ -2,11 +2,30 @@
   // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
   "name": "test",
   "signalType": "route",
-  // Lengths and distances in metres, read when a save is loaded.
-  "variables": {
+  // Where signals stand. Lengths and distances in metres, read when a save is loaded. The README says what each is.
+  "signalPlacementVariables": {
     "trainLength": 200,
     "maxDistantDistance": 800,
-    "minDistantDistance": 400
+    "minDistantDistance": 400,
+    "distantSwitchGap": 100,
+    "signalOffset": 2,
+    "facingSwitchGap": 12,
+    "trailingSwitchGap": 8,
+    "signalSearchLength": 250,
+    "sharedLeadLength": 40,
+    "yardLeadLength": 34,
+    "departureLeadLength": 250,
+    "runTrackLength": 300,
+    "sharedLeadTracks": 4,
+    "handThrownSwitches": 8,
+    "passthroughLength": 100,
+    "ladderReach": 600,
+    "trackClearance": 3.8,
+    "tightTrackClearance": 3.2,
+    "squeezedTrackClearance": 2.9,
+    "mastClearance": 2.3,
+    "dwarfClearance": 1.8,
+    "mastExtraDistance": 30
   },
   // A signal is built as the first mast or dwarf here that has every aspect it can show.
   "controlPoint": {

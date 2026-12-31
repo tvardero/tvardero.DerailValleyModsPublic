@@ -15,9 +15,9 @@ public enum HeadStyle
 
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
 /// <param name="Platforms">The Passenger Jobs platforms signals are placed with. Read at placement, so empty as our own.</param>
-/// <param name="Placed">The rulebook variables the host's signals are placed with. Null as our own.</param>
+/// <param name="Placed">The placement variables of the host's signals, as JSON. Empty as our own.</param>
 public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, string Rulebook, string Platforms,
-                                    RulebookVariables? Placed);
+                                    string Placed);
 
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
@@ -32,7 +32,7 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
-    private SharedSettings Own => new(MastStyle, DwarfStyle, Rulebook, "", null);
+    private SharedSettings Own => new(MastStyle, DwarfStyle, Rulebook, "", "");
 
     /// <summary>The settings in effect.</summary>
     public SharedSettings Shared => _host ?? Own;
@@ -41,7 +41,7 @@ public class Settings : UnityModManager.ModSettings
     internal string PlacedPlatforms = "";
 
     /// <summary>The same for the variables of the rulebook.</summary>
-    internal RulebookVariables? PlacedVariables;
+    internal string PlacedVariables = "";
 
     /// <summary>Whether a multiplayer host's settings are in use.</summary>
     internal bool FollowingHost => _host != null;
