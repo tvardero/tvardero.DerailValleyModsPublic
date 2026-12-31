@@ -23,9 +23,8 @@ flashing red, flashing yellow or solid yellow. B&O signals ignore it and always 
 Signals are placed by US practice, worked out from the track when a world loads:
 
 - Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
-- A yard or industry behind a single lead, with up to 8 switches, is hand-thrown. Only the lead is signalled.
-- Stub tracks have no signal, except departure and platform tracks of 40 m or more.
-- A yard with no track running straight through it from the main line only has departure signals.
+- Every numbered yard track has a signal at each end a train can leave it by, before the first switch. Buffer ends have none.
+- A yard or industry behind a single lead, with up to 8 switches, is hand-thrown. Besides its tracks, only the lead is signalled.
 - Signals stand on the right, clear of the neighbouring track. Main line signals are masts, yard signals dwarfs. A dwarf also
   stands in where a mast has no room.
 - There are no intermediate block signals yet.
@@ -44,6 +43,9 @@ radio (signal reserving mode of DV Signals). It then shows restricting until the
 
 With restricting set to solid yellow, the bottom head flashes for diverging clear and diverging approach. With either yellow, a
 signal that would have one head gets a second, bottom one for restricting.
+
+The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
+got none with the reason, to `SignalDump.json` in the mod's folder.
 
 ## Contributing
 

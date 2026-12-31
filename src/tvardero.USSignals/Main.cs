@@ -22,7 +22,7 @@ public static class Main
         _bridge = new DvSignalsBridge(modEntry.Info.Id, _settings, modEntry.Logger);
 
         modEntry.OnToggle = OnToggle;
-        modEntry.OnGUI = _ => _settings.Draw(_bridge.Status);
+        modEntry.OnGUI = _ => _settings.Draw(_bridge.Status, () => UsSignalPlacer.Dump(modEntry.Path));
         modEntry.OnSaveGUI = entry =>
         {
             _settings.Save(entry);

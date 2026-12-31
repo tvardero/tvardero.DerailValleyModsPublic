@@ -44,7 +44,10 @@ public class Settings : UnityModManager.ModSettings
 
     public override void Save(UnityModManager.ModEntry modEntry) => Save(this, modEntry);
 
-    internal void Draw(string status)
+    private bool _debug;
+    private string _dumpResult = "";
+
+    internal void Draw(string status, Func<string> dump)
     {
         MastStyle = (HeadStyle)Dropdown("Mast signal style", (int)MastStyle, StyleNames);
         DwarfStyle = (HeadStyle)Dropdown("Dwarf signal style", (int)DwarfStyle, StyleNames);
@@ -54,6 +57,12 @@ public class Settings : UnityModManager.ModSettings
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
         GUILayout.Label("Signal looks change when you press Save.");
         if (status.Length > 0) GUILayout.Label(status);
+
+        _debug = GUILayout.Toggle(_debug, "Debug");
+        if (!_debug) return;
+
+        if (GUILayout.Button("Dump signal placement", GUILayout.Width(250))) _dumpResult = dump();
+        if (_dumpResult.Length > 0) GUILayout.Label(_dumpResult);
     }
 
     private void TrainLengthInput()

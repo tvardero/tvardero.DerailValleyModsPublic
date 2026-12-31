@@ -54,6 +54,7 @@ internal sealed class WorldTracks
             if (port > 0 && ((Component)track).name == "[track through]") added.Through = port;
         }
 
+        added.Name = junction.Get("junctionData")!.Get("junctionIdLong") as string ?? "";
         _junctionIndex[junction] = Junctions.Count;
         Junctions.Add(junction);
         Layout.Switches.Add(added);

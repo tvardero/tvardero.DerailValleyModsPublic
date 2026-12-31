@@ -26,6 +26,9 @@ internal sealed class Track(string name, Point3[] points)
 /// <summary>One switch. Port 0 is the single track in front of the points, the other ports are its legs.</summary>
 internal sealed class Switch(int ports)
 {
+    /// <summary>The game's junction id, only used to tell the switches apart in a dump.</summary>
+    public string Name = "";
+
     public readonly (int Track, bool Start)[] Ports = new (int, bool)[ports];
 
     /// <summary>The port of the straight leg.</summary>

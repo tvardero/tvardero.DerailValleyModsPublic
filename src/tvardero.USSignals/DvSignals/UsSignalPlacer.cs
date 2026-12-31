@@ -23,6 +23,9 @@ public static class UsSignalPlacer
     private static UnityModManager.ModEntry.ModLogger _logger = null!;
     private static object? _placer;
     private static bool _ownPlacement;
+
+    /// <summary>The last placement and its controllers, in the order of the plan's signals.</summary>
+    private static (WorldTracks World, SignalPlan Plan, List<object> Controllers)? _last;
     private static PropertyInfo? _current;
 
     internal static void Install(SignalPack pack, Settings settings, UnityModManager.ModEntry.ModLogger logger)
@@ -58,21 +61,58 @@ public static class UsSignalPlacer
     private static object? Forward(string method, object pack, object registry) =>
         _previous.GetType().GetMethod(method)!.Invoke(_previous, [pack, registry]);
 
+    /// <summary>Writes the placement of the last loaded world to a file and says how that went.</summary>
+    internal static string Dump(string folder)
+    {
+        if (_last is not var (world, plan, controllers)) return "Nothing to dump: load a save in which US signals were placed.";
+
+        try
+        {
+            var path = Path.Combine(folder, "SignalDump.json");
+            File.WriteAllText(path, PlacementDump.ToJson(world.Layout, plan, i => GameName(controllers[i])));
+            return $"Written to {path}";
+        }
+        catch (Exception e)
+        {
+            _logger.LogException("Signal dump", e);
+            return "Could not write the dump, see the Unity Mod Manager log.";
+        }
+    }
+
+    private static string? GameName(object controller)
+    {
+        try
+        {
+            return controller.Get("Name") as string;
+        }
+        catch (Exception)
+        {
+            return null; // the world it was in is gone
+        }
+    }
+
     /// <returns>Whether any signals were placed. If not, nothing of ours is left behind.</returns>
     private static bool TryPlace(IDictionary registry)
     {
         Builder? builder = null;
+        _last = null;
         try
         {
             var world = WorldTracks.Read();
-            var plan = SignalPlanner.Plan(world.Layout, _settings.TrainLength, out var noRoom);
+            var plan = SignalPlanner.Plan(world.Layout, _settings.TrainLength);
             builder = new Builder(world, _pack);
 
-            foreach (var junction in plan.GroupBy(s => s.Switch)) builder.AddGroup(registry, junction.Key, junction);
+            // The plan is sorted by switch, so the controllers come out in its order.
+            foreach (var junction in plan.Signals.GroupBy(s => s.Switch)) builder.AddGroup(registry, junction.Key, junction);
 
-            _logger.Log($"Placed {plan.Count(s => !s.Dwarf)} mast and {plan.Count(s => s.Dwarf)} dwarf signals at "
-                        + $"{world.Junctions.Count} junctions. No room for {noRoom}.");
-            if (plan.Count > 0) return true;
+            _logger.Log($"Placed {plan.Signals.Count(s => !s.Dwarf)} mast and {plan.Signals.Count(s => s.Dwarf)} dwarf signals at "
+                        + $"{world.Junctions.Count} junctions. No room for {plan.NoRoom}.");
+
+            if (plan.Signals.Count > 0)
+            {
+                _last = (world, plan, builder.Controllers);
+                return true;
+            }
         }
         catch (Exception e)
         {
@@ -119,7 +159,7 @@ public static class UsSignalPlacer
         private readonly Type _trackController = Reflect.Find("Signals.Game.Controllers.TrackSignalController");
         private readonly Type _group = Reflect.Find("Signals.Game.JunctionSignalGroup");
         private readonly MethodInfo _instantiate;
-        private readonly List<object> _controllers = [];
+        public readonly List<object> Controllers = [];
 
         public Builder(WorldTracks world, SignalPack pack)
         {
@@ -157,7 +197,7 @@ public static class UsSignalPlacer
         /// <summary>Takes back the controllers made so far.</summary>
         public void Remove()
         {
-            foreach (var controller in _controllers) controller.Get("Destroy");
+            foreach (var controller in Controllers) controller.Get("Destroy");
         }
 
         private (object Instance, object Placement) Instantiate(PlannedSignal signal)
@@ -178,7 +218,7 @@ public static class UsSignalPlacer
         private object Create(Type type, params object?[] arguments)
         {
             var controller = type.GetConstructors().Single().Invoke(arguments);
-            _controllers.Add(controller);
+            Controllers.Add(controller);
 
             // Everything is a main line signal to DV Signals, dwarfs too: blocks end at them.
             SetKind(controller, "Type");
