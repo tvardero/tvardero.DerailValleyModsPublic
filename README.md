@@ -27,17 +27,16 @@ that would only show red, unless restricting is yellow.
 Signals are placed by US practice, worked out from the track when a world loads:
 
 - Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
-- Every numbered yard track has a signal at each end a train can leave it by, before the first switch. Buffer ends have none.
-- A yard or industry behind a single lead, with up to 8 switches, is hand-thrown. Besides its tracks, only the lead is signalled.
-- Signals stand on the right, clear of the neighbouring track.
 - Every track is sorted into stations (yards, service tracks and the tracks around them), posts (groups of switches on the open
-  line too close for a block between them), spurs, abandoned track and open line. A spur is signalled only at its exit,
-  abandoned track and the inside of a service area not at all.
-- The mainline is the open line and, inside a station, the fastest way from each line that enters it to each neighbouring
-  station beyond it and to each passenger platform.
-- Signals are masts, with two exceptions that get dwarfs. In a station, a track off the mainline that is not passthrough (no
-  switch at one end) or has limited space for a mast. Outside stations, any track off the mainline. Where no mast fits at all,
-  a dwarf is used as a last resort.
+  line too close for a block between them), spurs, abandoned track and open line. The mainline is the open line and, inside a
+  station, the fastest way from each line that enters it to each neighbouring station beyond it and to each passenger platform.
+- Yard tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline, and in yards that
+  trains depart from, each track has its own. A service area has a signal only where it is left, a spur only at its exit, and
+  abandoned track none. Buffer ends have none.
+- A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
+- Signals stand on the right, clear of the neighbouring track.
+- The mainline and a yard's through tracks have masts, everything else has dwarfs. Where no mast fits, a dwarf is used.
+- Pointing at a signal shows its id: station or post, track and the direction its trains run, such as "HB E1 east".
 - There are no intermediate block signals yet.
 
 | Indication          | Top head (straight) | Bottom head (diverging) |

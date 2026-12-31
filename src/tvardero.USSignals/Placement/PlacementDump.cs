@@ -28,7 +28,7 @@ internal static class PlacementDump
 
             // Compass heading of the trains the signal is for: they run towards the switch.
             var heading = (Math.Atan2(-ax, -az) * 180.0 / Math.PI + 360.0) % 360.0;
-            var station = SignalNames.Split(signal.Governs).Station;
+            var station = plan.Map.Tracks[signal.Track].Station ?? "";
             var junction = layout.Switches[signal.Switch].Name;
 
             json.Append(i == 0 ? "" : ",\n").Append('{')

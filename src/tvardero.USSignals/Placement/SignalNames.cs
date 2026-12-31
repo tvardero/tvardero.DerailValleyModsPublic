@@ -1,27 +1,64 @@
+using System.Text.RegularExpressions;
+
 namespace tvardero.USSignals.Placement;
 
-/// <summary>The names players see when pointing at a signal, and that the placement dump writes.</summary>
+/// <summary>
+/// The ids players see when pointing at a signal, and that the placement dump writes: where the signal is, its track and the way
+/// its trains run, such as "HB E1 east" or "P7 R10 north".
+/// </summary>
 internal static class SignalNames
 {
-    /// <returns>A unique name for every signal of the plan, in its order.</returns>
+    private static readonly Regex YardTrack = new(@"\[(?<yard>[A-Za-z]+)-0*(?<number>\d+)-[A-Za-z]+\]");
+    private static readonly Regex Road = new(@"Road\s*(?<number>\w+)");
+    private static readonly string[] Headings = ["north", "east", "south", "west"];
+
+    /// <returns>A unique id for every signal of the plan, in its order.</returns>
     public static string[] Of(TrackLayout layout, SignalPlan plan)
     {
         var used = new HashSet<string>();
         return plan.Signals.Select(signal =>
                    {
-                       var (station, track) = Split(signal.Governs);
-                       var name = $"{station} {track} at {layout.Switches[signal.Switch].Name}".Trim();
+                       var name = $"{Place(layout, plan, signal)} {Track(signal.Governs)} {Heading(layout, signal)}";
                        var unique = name;
-                       for (var n = 2; !used.Add(unique); n++) unique = $"{name} #{n}";
+                       for (var n = 2; !used.Add(unique); n++) unique = $"{name} {n}";
                        return unique;
                    })
                    .ToArray();
     }
 
-    /// <summary>Yard track names look like "[Y]_[HB]_[B-04-O]".</summary>
-    public static (string Station, string Track) Split(string name)
+    /// <summary>The station, or the post, or "ML" on the open line.</summary>
+    private static string Place(TrackLayout layout, SignalPlan plan, PlannedSignal signal)
     {
-        var parts = name.Split('[', ']');
-        return name.StartsWith("[Y]") && parts.Length >= 6 ? (parts[3], parts[5]) : ("", name);
+        var info = plan.Map.Tracks[signal.Track];
+        if (info.Station is { } station) return station;
+        if (info.Post >= 0) return $"P{info.Post + 1}";
+
+        // A switch of a station or post, on a track that is neither.
+        var port = layout.Switches[signal.Switch].Ports[0];
+        var at = plan.Map.Tracks[port.Track];
+        return at.Station ?? (at.Post >= 0 ? $"P{at.Post + 1}" : "ML");
+    }
+
+    private static string Track(string name)
+    {
+        if (YardTrack.Match(name) is { Success: true } yard) return yard.Groups["yard"].Value + yard.Groups["number"].Value;
+        if (name.Contains("[--]")) return "through";
+        if (Road.Match(name) is { Success: true } road) return "R" + road.Groups["number"].Value;
+
+        // Tracks of layout mods, such as "[#] HB_BypassA 24".
+        var plain = name.Replace("[#]", "").Replace("[y]", "").Replace("_", " ").Replace("[", "").Replace("]", "");
+        return plain.Trim();
+    }
+
+    /// <summary>The compass direction of the trains the signal is for: they run towards its switch.</summary>
+    private static string Heading(TrackLayout layout, PlannedSignal signal)
+    {
+        var points = layout.Tracks[signal.Track].Points;
+        var before = points[Math.Max(signal.Point - 1, 0)];
+        var after = points[Math.Min(signal.Point + 1, points.Length - 1)];
+        var (x, z) = (after.X - before.X, after.Z - before.Z);
+        if (signal.AwayIsForward) (x, z) = (-x, -z);
+        var degrees = (Math.Atan2(x, z) * 180.0 / Math.PI + 360.0) % 360.0;
+        return Headings[(int)Math.Round(degrees / 90.0) % 4];
     }
 }
