@@ -147,7 +147,8 @@ def position_light(dwarf, pot=False):
     """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way.
     The one head dwarf, the pot, has a shape of its own."""
     kind = 'prr_pot' if pot else 'prr_dwarf' if dwarf else 'prr_mast'
-    centres = (40, 92) if dwarf else (50, 128)
+    # The pot sits low, on its short foot.
+    centres = (114,) if pot else (40, 92) if dwarf else (50, 128)
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
@@ -166,9 +167,9 @@ def position_light(dwarf, pot=False):
             if pot:                    # the foot reaches the ground, in place of the post
                 icon = Icon(height(dwarf))
                 icon.polygon([(64 - 24 + u * 44, y - 22 + v * 42) for u, v in POT], BLACK)
-                icon.polygon([(46, y + 19), (81, y + 19), (84, 154), (43, 154)], BLACK)
-            elif dwarf:
-                icon.polygon([(40, y - 24), (88, y - 24), (88, y + 24), (40, y + 24)], BLACK)
+                icon.polygon([(46, y + 19), (81, y + 19), (84, y + 40), (43, y + 40)], BLACK)
+            elif dwarf:                # one backboard behind both sets of lamps
+                icon.polygon([(40, centres[0] - 24), (88, centres[0] - 24), (88, y + 24), (40, y + 24)], BLACK)
             else:
                 icon.circle(64, y, 38, BLACK)
         yield f'{kind}_base_{heads}', icon, True

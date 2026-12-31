@@ -93,8 +93,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         }
 
         var states = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
-        // A PRR dwarf with two sets of lamps shows stop on the upper one, so that one is never left off.
-        var (first, heads) = prr && dwarf ? (0, states[0].Length) : Rulebook.KeptHeads(dwarf, states);
+        var (first, heads) = Rulebook.KeptHeads(dwarf, states);
         var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
         SignalStyle created = style switch
