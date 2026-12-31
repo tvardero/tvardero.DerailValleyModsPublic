@@ -21,7 +21,8 @@ searchlight, colour position light (B&O) or semaphore. A third option picks the 
 flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
-signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there.
+signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf also loses a top head
+that would only show red, unless restricting is yellow.
 
 Signals are placed by US practice, worked out from the track when a world loads:
 

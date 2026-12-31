@@ -24,6 +24,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     private RouteReach _reach;
 
+    /// <summary>A dwarf without the top head, which would only ever show red. Its one head is the bottom one.</summary>
+    private bool _lowerOnly;
+
     /// <summary>The restricting aspect this signal is built for. Not always the selected one.</summary>
     public RestrictingAspect Restricting { get; private set; }
 
@@ -53,6 +56,14 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         var colours = new[] { Letters(states.Select(s => s.Top.Colour)), Letters(states.Select(s => s.Bottom.Colour)) };
         if (heads == 1) colours = [colours[0]];
 
+        // A dwarf does not keep a top head that only ever shows red. A yellow restricting still needs both heads.
+        var lowerOnly = dwarf && heads == 2 && !yellow && colours[0] == "R";
+        if (lowerOnly)
+        {
+            heads = 1;
+            colours = [colours[1]];
+        }
+
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
@@ -60,7 +71,8 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
             HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
             _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
         };
-        created._singleHead = heads == 1;
+        created._singleHead = heads == 1 && !lowerOnly;
+        created._lowerOnly = lowerOnly;
         created._reach = reach;
         created.Restricting = restricting;
         created.Heads = heads;
@@ -98,14 +110,21 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication)
     {
-        var (top, bottom) = AspectTable.Heads(_reach.Fit(indication), Restricting, _singleHead);
+        var (top, bottom) = States(_reach.Fit(indication));
         return Heads == 1 ? [top] : [top, bottom];
     }
 
     public virtual void Show(Indication indication)
     {
         Indication = _reach.Fit(indication);
-        (Top, Bottom) = AspectTable.Heads(Indication, Restricting, _singleHead);
+        (Top, Bottom) = States(Indication);
+    }
+
+    /// <summary>The first and second head the signal is built with. A signal with one head only uses the first.</summary>
+    private (HeadState Top, HeadState Bottom) States(Indication indication)
+    {
+        var (top, bottom) = AspectTable.Heads(indication, Restricting, _singleHead);
+        return _lowerOnly ? (bottom, bottom) : (top, bottom);
     }
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)
