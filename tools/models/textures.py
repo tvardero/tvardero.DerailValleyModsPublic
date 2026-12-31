@@ -1,0 +1,33 @@
+"""Original, procedurally generated tileable textures (1 tile = 1 metre)."""
+import numpy as np, os, sys
+from PIL import Image
+out=sys.argv[1]; os.makedirs(out,exist_ok=True)
+N=512; rng=np.random.default_rng(7)
+def noise(beta):
+    f=np.fft.fftfreq(N)*N; r=np.hypot(*np.meshgrid(f,f)); r[0,0]=1e9
+    a=np.fft.ifft2(np.fft.fft2(rng.normal(size=(N,N)))/r**beta).real
+    return (a-a.mean())/a.std()
+def save(n,rgb): Image.fromarray((np.clip(rgb,0,1)*255).astype('uint8')).save(f'{out}/{n}.png')
+def normal(n,h,s):
+    dx=(np.roll(h,-1,1)-np.roll(h,1,1))*s; dy=(np.roll(h,-1,0)-np.roll(h,1,0))*s
+    v=np.dstack([-dx,dy,np.ones_like(h)]); v/=np.linalg.norm(v,axis=2,keepdims=True); save(n,v*.5+.5)
+def ms(n,m,s): save(n,np.dstack([m,m,m,s]))
+def tint(c,l): return np.array(c)[None,None]*l[...,None]
+big,mid,fine=noise(1.6),noise(1.0),noise(.4)
+# matt black signal paint, dusty
+d=np.clip(.5+.25*big+.12*mid,0,1); dust=np.array([.30,.27,.23])
+a=tint([.085,.087,.09],1+.10*fine); a=a+(dust-a)*(d**3*.22)[...,None]
+save('SignalBlack_Albedo',a); normal('SignalBlack_Normal',mid*.3+fine*.15,.35); ms('SignalBlack_MetallicSmoothness',np.zeros((N,N)),np.clip(.38-.15*d+.02*fine,0,1))
+# aluminium paint / galvanised steel
+a=tint([.60,.61,.61],1+.05*big+.05*mid+.03*fine); st=np.clip(big-1.1,0,1)[...,None]*.35
+a=a*(1-st)+np.array([.36,.27,.20])*st
+save('SignalSteel_Albedo',a); normal('SignalSteel_Normal',mid*.3+fine*.1,.3); ms('SignalSteel_MetallicSmoothness',np.full((N,N),.55),np.clip(.42+.05*mid-.2*st[...,0],0,1))
+# concrete
+pits=np.clip(fine-2.2,0,1)
+a=tint([.53,.51,.47],1+.08*big+.06*mid+.05*fine-.4*pits)
+save('SignalConcrete_Albedo',a); normal('SignalConcrete_Normal',mid*.5+fine*.4-pits*2,.45); ms('SignalConcrete_MetallicSmoothness',np.zeros((N,N)),np.full((N,N),.12))
+# lens: concentric fresnel steps, neutral so the material colour tints it
+y,x=np.mgrid[0:N,0:N]/(N-1)*2-1; r=np.hypot(x,y); saw=(r*14)%1
+save('SignalLens_Albedo',np.repeat((.72+.28*saw)[...,None],3,2))
+s=.35*np.where(r>1/14,1,0); v=np.dstack([x/np.maximum(r,1e-6)*s*(1-saw*.4),-y/np.maximum(r,1e-6)*s*(1-saw*.4),np.ones_like(r)])
+v/=np.linalg.norm(v,axis=2,keepdims=True); save('SignalLens_Normal',v*.5+.5)

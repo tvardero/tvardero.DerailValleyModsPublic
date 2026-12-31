@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net48</TargetFramework>
+        <UsesUnity>true</UsesUnity>
+    </PropertyGroup>
+
+    <!-- The game provides these at runtime. The mod needs no files from a game installation to compile. -->
+    <ItemGroup>
+        <PackageReference Include="UnityEngine.Modules" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="UnityModManager" IncludeAssets="compile" PrivateAssets="all"/>
+        <PackageReference Include="PolySharp">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\tvardero.JetBrains.Annotations\tvardero.JetBrains.Annotations.csproj"/>
+    </ItemGroup>
+
+</Project>

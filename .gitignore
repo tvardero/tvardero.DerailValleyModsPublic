@@ -486,3 +486,6 @@ Directory.Build.targets
 
 # JetBrains Air
 .awb/
+
+# build.cake output
+dist/
