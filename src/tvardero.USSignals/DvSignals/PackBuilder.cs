@@ -59,6 +59,13 @@ internal static class PackBuilder
             Aspect<SpecialRequireReservationAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop),
             Aspect<SpecialMatchingPathAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop, a => a.Invert = true),
             Aspect<TrainDetectedAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop,
+                a =>
+                {
+                    a.CrossingCheckMode = CrossingCheckMode.WholeTrack;
+                    // Stop for an occupied main line only. Occupied yard and station tracks are left to RESTRICTING.
+                    a.IgnoreLogicTracks = true;
+                }),
+            Aspect<TrainDetectedAspectDefinition>(signal, "RESTRICTING", Indication.Restricting,
                 a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack),
         };
 
@@ -182,8 +189,8 @@ internal static class PackBuilder
 
         var collider = signal.AddComponent<BoxCollider>();
         collider.isTrigger = true;
-        collider.center = new Vector3(0f, dwarf ? 1f : 4.9f, 0f);
-        collider.size = dwarf ? new Vector3(0.8f, 2f, 0.6f) : new Vector3(1.4f, 5.4f, 0.8f);
+        collider.center = new Vector3(0f, dwarf ? 1f : 5f, 0f);
+        collider.size = dwarf ? new Vector3(0.8f, 2f, 0.6f) : new Vector3(1.4f, 6f, 0.8f);
 
         var visual = signal.AddComponent<SignalVisual>();
         visual.Dwarf = dwarf;

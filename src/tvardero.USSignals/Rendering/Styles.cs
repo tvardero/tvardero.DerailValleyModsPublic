@@ -18,25 +18,34 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>How much farther from the track than other styles this one stands, in metres.</summary>
     public virtual float ExtraTrackDistance => 0f;
 
+    /// <summary>A mast with one head, which is then also its bottom head.</summary>
+    private bool _singleHead;
+
     protected HeadState Top = new(HeadColour.Red);
     protected HeadState Bottom = new(HeadColour.Red);
     protected Indication Indication = Indication.Stop;
 
     protected static bool FlashOn => Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
 
-    public static SignalStyle Create(HeadStyle style, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) =>
-        style switch
+    public static SignalStyle Create(HeadStyle style, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root)
+    {
+        SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, routes, models, glare, root),
             HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, routes, models, glare, root),
             HeadStyle.Semaphore => new SemaphoreStyle(dwarf, routes, models, glare, root),
             _ => new MultiChamberStyle(dwarf, routes, models, glare, root),
         };
+        created._singleHead = !dwarf && routes == 1;
+        return created;
+    }
 
     public virtual void Show(Indication indication)
     {
         Indication = indication;
         (Top, Bottom) = AspectTable.Heads(indication);
+        // Restricting is shown by the bottom-most head.
+        if (_singleHead && indication == Indication.Restricting) Top = Bottom;
     }
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)
@@ -236,7 +245,7 @@ internal sealed class ColourPositionStyle : SignalStyle
         }
 
         var mast = Spawn("CPL_Mast");
-        AddPairs(Spawn("CPL_Head_GYR", mast.Mounts["Mount_Top"]), "G", "Y", "R");
+        AddPairs(Spawn("CPL_Head_GYRL", mast.Mounts["Mount_Top"]), "G", "Y", "R", "L");
         _target = _main.Select(m => m.Lamp).ToArray();
         // Route signalling only ever lights the middle marker lamps, so the bars are built without the others.
         _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
@@ -318,8 +327,13 @@ internal sealed class SemaphoreStyle : SignalStyle
             return;
         }
 
-        foreach (var mount in SpawnMast(routes, "SemaphoreMast"))
-            AddArm(Spawn("Semaphore_Square_3Aspect", mount), "Arm", "Mount_Pivot", "Lens_1");
+        var mounts = SpawnMast(routes, "SemaphoreMast");
+        for (var i = 0; i < mounts.Length; i++)
+        {
+            // Only the lowest arm can drop to restricting, so only it has the lunar roundel.
+            var aspects = i == mounts.Length - 1 ? 4 : 3;
+            AddArm(Spawn($"Semaphore_Square_{aspects}Aspect", mounts[i]), "Arm", "Mount_Pivot", "Lens_1");
+        }
     }
 
     private void AddArm(SpawnedModel model, string part, string pivotMount, string lensName)

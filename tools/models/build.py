@@ -13,7 +13,7 @@ HEAD_Z=[15*.3048-.2, 10*.3048-.2] # one head: centre 15 ft over rail. Several: l
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
 MAST_OVER=.75                     # mast above the top head centre, so the pointed cap shows
-SEMA_Z=7.2                        # upper semaphore arm pivot
+SEMA_Z=7.6                        # upper semaphore arm pivot
 SEMA_STEP=2.0                     # between the two arm pivots
 FOUND_TOP,FOUND_BOT=0,-2.0        # 2 m, entirely below the origin, for unknown terrain
 # ------------------------------------------------------------------------
