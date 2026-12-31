@@ -69,8 +69,8 @@ def lights(dwarf, heads):
 def semaphore(dwarf, heads):
     """Arm to the driver's right: level for red, half raised for yellow, upright for green, dropped for lunar."""
     icon = Icon(196 if dwarf else 256)                 # room above for an upright arm
-    post, top, pitch, length = (48, 66, 66, 44) if dwarf else (46, 82, 100, 70)
-    icon.mast(post, 18 if dwarf else 8, dwarf)
+    post, top, pitch, length = (48, 54, 84, 40) if dwarf else (46, 72, 108, 60)
+    icon.mast(post, top - 17, dwarf)                  # ends just above the top arm, as on the model
     for i, state in enumerate(heads):
         y = top + i * pitch
         angle = math.radians(dict(R=0, Y=45, G=90, L=-45)[state[-1]])
