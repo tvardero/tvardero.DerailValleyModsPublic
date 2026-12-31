@@ -50,9 +50,15 @@ the options. A rulebook cannot add aspect names or heads. B&O signals have their
 
 - Signal models are grouped by the role of the signal, then by model, then aspect name, such as
   `controlPoint.mast1.Approach`. `controlPoint` holds the signals at switches: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`,
-  by the number of heads. It needs at least one mast and one dwarf. The groups `abs` (intermediate signals) and `distant` are
-  reserved: their contents are not read yet. Whether a rulebook has them will decide whether those signals are placed. Neither
-  is built yet. Once they are, changing this will need a save reload.
+  by the number of heads. It needs at least one mast and one dwarf. The group `abs`
+  (intermediate signals) is reserved: its contents are not read yet, and no such signals are built.
+- `distant` holds the distant signals: `mast1`, `mast2`, `mast3`. A rulebook without it has none. Their aspects say what the
+  next signal shows: `ApproachClear`, `ApproachDiverging`, `ApproachRestricting` and `Approach`, which every model needs. A
+  next signal at clear or approach is `ApproachClear`, at a diverging aspect `ApproachDiverging`, and at stop `Approach`. A
+  distant never shows stop and ends no block.
+- `variables` holds numbers in metres: `trainLength` (200 if missing), `maxDistantDistance` (800 if missing) and `minDistantDistance` (400). A distant stands
+  the first before its signal, or closer where the signal before leaves less room, down to the second; otherwise there is
+  none. It stands on the open line, and only where a train has no other way to the signal. Changing these needs a save reload.
 - A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
   off, `FR`, `FY`, `FG`, `FL` flashing.
 - A row may instead name another aspect of the same set, which the signal then shows: `"SlowApproachMedium": "SlowApproachSlow"`.
@@ -68,10 +74,8 @@ steady red is left off: the bottom head of a mast, and then the one above it if 
 One head always stays. A semaphore shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
 and signals show `test`.
 
-A change of train length moves signals only when a save is loaded.
-
-In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, signal styles
-and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
+In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, with its
+`variables`, and signal styles apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
 player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
 Rulebooks with the same name should be the same on every machine.
 
@@ -87,7 +91,7 @@ stations, and in front of them (a route reaches station tracks before the next s
 
 Signals are placed by US practice, worked out from the track when a world loads:
 
-- Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
+- Switches closer together than a train length (the rulebook's `trainLength`, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
 - Every track is sorted into stations (yards, service tracks and the tracks around them), posts (groups of switches on the open
   line too close for a block between them), spurs, abandoned track and open line. The mainline is the open line and, inside a
   station, the fastest ways from its passenger platforms and passthrough tracks (named "--", with a way out from both ends) to

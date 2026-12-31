@@ -26,6 +26,10 @@ internal sealed class CplRulebook
 {
     private readonly Dictionary<string, CplAspect> _mast = [];
     private readonly Dictionary<string, CplAspect> _dwarf = [];
+    private readonly Dictionary<string, CplAspect> _distant = [];
+
+    /// <summary>Whether the file says what distant signals show. Without that, they are not drawn in this style.</summary>
+    public bool HasDistant => _distant.Count > 0;
 
     public SignallingType Type { get; private set; }
 
@@ -40,19 +44,26 @@ internal sealed class CplRulebook
         var rulebook = new CplRulebook { Type = Rulebook.ReadType(root) };
         if (rulebook.Type != type) throw Rulebook.Error(root, $"this file is for the signalType \"{type.ToString().ToLowerInvariant()}\"");
 
-        Rulebook.OnlyKeys(root, "name", "signalType", "controlPoint");
+        Rulebook.OnlyKeys(root, "name", "signalType", "controlPoint", "distant");
         var models = Rulebook.Object(root, "controlPoint");
         Rulebook.OnlyKeys(models, "mast", "dwarf");
-        Read(Rulebook.Object(models, "mast"), rulebook._mast, type);
-        Read(Rulebook.Object(models, "dwarf"), rulebook._dwarf, type);
+        Read(Rulebook.Object(models, "mast"), rulebook._mast, Rulebook.RowNames(type));
+        Read(Rulebook.Object(models, "dwarf"), rulebook._dwarf, Rulebook.RowNames(type));
+
+        if (root["distant"] != null)
+        {
+            var distant = Rulebook.Object(root, "distant");
+            Rulebook.OnlyKeys(distant, "mast");
+            Read(Rulebook.Object(distant, "mast"), rulebook._distant, Rulebook.DistantRowNames(type));
+        }
         return rulebook;
     }
 
-    public CplAspect Show(bool dwarf, Indication indication) => (dwarf ? _dwarf : _mast)[Rulebook.RowName(Type, indication)];
+    public CplAspect Show(bool dwarf, Indication indication, bool distant = false) =>
+        (distant ? _distant : dwarf ? _dwarf : _mast)[Rulebook.RowName(Type, indication, distant)];
 
-    private static void Read(JObject set, Dictionary<string, CplAspect> rows, SignallingType type)
+    private static void Read(JObject set, Dictionary<string, CplAspect> rows, string[] names)
     {
-        var names = Rulebook.RowNames(type);
         Rulebook.OnlyKeys(set, names);
 
         foreach (var name in names)

@@ -23,6 +23,17 @@ internal enum SignallingType
 internal readonly record struct ModelChoice(SignalType Type, string[]? Unfit = null, bool CanRestrict = false);
 
 /// <summary>
+/// Numbers a rulebook may set in its "variables" object. They decide where signals stand, so a change takes a save reload.
+/// </summary>
+/// <param name="TrainLength">Track between two switches shorter than this cannot hold a train, so it gets no signals. In metres.</param>
+/// <param name="MaxDistantDistance">How far before its signal a distant stands, if there is room. In metres.</param>
+/// <param name="MinDistantDistance">The closest a distant may move to its signal where there is less room. In metres.</param>
+public record struct RulebookVariables(float TrainLength, float MaxDistantDistance, float MinDistantDistance)
+{
+    public static RulebookVariables Default => new(200f, 800f, 400f);
+}
+
+/// <summary>
 /// The signal models a signal can be built as, with what their heads show for each indication, read from a JSON file that
 /// may have // comments. The README describes it. B&amp;O signals have their own files, see <see cref="CplRulebook" />.
 /// </summary>
@@ -30,16 +41,26 @@ internal sealed class Rulebook
 {
     private const string SIGNAL_TYPE = "signalType";
     private const string NAME = "name";
+    private const string VARIABLES = "variables";
+    private const string TRAIN_LENGTH = "trainLength";
+    private const string MAX_DISTANT_DISTANCE = "maxDistantDistance";
+    private const string MIN_DISTANT_DISTANCE = "minDistantDistance";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
     private const string STOP = "Stop";
     private const string RESTRICTING = "Restricting";
 
-    // The sets are grouped by the role of the signal. Intermediate and distant signals have rules still to come, so their
-    // groups are not read.
+    // The sets are grouped by the role of the signal. Intermediate signals have rules still to come, so their group is not
+    // read.
     private const string CONTROL_POINT = "controlPoint";
     private const string ABS = "abs";
     private const string DISTANT = "distant";
+
+    // What a distant says of the next signal, by signalling type.
+    private static readonly string[] DistantSpeedAspects =
+    [
+        "ApproachClear", "ApproachLimited", "ApproachMedium", "ApproachSlow", "ApproachRestricting", "ApproachDiverging", APPROACH,
+    ];
 
     // Names for speed signalling: the speed at this signal, then what the next one calls for, such as "MediumApproachMedium".
     // Normal speed has no word of its own, a next signal at clear is just "Clear" and one at stop just "Approach".
@@ -54,13 +75,17 @@ internal sealed class Rulebook
     // The models in the order of the file, which is the order they are tried in.
     private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows)> _models = [];
 
+    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows)> _distants = [];
+
     /// <summary>What the options list the rulebook as.</summary>
     public string Name { get; private set; } = "";
 
     public SignallingType Type { get; private set; }
 
-    /// <summary>Whether distant signals are wanted: the file has their group. Nothing places them yet.</summary>
-    public bool HasDistant { get; private set; }
+    public RulebookVariables Variables { get; private set; } = RulebookVariables.Default;
+
+    /// <summary>Whether distant signals are wanted: the file has their group.</summary>
+    public bool HasDistant => _distants.Count > 0;
 
     /// <summary>Whether intermediate block signals are wanted: the file has their group. Nothing places them yet.</summary>
     public bool HasAbs { get; private set; }
@@ -75,8 +100,8 @@ internal sealed class Rulebook
         var root = JObject.Parse(text);
         var rulebook = new Rulebook { Name = ReadName(root), Type = ReadType(root) };
 
-        OnlyKeys(root, NAME, SIGNAL_TYPE, CONTROL_POINT, ABS, DISTANT);
-        rulebook.HasDistant = root[DISTANT] != null;
+        OnlyKeys(root, NAME, SIGNAL_TYPE, VARIABLES, CONTROL_POINT, ABS, DISTANT);
+        if (root[VARIABLES] != null) rulebook.Variables = ReadVariables(Object(root, VARIABLES));
         rulebook.HasAbs = root[ABS] != null;
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
@@ -92,7 +117,61 @@ internal sealed class Rulebook
         if (!rulebook._models.Any(m => !m.Type.IsDwarf())) throw Error(sets, "there is no mast model");
         if (!rulebook._models.Any(m => m.Type.IsDwarf())) throw Error(sets, "there is no dwarf model");
 
+        if (root[DISTANT] != null) rulebook.ReadDistants(Object(root, DISTANT));
+
         return rulebook;
+    }
+
+    private static RulebookVariables ReadVariables(JObject set)
+    {
+        OnlyKeys(set, TRAIN_LENGTH, MAX_DISTANT_DISTANCE, MIN_DISTANT_DISTANCE);
+        var defaults = RulebookVariables.Default;
+        var variables = new RulebookVariables(Metres(TRAIN_LENGTH, defaults.TrainLength),
+            Metres(MAX_DISTANT_DISTANCE, defaults.MaxDistantDistance),
+            Metres(MIN_DISTANT_DISTANCE, defaults.MinDistantDistance));
+
+        return variables.MinDistantDistance <= variables.MaxDistantDistance
+            ? variables
+            : throw Error(set, $"{MIN_DISTANT_DISTANCE} ({variables.MinDistantDistance}) is above "
+                               + $"{MAX_DISTANT_DISTANCE} ({variables.MaxDistantDistance})");
+
+        float Metres(string key, float fallback)
+        {
+            if (set[key] is not { } token) return fallback;
+            var metres = token.Type is JTokenType.Integer or JTokenType.Float ? (float)token : 0f;
+            return metres > 0f ? metres : throw Error(token, "expected a number of metres above zero");
+        }
+    }
+
+    /// <summary>Distants are masts only, and every model needs Approach, their most restrictive aspect.</summary>
+    private void ReadDistants(JObject sets)
+    {
+        var types = ((SignalType[])Enum.GetValues(typeof(SignalType))).Where(t => !t.IsDwarf()).ToArray();
+        OnlyKeys(sets, types.Select(t => t.Key()).ToArray());
+
+        foreach (var model in sets.Properties())
+        {
+            var type = types.First(t => t.Key() == model.Name);
+            var set = Object(sets, model.Name);
+            var names = DistantRowNames(Type);
+            OnlyKeys(set, names);
+            if (set[APPROACH] == null) throw Error(set, $"there is no {APPROACH}");
+            _distants.Add((type, Rows(set, names, token => Lights(token, type.Heads()))));
+        }
+
+        if (_distants.Count == 0) throw Error(sets, "there is no mast model");
+    }
+
+    /// <summary>The model a distant signal is built as, chosen as for <see cref="Choose" />.</summary>
+    public ModelChoice ChooseDistant(IEnumerable<Indication> possible)
+    {
+        var needed = possible.Select(i => RowName(Type, i, true)).Distinct().ToArray();
+
+        foreach (var model in _distants)
+            if (needed.All(model.Rows.ContainsKey))
+                return new ModelChoice(model.Type);
+
+        return new ModelChoice(_distants[0].Type, needed);
     }
 
     /// <summary>
@@ -142,14 +221,17 @@ internal sealed class Rulebook
     }
 
     /// <summary>What each head of a model shows, from the top.</summary>
-    public HeadState[] Show(SignalType type, Indication indication) => _models.First(m => m.Type == type).Rows[RowName(Type, indication)];
+    public HeadState[] Show(SignalType type, Indication indication, bool distant = false) =>
+        (distant ? _distants : _models).First(m => m.Type == type).Rows[RowName(Type, indication, distant)];
 
     /// <summary>The name of the row for an indication.</summary>
-    public static string RowName(SignallingType type, Indication indication) => type != SignallingType.None
+    public static string RowName(SignallingType type, Indication indication, bool distant = false) => type != SignallingType.None
         ? indication.ToString()
         // Without a signalling type the route makes no difference.
         : indication switch
         {
+            // On a distant, which has no Clear.
+            Indication.ApproachDiverging when distant => nameof(Indication.ApproachClear),
             Indication.DivergingClear or Indication.ApproachDiverging or Indication.DivergingApproachDiverging => CLEAR,
             Indication.DivergingApproach => APPROACH,
             _ => indication.ToString(),
@@ -160,7 +242,20 @@ internal sealed class Rulebook
     {
         SignallingType.None => [CLEAR, APPROACH, STOP, RESTRICTING],
         SignallingType.Speed => SpeedAspects,
-        _ => Enum.GetNames(typeof(Indication)),
+        _ => Enum.GetNames(typeof(Indication))
+                 .Except([nameof(Indication.ApproachClear), nameof(Indication.ApproachRestricting)])
+                 .ToArray(),
+    };
+
+    /// <summary>The rows a distant set of the signalling type may have.</summary>
+    public static string[] DistantRowNames(SignallingType type) => type switch
+    {
+        SignallingType.None => [nameof(Indication.ApproachClear), nameof(Indication.ApproachRestricting), APPROACH],
+        SignallingType.Speed => DistantSpeedAspects,
+        _ =>
+        [
+            nameof(Indication.ApproachClear), nameof(Indication.ApproachDiverging), nameof(Indication.ApproachRestricting), APPROACH,
+        ],
     };
 
     /// <summary>What a player should know about a rulebook that loads, or null.</summary>

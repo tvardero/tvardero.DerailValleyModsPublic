@@ -19,6 +19,11 @@ internal static class PackBuilder
     // The signals that never show restricting. A pack has no place for them.
     private static (SignalControllerDefinition Single, SignalControllerDefinition TwoRoutes, SignalControllerDefinition Dwarf) _stopping;
 
+    private static SignalControllerDefinition _distant = null!;
+
+    /// <summary>The distant signal. A pack's own field for it would have DV Signals place distants by its rules.</summary>
+    public static SignalControllerDefinition Distant => _distant;
+
     /// <summary>The signal of <paramref name="pack" /> for a place, with or without restricting.</summary>
     public static SignalControllerDefinition Definition(SignalPack pack, bool dwarf, int routes, bool restricting)
     {
@@ -38,6 +43,7 @@ internal static class PackBuilder
         var dwarf = Controller(holder.transform, true, 2, true);
         _stopping = (Controller(holder.transform, false, 1, false), Controller(holder.transform, false, 2, false),
             Controller(holder.transform, true, 2, false));
+        _distant = DistantController(holder.transform);
 
         var pack = ScriptableObject.CreateInstance<SignalPack>();
         pack.name = info.Id;
@@ -101,6 +107,30 @@ internal static class PackBuilder
         signal.definition.Aspects = [..rules, ..RouteAspects(signal, routes)];
         controller.Signals = [signal.definition];
         return controller;
+    }
+
+    /// <summary>Follows the signal it announces, which DV Signals gives it as its next one.</summary>
+    private static SignalControllerDefinition DistantController(Transform holder)
+    {
+        var controller = Child(holder.gameObject, "US distant").AddComponent<SignalControllerDefinition>();
+        controller.Offset = TRACK_OFFSET;
+        var signal = Signal(controller, false, 1);
+        signal.visual.Distant = true;
+
+        signal.definition.Aspects =
+        [
+            Next(signal, "DISTANT_RESTRICTING", Indication.ApproachRestricting, "RESTRICTING"),
+            Next(signal, "DISTANT_DIVERGING", Indication.ApproachDiverging, NextDiverging),
+            Next(signal, "DISTANT_CLEAR", Indication.ApproachClear, "CLEAR", "APPROACH", "APPROACH_DIVERGING"),
+            // Stop, and anything unknown.
+            Aspect<AlwaysActiveAspectDefinition>(signal, "DISTANT_APPROACH", Indication.Approach),
+        ];
+        controller.Signals = [signal.definition];
+        return controller;
+
+        static AspectBaseDefinition Next((SignalDefinition definition, SignalVisual visual) signal, string id, Indication indication,
+                                         params string[] ids) =>
+            Aspect<IsNextAspectAnyAspectDefinition>(signal, id, indication, a => a.NextIds = ids);
     }
 
     private static IEnumerable<AspectBaseDefinition> RouteAspects((SignalDefinition definition, SignalVisual visual) signal, int routes)

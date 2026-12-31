@@ -2,6 +2,12 @@
   // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
   "name": "test",
   "signalType": "route",
+  // Lengths and distances in metres, read when a save is loaded.
+  "variables": {
+    "trainLength": 200,
+    "maxDistantDistance": 800,
+    "minDistantDistance": 400
+  },
   // A signal is built as the first mast or dwarf here that has every aspect it can show.
   "controlPoint": {
     "mast1": {
@@ -46,6 +52,15 @@
       "DivergingApproach": ["R", "Y"],
       "DivergingApproachDiverging": ["Y", "Y"],
       "Restricting": ["R", "L"]
+    }
+  },
+  // Distant signals, which say what the next signal shows. Without this group there are none.
+  "distant": {
+    "mast1": {
+      "ApproachClear": ["G"],
+      "ApproachDiverging": ["FG"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y"]
     }
   }
 }

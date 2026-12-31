@@ -57,7 +57,6 @@ internal static class Rulebooks
         foreach (var rulebook in Loaded)
         {
             if (rulebook.Value.Warning() is { } warning) logger.Warning($"Rulebook {rulebook.Key}: {warning}");
-            if (rulebook.Value.HasDistant) logger.Log($"Rulebook {rulebook.Key}: distant signals are not available yet.");
             if (rulebook.Value.HasAbs) logger.Log($"Rulebook {rulebook.Key}: intermediate block signals are not available yet.");
         }
 

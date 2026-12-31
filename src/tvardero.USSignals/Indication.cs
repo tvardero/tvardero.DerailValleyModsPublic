@@ -17,6 +17,12 @@ internal enum Indication
 
     /// <summary>The next signal is set for a diverging route, and so is this one.</summary>
     DivergingApproachDiverging,
+
+    /// <summary>Only on distant signals: the next signal lets a train go straight.</summary>
+    ApproachClear,
+
+    /// <summary>Only on distant signals: the next signal is at restricting.</summary>
+    ApproachRestricting,
 }
 
 internal static class Indications
@@ -24,7 +30,17 @@ internal static class Indications
     private static readonly Indication[] All = (Indication[])Enum.GetValues(typeof(Indication));
 
     /// <summary>Whether a signal with these routes can ever show the indication.</summary>
-    public static bool Possible(this RouteReach reach, Indication indication) => indication switch
+    public static bool Possible(this RouteReach reach, Indication indication) => (reach & RouteReach.Distant) != 0
+        // A distant never shows stop: Approach is the most it asks for.
+        ? indication switch
+        {
+            Indication.Approach => true,
+            Indication.ApproachClear => (reach & RouteReach.DistantClear) != 0,
+            Indication.ApproachDiverging => (reach & RouteReach.DistantDiverging) != 0,
+            Indication.ApproachRestricting => (reach & RouteReach.DistantRestricting) != 0,
+            _ => false,
+        }
+        : indication switch
     {
         Indication.Approach => (reach & RouteReach.Straight) != 0,
         Indication.Clear => (reach & RouteReach.StraightToSignal) != 0,
@@ -33,7 +49,8 @@ internal static class Indications
         Indication.ApproachDiverging => (reach & RouteReach.StraightToDiverging) != 0,
         Indication.DivergingApproachDiverging => (reach & RouteReach.DivergingToDiverging) != 0,
         Indication.Restricting => (reach & RouteReach.Restricting) != 0,
-        _ => true, // any signal can be a stop
+        Indication.Stop => true, // any signal can be a stop
+        _ => false,
     };
 
     public static IEnumerable<Indication> PossibleOnes(this RouteReach reach) => All.Where(i => reach.Possible(i));
@@ -45,6 +62,7 @@ internal static class Indications
     public static Indication Fit(this RouteReach reach, Indication indication)
     {
         if (reach.Possible(indication)) return indication;
+        if ((reach & RouteReach.Distant) != 0) return Indication.Approach;
         var lower = indication switch
         {
             Indication.Clear or Indication.ApproachDiverging => Indication.Approach,

@@ -25,5 +25,13 @@
       "DivergingApproachDiverging": ["G", "BL"],
       "Restricting": ["L"]
     }
+  },
+  "distant": {
+    "mast": {
+      "ApproachClear": ["G", "TM"],
+      "ApproachDiverging": ["G", "TL"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "TM"]
+    }
   }
 }

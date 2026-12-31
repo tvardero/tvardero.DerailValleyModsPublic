@@ -16,5 +16,12 @@
       "Approach": ["Y", "TM"],
       "Restricting": ["L"]
     }
+  },
+  "distant": {
+    "mast": {
+      "ApproachClear": ["G", "TM"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "TM"]
+    }
   }
 }

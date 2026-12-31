@@ -26,6 +26,10 @@ public static class UsSignalPlacer
     private static object? _placer;
     private static bool _ownPlacement;
 
+    /// <summary>What the distant signals of the last placement are made from, until DV Signals asks for them.</summary>
+    private static (Builder Builder, WorldTracks World, SignalPlan Plan, RouteReach[] Reach, string[] Names,
+        RulebookVariables Variables)? _distants;
+
     /// <summary>The last placement and its controllers, in the order of the plan's signals.</summary>
     private static (WorldTracks World, SignalPlan Plan, List<object> Controllers)? _last;
     private static PropertyInfo? _current;
@@ -64,8 +68,33 @@ public static class UsSignalPlacer
     public static int MergeSignals(object pack, object registry) =>
         _ownPlacement ? 0 : (int)Forward(nameof(MergeSignals), pack, registry)!;
 
-    private static object? Forward(string method, object pack, object registry) =>
-        _previous.GetType().GetMethod(method)!.Invoke(_previous, [pack, registry]);
+    /// <summary>Called by the emitted class in place of <c>CreateDistantSignals</c>, after the other signals.</summary>
+    public static void CreateDistantSignals(object pack, object registry, object distants)
+    {
+        if (!_ownPlacement)
+        {
+            Forward(nameof(CreateDistantSignals), pack, registry, distants);
+            return;
+        }
+
+        if (_distants is not var (builder, world, plan, reach, names, variables)) return;
+        _distants = null;
+
+        try
+        {
+            var planned = DistantPlanner.Plan(world.Layout, plan, variables.MaxDistantDistance, variables.MinDistantDistance);
+            foreach (var distant in planned)
+                builder.AddDistant((IList)distants, distant, reach[distant.Home], names[distant.Home]);
+            _logger.Log($"Placed {planned.Count} distant signals.");
+        }
+        catch (Exception e)
+        {
+            _logger.LogException("Distant signal placement", e);
+        }
+    }
+
+    private static object? Forward(string method, params object[] arguments) =>
+        _previous.GetType().GetMethod(method)!.Invoke(_previous, arguments);
 
     /// <summary>Writes the placement of the last loaded world to a file and says how that went.</summary>
     internal static string Dump(string folder)
@@ -102,15 +131,17 @@ public static class UsSignalPlacer
     {
         Builder? builder = null;
         _last = null;
-        _settings.PlacedTrainLength = null;
+        _distants = null;
         _settings.PlacedPlatforms = "";
+        _settings.PlacedVariables = null;
         try
         {
             var world = WorldTracks.Read();
-            var trainLength = _settings.Shared.TrainLength;
+            // Clients place with the host's numbers, whether or not they have its rulebook file.
+            var variables = _settings.Shared.Placed ?? Rulebooks.Get(_settings.Shared.Rulebook).Variables;
             // Clients place the same signals as the host, whichever of them has Passenger Jobs.
             var platforms = _settings.FollowingHost ? _settings.Shared.Platforms : PassengerJobs.Platforms(_logger);
-            var plan = SignalPlanner.Plan(world.Layout, trainLength, platforms);
+            var plan = SignalPlanner.Plan(world.Layout, variables.TrainLength, platforms);
             builder = new Builder(world, _pack);
 
             SpurStop.Tracks.Clear();
@@ -129,7 +160,8 @@ public static class UsSignalPlacer
             if (plan.Signals.Count > 0)
             {
                 _last = (world, plan, builder.Controllers);
-                _settings.PlacedTrainLength = trainLength;
+                _settings.PlacedVariables = variables;
+                _distants = (builder, world, plan, reach, names, variables);
                 _settings.PlacedPlatforms = platforms;
                 return true;
             }
@@ -150,15 +182,14 @@ public static class UsSignalPlacer
         var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("tvardero.USSignals.Placer"), AssemblyBuilderAccess.Run);
         var type = assembly.DefineDynamicModule("Placer").DefineType("UsSignalPlacerImpl", TypeAttributes.Public, placer);
 
-        foreach (var name in new[] { nameof(CreateSignals), nameof(MergeSignals) })
+        foreach (var name in new[] { nameof(CreateSignals), nameof(MergeSignals), nameof(CreateDistantSignals) })
         {
             var overridden = placer.GetMethod(name)!;
             var method = type.DefineMethod(name, MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig,
                 overridden.ReturnType, overridden.GetParameters().Select(p => p.ParameterType).ToArray());
 
             var il = method.GetILGenerator();
-            il.Emit(OpCodes.Ldarg_1);
-            il.Emit(OpCodes.Ldarg_2);
+            for (var i = 1; i <= overridden.GetParameters().Length; i++) il.Emit(OpCodes.Ldarg, (short)i);
             il.Emit(OpCodes.Call, typeof(UsSignalPlacer).GetMethod(name)!);
             il.Emit(OpCodes.Ret);
             type.DefineMethodOverride(method, overridden);
@@ -178,6 +209,7 @@ public static class UsSignalPlacer
         private readonly Type _junctionController = Reflect.Find("Signals.Game.Controllers.JunctionSignalController");
         private readonly Type _trackController = Reflect.Find("Signals.Game.Controllers.TrackSignalController");
         private readonly Type _group = Reflect.Find("Signals.Game.JunctionSignalGroup");
+        private readonly Type _distantController = Reflect.Find("Signals.Game.Controllers.DistantSignalController");
         private readonly MethodInfo _instantiate;
         public readonly List<object> Controllers = [];
 
@@ -217,6 +249,25 @@ public static class UsSignalPlacer
             registry.Add(junction, constructor.Invoke([junction, facing, trailing]));
         }
 
+        /// <summary>
+        /// DV Signals' own kind of distant: it takes the announced signal as its next one, changes with it, and ends no block.
+        /// </summary>
+        public void AddDistant(IList distants, PlannedDistant distant, RouteReach home, string name)
+        {
+            var track = _world.Tracks[distant.Track];
+            var point = _world.Points[distant.Track].GetValue(distant.Point);
+            var (instance, placement) = Instantiate(PackBuilder.Distant, track, point, distant.Point, distant.AwayIsForward);
+
+            var visual = ((Component)instance).GetComponentInChildren<SignalVisual>(true);
+            var controller = Controllers[distant.Home];
+            var homeVisual = ((Component)controller.Get("Definition")!).GetComponentInChildren<SignalVisual>(true);
+            visual.Announce(homeVisual, SignalReach.OfDistant(home));
+            visual.gameObject.AddComponent<HudLabel>().Text = $"{name} distant";
+
+            var constructor = _distantController.GetConstructors().Single();
+            distants.Add(constructor.Invoke([instance, controller, placement, (float)distant.Distance, false]));
+        }
+
         /// <summary>Takes back the controllers made so far.</summary>
         public void Remove()
         {
@@ -228,12 +279,18 @@ public static class UsSignalPlacer
             var definition = PackBuilder.Definition(_pack, signal.Dwarf, signal.Routes, restricting);
             var track = _world.Tracks[signal.Track];
             var point = _world.Points[signal.Track].GetValue(signal.Point);
+            return Instantiate(definition, track, point, signal.Point, signal.AwayIsForward);
+        }
+
+        private (object Instance, object Placement) Instantiate(SignalControllerDefinition definition, object track, object point,
+                                                                int index, bool awayIsForward)
+        {
             var forward = (Vector3)point.Get("forward")!;
 
             var instance = _instantiate.Invoke(null,
-                [definition, point.Get("position"), signal.AwayIsForward ? forward : -forward, false, track]);
+                [definition, point.Get("position"), awayIsForward ? forward : -forward, false, track]);
             var placement = Activator.CreateInstance(_placement, track,
-                Enum.Parse(_direction, signal.AwayIsForward ? "Out" : "In"), signal.Point, Convert.ToDouble(point.Get("span")), false);
+                Enum.Parse(_direction, awayIsForward ? "Out" : "In"), index, Convert.ToDouble(point.Get("span")), false);
 
             return (instance, placement);
         }

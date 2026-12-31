@@ -69,19 +69,22 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         // The rulebook picks the model from what a signal here can show. Each of its heads gets a chamber for everything it can
         // then show.
         var possible = reach.PossibleOnes().ToArray();
-        var choice = rulebook.Choose(dwarf, possible);
+        var distant = reach.HasFlag(RouteReach.Distant);
+        var choice = distant ? rulebook.ChooseDistant(possible) : rulebook.Choose(dwarf, possible);
         var type = choice.Type;
         var stuck = choice.Unfit != null;
         if (stuck)
         {
-            var error = $"Rulebook \"{rulebook.Name}\" has no {(dwarf ? "dwarf" : "mast")} for the aspect set "
-                        + $"{string.Join(", ", choice.Unfit!)}. Such signals stay at stop"
+            var error = $"Rulebook \"{rulebook.Name}\" has no {(distant ? "distant " : "")}{(dwarf ? "dwarf" : "mast")} for the aspect set "
+                        + $"{string.Join(", ", choice.Unfit!)}. Such signals stay at {(distant ? "approach" : "stop")}"
                         + (choice.CanRestrict ? ", or show restricting while reserved." : ".");
             if (Errors.Add(error)) Debug.LogError($"[US Signals] {error}");
-            possible = choice.CanRestrict ? [Indication.Stop, Indication.Restricting] : [Indication.Stop];
+            possible = distant ? [Indication.Approach]
+                : choice.CanRestrict ? [Indication.Stop, Indication.Restricting]
+                : [Indication.Stop];
         }
 
-        var states = possible.Select(i => rulebook.Show(type, i)).ToArray();
+        var states = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
         var (first, heads) = Rulebook.KeptHeads(dwarf, states);
         var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
@@ -134,7 +137,12 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication) => _rulebook
-        .Show(_type, !Stuck ? _reach.Fit(indication) : Reserved && _canRestrict ? Indication.Restricting : Indication.Stop)
+        .Show(_type,
+            !Stuck ? _reach.Fit(indication)
+            : _reach.HasFlag(RouteReach.Distant) ? Indication.Approach
+            : Reserved && _canRestrict ? Indication.Restricting
+            : Indication.Stop,
+            _reach.HasFlag(RouteReach.Distant))
         .Skip(_first)
         .Take(Heads)
         .ToArray();
@@ -363,6 +371,7 @@ internal sealed class ColourPositionStyle : SignalStyle
     ];
 
     private readonly bool _isDwarf;
+    private readonly bool _isDistant;
     private readonly CplRulebook _book;
     private readonly List<(char Pair, SignalLamp Lamp)> _main = [];
     private readonly List<(CplMarkers Marker, SignalLamp Lamp)> _markers = [];
@@ -379,10 +388,11 @@ internal sealed class ColourPositionStyle : SignalStyle
         : base(models, glare, root)
     {
         _isDwarf = dwarf;
+        _isDistant = reach.HasFlag(RouteReach.Distant);
         _book = book;
 
         // Pairs and marker lamps that can never light are left out, and the red pair is always there.
-        var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i)).ToArray();
+        var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i, _isDistant)).ToArray();
         var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour)).Append('R')
             .ToArray();
         var lit = aspects.Aggregate(CplMarkers.None, (all, a) => all | a.Markers);
@@ -454,11 +464,11 @@ internal sealed class ColourPositionStyle : SignalStyle
     public override void Show(Indication indication) => Indication = Fitted(indication);
 
     public override Sprite HoverImage(Indication indication) =>
-        HudIcons.ColourPosition(_isDwarf, _top, _bottom, _book.Show(_isDwarf, Fitted(indication)));
+        HudIcons.ColourPosition(_isDwarf, _top, _bottom, _book.Show(_isDwarf, Fitted(indication), _isDistant));
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
-        var aspect = _book.Show(_isDwarf, Indication);
+        var aspect = _book.Show(_isDwarf, Indication, _isDistant);
         var lit = aspect.Light.Colour != HeadColour.Off && (!aspect.Light.Flashing || FlashOn);
         foreach (var (name, lamp) in _main) lamp.Wanted = lit && name == Letter(aspect.Light.Colour);
         Select(_target);

@@ -33,19 +33,28 @@ public sealed class SettingsPacket : IPacket
 {
     public int MastStyle { get; set; }
     public int DwarfStyle { get; set; }
-    public int TrainLength { get; set; }
     public string Rulebook { get; set; } = "";
     public string Platforms { get; set; } = "";
+
+    /// <summary>The host's rulebook variables, zero until it has placed signals.</summary>
+    public float TrainLength { get; set; }
+
+    public float MaxDistantDistance { get; set; }
+
+    public float MinDistantDistance { get; set; }
 
     internal static SettingsPacket Of(SharedSettings settings) => new()
     {
         MastStyle = (int)settings.MastStyle,
         DwarfStyle = (int)settings.DwarfStyle,
-        TrainLength = settings.TrainLength,
+        TrainLength = settings.Placed?.TrainLength ?? 0f,
         Rulebook = settings.Rulebook,
         Platforms = settings.Platforms,
+        MaxDistantDistance = settings.Placed?.MaxDistantDistance ?? 0f,
+        MinDistantDistance = settings.Placed?.MinDistantDistance ?? 0f,
     };
 
     internal SharedSettings Read() =>
-        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, TrainLength, Rulebook, Platforms);
+        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, Rulebook, Platforms,
+            MaxDistantDistance > 0f ? new RulebookVariables(TrainLength, MaxDistantDistance, MinDistantDistance) : null);
 }

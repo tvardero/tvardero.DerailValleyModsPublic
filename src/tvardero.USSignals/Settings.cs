@@ -15,7 +15,9 @@ public enum HeadStyle
 
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
 /// <param name="Platforms">The Passenger Jobs platforms signals are placed with. Read at placement, so empty as our own.</param>
-public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, int TrainLength, string Rulebook, string Platforms);
+/// <param name="Placed">The rulebook variables the host's signals are placed with. Null as our own.</param>
+public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, string Rulebook, string Platforms,
+                                    RulebookVariables? Placed);
 
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
@@ -27,37 +29,28 @@ public class Settings : UnityModManager.ModSettings
     public string Rulebook = Rulebooks.DEFAULT;
     public bool Spotlights = true;
 
-    /// <summary>Track between two switches shorter than this cannot hold a train, so it gets no signals. In metres.</summary>
-    public int TrainLength = 200;
-
-    private const int MIN_TRAIN_LENGTH = 50;
-    private const int MAX_TRAIN_LENGTH = 2000;
-
-    /// <summary>What is typed in the train length input, which may not be a number yet.</summary>
-    private string? _trainLength;
-
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
-    private SharedSettings Own => new(MastStyle, DwarfStyle, TrainLength, Rulebook, "");
+    private SharedSettings Own => new(MastStyle, DwarfStyle, Rulebook, "", null);
 
     /// <summary>The settings in effect.</summary>
     public SharedSettings Shared => _host ?? Own;
 
-    /// <summary>The train length the loaded world's signals were placed with, if we placed them.</summary>
-    internal int? PlacedTrainLength;
-
-    /// <summary>The same for the platforms of Passenger Jobs.</summary>
+    /// <summary>The platforms of Passenger Jobs the loaded world's signals were placed with, if we placed them.</summary>
     internal string PlacedPlatforms = "";
+
+    /// <summary>The same for the variables of the rulebook.</summary>
+    internal RulebookVariables? PlacedVariables;
 
     /// <summary>Whether a multiplayer host's settings are in use.</summary>
     internal bool FollowingHost => _host != null;
 
     /// <summary>
-    /// What a client of ours should use. It places its own signals, so it needs the train length and platforms ours were placed
-    /// with, not ones changed since, or ones of its own.
+    /// What a client of ours should use. It places its own signals, so it needs the platforms and rulebook variables ours
+    /// were placed with, not ones changed since, or ones of its own.
     /// </summary>
-    public SharedSettings ForClients => Own with { TrainLength = PlacedTrainLength ?? TrainLength, Platforms = PlacedPlatforms };
+    public SharedSettings ForClients => Own with { Platforms = PlacedPlatforms, Placed = PlacedVariables };
 
     /// <summary>The player pressed Save.</summary>
     public event Action? Saved;
@@ -67,7 +60,6 @@ public class Settings : UnityModManager.ModSettings
     {
         if (host is { } shared && Rulebooks.Problem(shared.Rulebook) is { } problem) Debug.LogWarning($"[US Signals] {problem}");
         _host = host;
-        _trainLength = null;
         SignalVisual.RebuildAll();
     }
 
@@ -91,11 +83,10 @@ public class Settings : UnityModManager.ModSettings
         var mast = (HeadStyle)Dropdown("Mast signal style", (int)shared.MastStyle, StyleNames);
         var dwarf = (HeadStyle)Dropdown("Dwarf signal style", (int)shared.DwarfStyle, StyleNames);
         if (!following) (MastStyle, DwarfStyle) = (mast, dwarf);
-        TrainLengthInput(shared.TrainLength);
         GUI.enabled = true;
 
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
-        GUILayout.Label("Signal looks change when you press Save.");
+        GUILayout.Label("Signal looks change when you press Save. A rulebook's distances apply when a save is loaded.");
         if (status.Length > 0) GUILayout.Label(status);
         foreach (var error in SignalStyle.Errors) GUILayout.Label(error);
 
@@ -120,17 +111,6 @@ public class Settings : UnityModManager.ModSettings
 
         var choice = Dropdown("Rulebook", selected, names, warning);
         if (_host == null && choice != selected) Rulebook = names[choice];
-    }
-
-    private void TrainLengthInput(int shown)
-    {
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("Train length, m", GUILayout.Width(200));
-        _trainLength = GUILayout.TextField(_trainLength ?? shown.ToString(), 4, GUILayout.Width(80));
-        if (_host == null && int.TryParse(_trainLength, out var length)) TrainLength = Math.Max(MIN_TRAIN_LENGTH, Math.Min(MAX_TRAIN_LENGTH, length));
-        GUILayout.Label($"{MIN_TRAIN_LENGTH} to {MAX_TRAIN_LENGTH}. Signals only move when a save is loaded.");
-        GUILayout.FlexibleSpace();
-        GUILayout.EndHorizontal();
     }
 
     private static int Dropdown(string label, int selected, string[] names, string? warning = null)

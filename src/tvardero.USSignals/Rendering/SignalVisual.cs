@@ -25,6 +25,10 @@ internal sealed class SignalVisual : MonoBehaviour
 
     public bool Dwarf;
     public int Routes = 1;
+    public bool Distant;
+
+    /// <summary>The signal a distant announces.</summary>
+    private SignalVisual? _home;
 
     /// <summary>One object per <see cref="Indication" />, which DV Signals switches on with its aspect.</summary>
     public GameObject[] Markers = [];
@@ -50,6 +54,8 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         get
         {
+            if (Distant) return _reach;
+
             var reach = DivergingRoutes.Patched ? _reach : RouteReach.All & (_reach | ~RouteReach.Restricting);
             return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting | RouteReach.StraightToDiverging) : reach;
         }
@@ -86,10 +92,24 @@ internal sealed class SignalVisual : MonoBehaviour
         Build();
     }
 
+    /// <summary>Makes this distant follow <paramref name="home" />.</summary>
+    public void Announce(SignalVisual home, RouteReach reach)
+    {
+        _home = home;
+        Limit(reach);
+    }
+
     // Built at once, because DV Signals collects the renderers right after it creates the signal.
     private void Awake()
     {
         Alive.Add(this);
+        if (Distant)
+        {
+            // Until DV Signals says more, a distant asks to expect a stop.
+            _reach = RouteReach.AnyDistant;
+            _indication = Indication.Approach;
+        }
+
         Build();
     }
 
@@ -117,6 +137,17 @@ internal sealed class SignalVisual : MonoBehaviour
             _builtStyle = SelectedStyle;
             _builtRulebook = Rulebooks.Get(_settings.Shared.Rulebook);
             _builtReach = Reach;
+
+            // A rulebook without a distant group has no distant signals. The object stays for DV Signals, unseen.
+            var shown = !Distant || (_builtRulebook.HasDistant && (_builtStyle != HeadStyle.ColourPosition
+                                                                    || Rulebooks.ColourPosition(_builtRulebook).HasDistant));
+            if (Distant) GetComponent<BoxCollider>().enabled = shown;
+            if (!shown)
+            {
+                _style = null;
+                return;
+            }
+
             _style = SignalStyle.Create(_builtStyle, _builtRulebook, Dwarf, _builtReach, _models, _glare, _view.transform);
             _style.Reserved = _style.Stuck && IsReserved();
             _style.Show(_indication);
@@ -164,16 +195,22 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         if (_style == null || Time.unscaledTime < _wakeAt) return;
 
+        var told = _indication;
         for (var i = 0; i < Markers.Length; i++)
         {
             if (Markers[i] == null || !Markers[i].activeSelf) continue;
-            if (_indication != (Indication)i)
-            {
-                _indication = (Indication)i;
-                _style.Show(_indication);
-            }
-
+            told = (Indication)i;
             break;
+        }
+
+        // A signal that no model fits ignores its aspect, and so must its distant.
+        if (Distant && _home != null && _home._style is { Stuck: true } home)
+            told = home.Reserved && _home._reach.HasFlag(RouteReach.Restricting) ? Indication.ApproachRestricting : Indication.Approach;
+
+        if (_indication != told)
+        {
+            _indication = told;
+            _style.Show(_indication);
         }
 
         // A signal that no model fits follows its reservation instead of its aspect.

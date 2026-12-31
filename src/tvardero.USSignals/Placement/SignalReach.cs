@@ -27,8 +27,21 @@ internal enum RouteReach
     /// <summary>A route over a diverging leg that ends at such a signal.</summary>
     DivergingToDiverging = 64,
 
+    /// <summary>A distant signal. It has no routes of its own, only what the signal it announces can show.</summary>
+    Distant = 128,
+
+    /// <summary>A distant whose signal can let a train go straight.</summary>
+    DistantClear = 256,
+
+    /// <summary>A distant whose signal can have a diverging route.</summary>
+    DistantDiverging = 512,
+
+    /// <summary>A distant whose signal can show restricting.</summary>
+    DistantRestricting = 1024,
+
     AnyStraight = Straight | StraightToSignal,
     All = AnyStraight | Diverging | DivergingToSignal | Restricting | StraightToDiverging | DivergingToDiverging,
+    AnyDistant = Distant | DistantClear | DistantDiverging | DistantRestricting,
 }
 
 /// <summary>
@@ -76,6 +89,16 @@ internal static class SignalReach
                        return reach;
                    })
                    .ToArray();
+    }
+
+    /// <summary>What the distant of a signal can show.</summary>
+    public static RouteReach OfDistant(RouteReach home)
+    {
+        var reach = RouteReach.Distant;
+        if ((home & RouteReach.Straight) != 0) reach |= RouteReach.DistantClear;
+        if ((home & RouteReach.Diverging) != 0) reach |= RouteReach.DistantDiverging;
+        if ((home & RouteReach.Restricting) != 0) reach |= RouteReach.DistantRestricting;
+        return reach;
     }
 
     private static bool OneRoute(PlannedSignal signal) => !signal.Dwarf && signal.Routes == 1;
