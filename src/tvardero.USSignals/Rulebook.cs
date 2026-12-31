@@ -188,19 +188,37 @@ internal sealed class Rulebook
 
     private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type)
     {
-        var rows = new Dictionary<string, HeadState[]>();
-
         var names = RowNames(type);
         OnlyKeys(set, names);
         // Which rows a model has decides where it can stand. Stop is what every signal needs.
-        foreach (var name in names) Read(set, name, name == STOP);
-        return rows;
+        if (set[STOP] == null) throw Error(set, $"there is no {STOP}");
+        return Rows(set, names, token => Lights(token, heads));
+    }
 
-        void Read(JObject from, string name, bool required)
+    /// <summary>
+    /// Reads the rows a set has of the names. A row is either what the signal shows, or the name of another row of the set whose
+    /// aspect it shows instead, which may again name another one.
+    /// </summary>
+    internal static Dictionary<string, T> Rows<T>(JObject set, string[] names, Func<JToken, T> read)
+    {
+        var rows = new Dictionary<string, T>();
+        foreach (var name in names)
         {
-            if (from[name] is { } token) rows[name] = Lights(token, heads);
-            else if (required) throw Error(from, $"there is no {name}");
+            if (set[name] is not { } token) continue;
+
+            var passed = new HashSet<string> { name };
+            while (token.Type == JTokenType.String)
+            {
+                var other = (string)token!;
+                var next = set[other] ?? throw Error(token, $"there is no \"{other}\" in this set to show instead");
+                if (!passed.Add(other)) throw Error(token, $"{string.Join(", ", passed)} only replace each other");
+                token = next;
+            }
+
+            rows[name] = read(token);
         }
+
+        return rows;
     }
 
     private static HeadState[] Lights(JToken token, int heads)

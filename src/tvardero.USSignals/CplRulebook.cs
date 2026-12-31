@@ -56,15 +56,20 @@ internal sealed class CplRulebook
         Rulebook.OnlyKeys(set, names);
 
         foreach (var name in names)
-        {
-            var token = set[name] ?? throw Rulebook.Error(set, $"there is no {name}");
-            if (token is not JArray { Count: > 0 } list)
-                throw Rulebook.Error(token, "expected a list in [ ] of the head's light and then the lit marker lamps");
+            if (set[name] == null)
+                throw Rulebook.Error(set, $"there is no {name}");
 
-            var markers = CplMarkers.None;
-            foreach (var word in list.Skip(1)) markers |= Marker(word);
-            rows[name] = new CplAspect(Rulebook.Head(list[0]), markers);
-        }
+        foreach (var row in Rulebook.Rows(set, names, Aspect)) rows.Add(row.Key, row.Value);
+    }
+
+    private static CplAspect Aspect(JToken token)
+    {
+        if (token is not JArray { Count: > 0 } list)
+            throw Rulebook.Error(token, "expected a list in [ ] of the head's light and then the lit marker lamps");
+
+        var markers = CplMarkers.None;
+        foreach (var word in list.Skip(1)) markers |= Marker(word);
+        return new CplAspect(Rulebook.Head(list[0]), markers);
     }
 
     private static CplMarkers Marker(JToken token)

@@ -55,6 +55,9 @@ the options. A rulebook cannot add aspect names or heads. B&O signals have their
   is built yet. Once they are, changing this will need a save reload.
 - A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
   off, `FR`, `FY`, `FG`, `FL` flashing.
+- A row may instead name another aspect of the same set, which the signal then shows: `"SlowApproachMedium": "SlowApproachSlow"`.
+  That one may again name another. Such a row counts when a model is picked. A name the set does not have, or names that only
+  lead back to each other, are errors. This works in the B&O files too.
 
 A signal is built as the first mast, or dwarf, in the file that has a row for every aspect it can show. Which aspects those
 are comes from the track, and whether a mast or a dwarf stands there from placement. If no model fits, the options and the log
