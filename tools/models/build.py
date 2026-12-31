@@ -115,9 +115,10 @@ def head(p,lenses,z,S,cols,tag,y_back):
     if p.q==0:
         for i in range(n):
             c=top-i*P; p.box(-w,w,yf,y_back-.02,c-P/2+g/2,c+P/2-g/2,BLACK,.010)
-            p.box(-w+.015,w-.015,y_back-.022,y_back,c-P/2+.02,c+P/2-.02,BLACK,.006)     # rear door
-            for sz in(-.05,.05): p.cyl((w-.005,y_back-.03,c+sz-.015),(w-.005,y_back-.03,c+sz+.015),.009,STEEL,seg=8)  # hinges
-            p.box(-w-.010,-w+.002,y_back-.045,y_back-.015,c-.02,c+.02,STEEL)             # latch
+        # The whole front (lenses, and the background plate where there is one) swings open: hinges and latch sit behind it.
+        reach=(n-1)*P/2 if n>1 else .07
+        for sz in(-reach,reach): p.cyl((w+.006,yf+.012,z+sz-.03),(w+.006,yf+.012,z+sz+.03),.012,STEEL,seg=8)
+        p.box(-w-.012,-w+.002,yf,yf+.03,z-.025,z+.025,STEEL)                           # latch
     else: p.box(-w,w,yf,y_back,z-H,z+H,BLACK)
     if S['bg']:                                    # background plate, rounded ends, folded rim
         R=S['bg']; m={0:16,1:8,2:4}[p.q]; hs=(n-1)*P/2

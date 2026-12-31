@@ -36,10 +36,10 @@ internal sealed class SignalLamp
             _tint.SetColor(TINT_COLOR, _color);
         }
 
-        // Short range light just in front of the lens, under the hood.
+        // Short range light just in front of the lens, for the reflection inside the hood.
         _glow = AddLight("Glow", center + Vector3.forward * 0.08f);
         _glow.type = LightType.Point;
-        _glow.range = 0.7f;
+        _glow.range = 0.35f;
 
         _spot = AddLight("Spot", center + Vector3.forward * 0.1f);
         _spot.type = LightType.Spot;
@@ -59,11 +59,11 @@ internal sealed class SignalLamp
             _glare.SetPropertyBlock(_tint);
         }
 
-        var cast = lit && settings.Spotlights && settings.LightIntensity > 0f;
-        _glow.enabled = cast;
-        _spot.enabled = cast;
-        _glow.intensity = settings.LightIntensity;
-        _spot.intensity = settings.LightIntensity * 1.5f;
+        var cast = lit && settings.Spotlights;
+        _glow.enabled = cast && settings.HoodReflection > 0f;
+        _spot.enabled = cast && settings.CastStrength > 0f;
+        _glow.intensity = settings.HoodReflection;
+        _spot.intensity = settings.CastStrength;
     }
 
     private Light AddLight(string name, Vector3 position)
