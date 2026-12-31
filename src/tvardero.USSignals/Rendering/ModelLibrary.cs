@@ -36,7 +36,7 @@ internal sealed class ModelLibrary(string modPath)
         return new SpawnedModel(root, renderers, model.Mounts);
     }
 
-    private Material GetMaterial(string name)
+    public Material GetMaterial(string name)
     {
         if (_materials.TryGetValue(name, out var material)) return material;
 

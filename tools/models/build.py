@@ -115,6 +115,10 @@ def head(p,lenses,z,S,cols,tag,y_back):
     if p.q==0:
         for i in range(n):
             c=top-i*P; p.box(-w,w,yf,y_back-.02,c-P/2+g/2,c+P/2-g/2,BLACK,.010)
+        for i in range(n):
+            c=top-i*P
+            for x in(-w+.025,w-.025):
+                for dz in(-P/2+.03,P/2-.03): screw(p,(x,y_back-.02,c+dz),(0,1,0))
         # The whole front (lenses, and the background plate where there is one) swings open: hinges and latch sit behind it.
         reach=(n-1)*P/2 if n>1 else .07
         for sz in(-reach,reach): p.cyl((w+.006,yf+.012,z+sz-.03),(w+.006,yf+.012,z+sz+.03),.012,STEEL,seg=8)
@@ -125,7 +129,15 @@ def head(p,lenses,z,S,cols,tag,y_back):
         def outline(r,y): return [(r*cos(pi*i/m),y,z+hs+r*sin(pi*i/m)) for i in range(m+1)]+[(r*cos(pi+pi*i/m),y,z-hs+r*sin(pi+pi*i/m)) for i in range(m+1)]
         if p.q==0: p.loft([outline(R-.012,yf-.001),outline(R,yf-.001),outline(R,yf-.012),outline(R-.006,yf-.012),outline(R-.006,yf-.005)],BLACK)
         else: p.loft([outline(R,yf-.001),outline(R,yf-.008)],BLACK)
+        rr=R-.033
+        for x,dz in((-rr,hs),(rr,hs),(-rr,-hs),(rr,-hs),(0,hs+rr),(0,-hs-rr),(-rr*.7,hs+rr*.7),(rr*.7,hs+rr*.7),(-rr*.7,-hs-rr*.7),(rr*.7,-hs-rr*.7)):
+            screw(p,(x,yf-.005,z+dz),(0,-1,0)); screw(p,(x,yf-.001,z+dz),(0,1,0))
         yf-=.006
+    elif p.q==0:                                   # dwarf: the front is bare, screw its corners
+        for i in range(n):
+            c=top-i*P
+            for x in(-w+.018,w-.018):
+                for dz in(-P/2+.022,P/2-.022): screw(p,(x,yf,c+dz),(0,-1,0),.006)
     for i,cc in enumerate(cols):
         c=top-i*P; r=S['lens']*LENS_SCALE
         if p.q<2: p.cyl((0,yf+.002,c),(0,yf-.018,c),r+.018*LENS_SCALE,BLACK,r2=r+.012*LENS_SCALE)   # bezel
@@ -166,6 +178,22 @@ def ladder(p,z0,z1,y):
         p.box(-w,w,-.004+MAST_R*.7,MAST_R*.7+.004,z-.02,z+.02,STEEL)
         p.cyl((0,0,z-.03),(0,0,z+.03),MAST_R+.008,STEEL,seg=max(8,p.seg//2))
 
+def screw(p,pos,axis,r=.007,h=.005,mat=STEEL):
+    """Hex head on a washer, sitting on the surface at pos and pointing along axis. Full detail only."""
+    if p.q: return
+    a,d=Vector(pos),Vector(axis).normalized()
+    p.cyl(a-d*.001,a+d*h*.35,r*1.45,mat,seg=8)
+    p.cyl(a+d*h*.35,a+d*h*1.35,r,mat,seg=6)
+
+def anchors(q,x,z):
+    """Foundation bolts, a separate object with its own darker rusty material so that they stand out."""
+    if q: return
+    p=Part(q)
+    for sx in(-x,x):
+        for sy in(-x,x):
+            screw(p,(sx,sy,z),(0,0,1),.022,.018,0); p.cyl((sx,sy,z+.02),(sx,sy,z+.055),.012,0,seg=8)
+    p.finish(f'Anchors_LOD{q}',[tex_mat('SignalBolt')])
+
 def foundation(p,half):
     p.box(-half,half,-half,half,FOUND_BOT,FOUND_TOP,CONC,.02)
 
@@ -173,12 +201,13 @@ def mast(p,ztop):
     foundation(p,.32); b=FOUND_TOP
     if p.q<2:
         p.box(-.23,.23,-.23,.23,b,b+.025,STEEL)
-        for x in(-.19,.19):
-            for y in(-.19,.19): p.cyl((x,y,b+.02),(x,y,b+.07),.014,STEEL,seg=6)
+        anchors(p.q,.19,b+.025)
     p.box(-.165,.165,-.165,.165,b+.02,b+.62,STEEL,.015)           # base junction box
     if p.q==0:
         p.box(-.135,.135,.160,.180,b+.09,b+.55,STEEL,.006)       # door at the back
         p.box(.085,.115,.178,.200,b+.29,b+.35,STEEL,.004)
+        for x in(-.11,.11):
+            for z in(b+.12,b+.52): screw(p,(x,.180,z),(0,1,0))
     p.cyl((0,0,b+.60),(0,0,b+.72),.135,STEEL,r2=MAST_R+.012)
     p.cyl((0,0,b+.70),(0,0,ztop),MAST_R,STEEL)
     if p.q<2: p.cyl((0,0,ztop),(0,0,ztop+.05),MAST_R+.008,STEEL,r2=.02)
@@ -189,6 +218,7 @@ def bracket(p,z,n,y_back):
         zz=z+dz*.10                     # same clamp spacing on every head
         p.cyl((0,0,zz-.035),(0,0,zz+.035),MAST_R+.012,STEEL,seg=p.seg)
         p.box(-.045,.045,y_back-.005,-MAST_R*.8,zz-.03,zz+.03,STEEL)
+        for k in(-1,1): screw(p,(k*(MAST_R+.012),0,zz),(k,0,0),.009,.008)
     if p.q==0:                                        # flexible conduit, head to mast
         x=.085; zz=z-n*HI['pitch']/2
         p.tube([(x,y_back-.08,zz+.03),(x,y_back-.08,zz-.05),(x,y_back-.05,zz-.11),(x*.8,y_back+.02,zz-.14),(x*.5,-.03,zz-.13),(0,0,zz-.12)],.014,BLACK)
@@ -217,9 +247,7 @@ def build_dwarf(heads):
     for q in(0,1,2):
         p=Part(q); L=[]; foundation(p,.24); ped=4*IN; z=b+ped                # short pole under the lowest chamber
         p.box(-.14,.14,-.14,.14,b,b+.02,STEEL)
-        if q==0:
-            for x in(-.11,.11):
-                for y in(-.11,.11): p.cyl((x,y,b+.015),(x,y,b+.05),.011,STEEL,seg=6)
+        anchors(q,.11,b+.02)
         p.cyl((0,0,b+.01),(0,0,b+ped),.075,STEEL,r2=.065)
         if q<2: p.cyl((0,0,b+ped-.02),(0,0,b+ped),.095,STEEL)
         pos=[]

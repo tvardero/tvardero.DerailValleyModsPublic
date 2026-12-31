@@ -9,6 +9,8 @@ namespace tvardero.USSignals;
 internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.ModLogger logger)
 {
     private readonly GameGlare _glare = new(logger);
+    private readonly Rust _mastRust = new(models, 18);
+    private readonly Rust _dwarfRust = new(models, 7);
 
     private const float SEARCH_INTERVAL = 2f;
     private const float FLASH_HALF_PERIOD = 0.5f;
@@ -33,6 +35,8 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
         if (_dwarf != null) Object.Destroy(_dwarf);
         _root = null;
         _dwarf = null;
+        _mastRust.Remove();
+        _dwarfRust.Remove();
         _lamps.Clear();
         _dwarfLamps.Clear();
         _failed = false;
@@ -161,11 +165,13 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
         }
 
         var position = PlaceBeside(_root!, settings.DistanceFromWestEnd, settings.MastRightOffset);
+        _mastRust.Apply(_root!, SeedFor(_root!));
 
         // "Before" the mast is towards where the approaching train comes from.
         var dwarfDistance = settings.DistanceFromWestEnd + (settings.Westbound ? settings.DwarfAhead : -settings.DwarfAhead);
         _dwarf!.SetActive(settings.ShowDwarf);
         PlaceBeside(_dwarf, dwarfDistance, settings.DwarfRightOffset);
+        _dwarfRust.Apply(_dwarf, SeedFor(_dwarf));
 
         var camera = Camera.main;
         Status = camera == null
@@ -189,6 +195,19 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
             // The lit face (+Z) looks at the approaching train.
             signal.transform.SetPositionAndRotation(point, Quaternion.LookRotation(-travel, Vector3.up));
             return point;
+        }
+    }
+
+    /// <summary>The same place in the world gives the same rust. Relative to the track, so the origin shift has no effect.</summary>
+    private int SeedFor(GameObject signal)
+    {
+        var local = _curve!.transform.InverseTransformPoint(signal.transform.position);
+        unchecked
+        {
+            var seed = (int)2166136261;
+            foreach (var c in _trackName!) seed = (seed ^ c) * 16777619;
+            foreach (var v in new[] { local.x, local.y, local.z }) seed = (seed ^ Mathf.RoundToInt(v * 2f)) * 16777619;
+            return seed;
         }
     }
 

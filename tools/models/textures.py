@@ -39,3 +39,11 @@ s=np.clip((r-CENTRE)/(.96-CENTRE),0,1)*RINGS
 ridge=np.where((r>CENTRE)&(r<.96),(s%1)**1.5,0)          # sawtooth profile of each prism
 save('LensFresnel_Albedo',np.repeat((.72+.28*np.where((r>CENTRE)&(r<.96),ridge,.9))[...,None],3,2))
 normal('LensFresnel_Normal',ridge,2.0)
+
+# foundation bolts: dark oily rust, against pale concrete and grey steel
+a=tint([.30,.15,.07],1+.12*mid+.08*fine)
+save('SignalBolt_Albedo',a); normal('SignalBolt_Normal',mid*.3+fine*.2,.15); ms('SignalBolt_MetallicSmoothness',np.full((N,N),.35),np.full((N,N),.3))
+# rust patches: mottled orange and dark brown
+m=np.clip(.5+.3*mid+.2*fine,0,1)[...,None]
+a=np.array([.22,.10,.05])*(1-m)+np.array([.46,.22,.08])*m
+save('Rust_Albedo',a); normal('Rust_Normal',mid*.4+fine*.4,.4); ms('Rust_MetallicSmoothness',np.zeros((N,N)),np.full((N,N),.08))
