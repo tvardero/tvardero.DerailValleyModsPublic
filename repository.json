@@ -1,9 +1,3 @@
 {
-  "Releases": [
-    {
-      "Id": "tvardero.DedicatedServerClient",
-      "Version": "0.0.1",
-      "DownloadUrl": "https://github.com/tvardero/tvardero.DerailValleyModsPublic/releases/download/0.0.1/tvardero.DedicatedServerClient.zip"
-    }
-  ]
+  "Releases": []
 }

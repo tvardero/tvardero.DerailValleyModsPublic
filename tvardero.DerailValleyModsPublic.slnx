@@ -1,12 +1,6 @@
 <Solution>
     <Folder Name="/src/">
-        <Project Path="src/tvardero.DVDedicatedServer.Server/tvardero.DVDedicatedServer.Server.csproj" />
         <Project Path="src/tvardero.JetBrains.Annotations/tvardero.JetBrains.Annotations.csproj" />
-        <Project Path="src/tvardero.DVDedicatedServer.Common/tvardero.DVDedicatedServer.Common.csproj" />
-        <Project Path="src/tvardero.DVDedicatedServer.Client/tvardero.DVDedicatedServer.Client.csproj" />
-    </Folder>
-    <Folder Name="/tests/">
-        <Project Path="tests/tvardero.DVDedicatedServer.PseudoClient/tvardero.DVDedicatedServer.PseudoClient.csproj" />
     </Folder>
     <Folder Name="/_sln_root/">
         <File Path=".gitignore" />

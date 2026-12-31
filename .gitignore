@@ -482,12 +482,3 @@ $RECYCLE.BIN/
 *.swp
 
 Directory.Build.targets
-
-# Dedicated server runtime directory layout (see "docs/Dedicated server/Deployment and administration/Configuration and deployment.md")
-/src/tvardero.DVDedicatedServer.Server/server-mods/
-/src/tvardero.DVDedicatedServer.Server/client-mods/
-/src/tvardero.DVDedicatedServer.Server/save/
-/src/tvardero.DVDedicatedServer.Server/backups/
-/src/tvardero.DVDedicatedServer.Server/temp/
-/src/tvardero.DVDedicatedServer.Server/crash/
-/src/tvardero.DVDedicatedServer.Server/chatlog/
