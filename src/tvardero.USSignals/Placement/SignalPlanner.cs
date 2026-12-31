@@ -11,7 +11,7 @@ namespace tvardero.USSignals.Placement;
 /// <param name="Governs">The name of the line or yard track whose trains the signal is for.</param>
 /// <param name="Rule">Why there is a signal here.</param>
 internal sealed record PlannedSignal(int Switch, int Port, int Track, int Point, bool AwayIsForward, bool Dwarf, int Routes,
-                                     string Governs, string Rule);
+                                     string Governs, string Rule, string KindReason, bool LastResort);
 
 /// <summary>A side of a switch that was considered and got no signal.</summary>
 internal sealed record SkippedSignal(int Switch, int Port, string Governs, string Reason);
@@ -30,7 +30,8 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// <item>A yard or industry reached by a single lead has hand-thrown switches. Besides its tracks, only the lead is signalled.</item>
 /// <item>The buffer end of a track gets no signal.</item>
 /// <item>A signal stands to the right of its track, behind the point where it would foul the neighbouring one.</item>
-/// <item>Running tracks get masts. Yard tracks, and places too tight for a mast, get dwarfs.</item>
+/// <item>Signals are masts. In a yard, a track that is not passthrough gets a dwarf where there is no room for a mast. Outside
+/// yards, track off the mainline gets dwarfs.</item>
 /// </list>
 /// </summary>
 internal sealed class SignalPlanner
@@ -53,6 +54,12 @@ internal sealed class SignalPlanner
     private const double DWARF_CLEARANCE = 1.8;
     private const double CELL = 8.0;
 
+    private const double MAINLINE_DETOUR = 1.02;
+    private const double MAINLINE_SLACK = 100.0;
+
+    /// <summary>Open line this long between two switches is mainline, even as the longer way round.</summary>
+    private const double LINE_LENGTH = 1000.0;
+
     /// <summary>A yard track with a number, for example "[Y]_[HB]_[B-04-O]".</summary>
     private static readonly Regex NumberedTrack = new(@"^\[Y\]_\[\w+\]_\[\w+-\d+-\w+\]");
 
@@ -73,6 +80,7 @@ internal sealed class SignalPlanner
         BuildGrid();
         BuildLinks();
         FindHandThrown();
+        FindMainline();
 
         var places = new List<(int Switch, int Port, string Rule)>();
         var skipped = new List<SkippedSignal>();
@@ -90,16 +98,14 @@ internal sealed class SignalPlanner
         foreach (var (switchIndex, port, rule) in places)
         {
             var link = _links[(switchIndex, port)];
-            var mast = !link.Yard || IsThroughTrack(link);
-
-            if (Stand(link, port, mast) is not { } spot)
+            if (Stand(link, port) is not { } spot)
             {
                 skipped.Add(new SkippedSignal(switchIndex, port, link.Governs, NO_ROOM));
                 continue;
             }
 
             var routes = HasDivergingRoute(switchIndex, port, signalled) ? 2 : 1;
-            signals.Add(new PlannedSignal(switchIndex, port, spot.Track, spot.Point, spot.Forward, spot.Dwarf, routes, link.Governs, rule));
+            signals.Add(new PlannedSignal(switchIndex, port, spot.Track, spot.Point, spot.Forward, spot.Dwarf, routes, link.Governs, rule, spot.Reason, spot.LastResort));
         }
 
         return new SignalPlan(signals, skipped);
@@ -139,6 +145,8 @@ internal sealed class SignalPlanner
         public string? YardTrack;
 
         public string Governs => YardTrack ?? Name;
+
+        public bool Mainline;
 
         public bool Yard => Name.StartsWith("[Y]");
 
@@ -227,32 +235,102 @@ internal sealed class SignalPlanner
         }
     }
 
-    /// <summary>Whether a yard track is the straight continuation of a running track at both ends.</summary>
-    private bool IsThroughTrack(Link link)
+    /// <summary>
+    /// The mainline is the track outside yards that trains take from one station to another: it lies on a route between two
+    /// stations that is hardly longer than the shortest one, which takes in both tracks of a double track line. Spurs, dead end
+    /// branches and short longer ways round, such as sidings, are not on it.
+    /// </summary>
+    private void FindMainline()
     {
-        if (link.To is not { } to) return false;
+        var stations = Enumerable.Range(0, _layout.Switches.Count)
+                                 .GroupBy(s => Station(_layout.Switches[s].Name))
+                                 .Where(g => g.Key.Length > 0)
+                                 .Select(DistancesFrom)
+                                 .ToList();
 
-        var back = _links[to];
-        if (back.To is not { } from) return false;
-
-        return ReachesRunningTrack(from) && ReachesRunningTrack(to);
-    }
-
-    /// <summary>Goes straight on past the switch at this port, until a running track or a turn.</summary>
-    private bool ReachesRunningTrack((int Switch, int Port) at)
-    {
-        for (var i = 0; i < 20; i++)
+        for (var a = 0; a < stations.Count; a++)
+        for (var b = a + 1; b < stations.Count; b++)
         {
-            var through = _layout.Switches[at.Switch].Through;
-            if (at.Port != 0 && at.Port != through) return false;
+            var routes = new List<(Link Link, double Length)>();
+            foreach (var pair in _links)
+            {
+                if (pair.Value.To is { } to && stations[a].TryGetValue(pair.Key, out var there)
+                    && stations[b].TryGetValue(to, out var back))
+                {
+                    routes.Add((pair.Value, there + pair.Value.Length + back));
+                }
+            }
 
-            var link = _links[(at.Switch, at.Port == 0 ? through : 0)];
-            if (link.Running) return true;
-            if (link.To is not { } next) return false;
-            at = next;
+            if (routes.Count == 0) continue;
+
+            var limit = routes.Min(r => r.Length) * MAINLINE_DETOUR + MAINLINE_SLACK;
+            foreach (var (link, length) in routes)
+            {
+                if (length <= limit && link.Running) link.Mainline = true;
+            }
         }
 
-        return false;
+        foreach (var link in _links.Values)
+        {
+            if (link.Running && link.To != null && link.Length >= LINE_LENGTH) link.Mainline = true;
+        }
+
+        // A link is walked once from each of its ends.
+        foreach (var link in _links.Values)
+        {
+            if (link.To is { } to && link.Mainline) _links[to].Mainline = true;
+        }
+    }
+
+    /// <summary>The station in a junction id such as "S-12-HB". Junctions on the open line have none.</summary>
+    private static string Station(string junction)
+    {
+        var parts = junction.Split('-');
+        return parts.Length == 3 && (parts[0] == "S" || parts[0] == "DTS") ? parts[2] : "";
+    }
+
+    /// <summary>
+    /// For every side of every switch, how far a train from any of these switches has to run before it can leave through that
+    /// side, without reversing.
+    /// </summary>
+    private Dictionary<(int Switch, int Port), double> DistancesFrom(IEnumerable<int> switches)
+    {
+        var distances = new Dictionary<(int Switch, int Port), double>();
+        var open = new SortedSet<(double Distance, int Switch, int Port)>();
+
+        void Offer((int Switch, int Port) at, double distance)
+        {
+            if (distances.TryGetValue(at, out var known))
+            {
+                if (known <= distance) return;
+                open.Remove((known, at.Switch, at.Port));
+            }
+
+            distances[at] = distance;
+            open.Add((distance, at.Switch, at.Port));
+        }
+
+        foreach (var s in switches)
+        {
+            for (var p = 0; p < _layout.Switches[s].Ports.Length; p++) Offer((s, p), 0.0);
+        }
+
+        while (open.Count > 0)
+        {
+            var (distance, switchIndex, port) = open.Min;
+            open.Remove(open.Min);
+
+            var link = _links[(switchIndex, port)];
+            if (link.To is not { } to) continue;
+
+            for (var exit = 0; exit < _layout.Switches[to.Switch].Ports.Length; exit++)
+            {
+                // Trains pass a switch between the single track and one leg.
+                if ((to.Port == 0) != (exit == 0)) Offer((to.Switch, exit), distance + link.Length);
+            }
+        }
+
+        return distances;
     }
 
     private bool HasDivergingRoute(int switchIndex, int port, HashSet<(int, int)> signalled)
@@ -331,21 +409,38 @@ internal sealed class SignalPlanner
         return false;
     }
 
-    private readonly record struct Spot(int Track, int Point, bool Forward, bool Dwarf, double Distance);
+    private readonly record struct Spot(int Track, int Point, bool Forward, bool Dwarf, double Distance)
+    {
+        public string Reason { get; init; } = "";
+        public bool LastResort { get; init; }
+    }
 
-    /// <summary>
-    /// The first place next to the track, going away from the switch, that is clear of all other tracks. A mast that would have to
-    /// stand much farther back than a dwarf is replaced by the dwarf.
-    /// </summary>
-    private Spot? Stand(Link link, int port, bool mast)
+    /// <summary>The first place next to the track, going away from the switch, that is clear of all other tracks.</summary>
+    private Spot? Stand(Link link, int port)
     {
         var dwarf = Find(link, port, TRACK_CLEARANCE, DWARF_CLEARANCE, true)
                     ?? Find(link, port, TIGHT_CLEARANCE, DWARF_CLEARANCE, true);
-        if (!mast) return dwarf;
+        var inYard = !link.Running;
 
-        var tall = Find(link, port, TRACK_CLEARANCE, MAST_CLEARANCE, false);
-        if (tall == null) return dwarf;
-        return dwarf != null && tall.Value.Distance > dwarf.Value.Distance + 30.0 ? dwarf : tall;
+        if (!inYard && !link.Mainline) return dwarf is { } off ? off with { Reason = "off the mainline, outside yards" } : null;
+
+        var mast = Find(link, port, TRACK_CLEARANCE, MAST_CLEARANCE, false)
+                   ?? Find(link, port, TIGHT_CLEARANCE, MAST_CLEARANCE, false);
+        // A passthrough track has a switch at both ends.
+        var passthrough = link.To != null;
+
+        // On a stub yard track, a mast that would have to stand much farther back than a dwarf counts as having no room.
+        if (inYard && !passthrough && dwarf is { } near && (mast == null || mast.Value.Distance > near.Distance + 30.0))
+        {
+            return near with { Reason = "stub yard track with no room for a mast" };
+        }
+
+        if (mast is { } tall)
+        {
+            return tall with { Reason = !inYard ? "mainline" : passthrough ? "passthrough yard track" : "yard track with room" };
+        }
+
+        return dwarf is { } last ? last with { Reason = "no room for a mast anywhere, last resort", LastResort = true } : null;
     }
 
     private Spot? Find(Link link, int port, double fouling, double clearance, bool dwarf)

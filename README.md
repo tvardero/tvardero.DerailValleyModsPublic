@@ -25,8 +25,11 @@ Signals are placed by US practice, worked out from the track when a world loads:
 - Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
 - Every numbered yard track has a signal at each end a train can leave it by, before the first switch. Buffer ends have none.
 - A yard or industry behind a single lead, with up to 8 switches, is hand-thrown. Besides its tracks, only the lead is signalled.
-- Signals stand on the right, clear of the neighbouring track. Main line signals are masts, yard signals dwarfs. A dwarf also
-  stands in where a mast has no room.
+- Signals stand on the right, clear of the neighbouring track.
+- Signals are masts, with two exceptions that get dwarfs. In a yard, a stub track with no room for a mast. Outside yards, any
+  track off the mainline. The mainline is the track on the shortest routes from one station to another, and any track of
+  1 km or more between two switches. Where no mast fits at all, a dwarf is
+  used as a last resort.
 - There are no intermediate block signals yet.
 
 | Indication          | Top head (straight) | Bottom head (diverging) |
