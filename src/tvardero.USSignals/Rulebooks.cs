@@ -11,30 +11,37 @@ internal static class Rulebooks
 
     private static readonly Dictionary<string, string> Broken = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The names to choose from, which are the file names, with the files that have errors.</summary>
+    /// <summary>The names to choose from. A file with an error is listed by its file name, as its name may not be readable.</summary>
     public static string[] Names { get; private set; } = [];
 
-    /// <summary>The one in the mod's file of the DLL, for when a file of the default name cannot be used.</summary>
+    /// <summary>The one inside the DLL, for when a file with the default name cannot be used.</summary>
     private static Rulebook _builtIn = null!;
 
     public static void Load(string modPath, UnityModManager.ModEntry.ModLogger logger)
     {
-        // Built in too, so that there is always a rulebook to fall back to. A file of the same name replaces it.
+        // Built in too, so that there is always a rulebook to fall back to. A file with the same "name" replaces it.
         using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream($"{DEFAULT}.json")!)
         using (var reader = new StreamReader(stream))
             Loaded[DEFAULT] = _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
         var folder = Path.Combine(modPath, "Rulebooks");
-        foreach (var file in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
+        // The mod's own file first, so that a copy of it which kept the name is the one reported.
+        var files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
+            .OrderBy(file => !Path.GetFileNameWithoutExtension(file).Equals(DEFAULT, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(file => file, StringComparer.OrdinalIgnoreCase);
+        var fromFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var file in files)
         {
-            var name = Path.GetFileNameWithoutExtension(file);
             try
             {
-                Loaded[name] = Rulebook.Parse(File.ReadAllText(file));
+                var rulebook = Rulebook.Parse(File.ReadAllText(file));
+                if (!fromFiles.Add(rulebook.Name)) throw new FormatException($"Another file already has the name \"{rulebook.Name}\".");
+                Loaded[rulebook.Name] = rulebook;
             }
             catch (Exception e)
             {
-                Broken[name] = $"{Path.GetFileName(file)} has an error. {e.Message}";
+                Broken[Path.GetFileNameWithoutExtension(file)] = $"{Path.GetFileName(file)} has an error. {e.Message}";
                 logger.Error($"Rulebook {file} is not used. {e.Message}");
             }
         }
@@ -57,7 +64,7 @@ internal static class Rulebooks
         return Loaded.TryGetValue(name, out var rulebook)
             ? rulebook.Warning()
             : $"You do not have the rulebook \"{name}\", so signals show \"{DEFAULT}\". " +
-              $"Put {name}.json in the mod's Rulebooks folder and restart the game.";
+              "Put its file in the mod's Rulebooks folder and restart the game.";
     }
 
     /// <summary>The named rulebook, or the default one if we do not have it or cannot use it yet.</summary>

@@ -1,4 +1,6 @@
 {
+  // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
+  "name": "test",
   "signalType": "route",
   "controlPoint": {
     "mast1": {
@@ -19,8 +21,8 @@
       "DivergingApproachDiverging": ["Y", "Y"],
       "Restricting": ["R", "L"]
     },
+    // Stand-in: no signal has three heads of its own yet.
     "mast3": {
-      "description": "Stand-in: no signal has three heads yet. Mostly the two head aspects with a red third head.",
       "Stop": ["R", "R", "R"],
       "Clear": ["G", "R", "R"],
       "Approach": ["Y", "R", "R"],

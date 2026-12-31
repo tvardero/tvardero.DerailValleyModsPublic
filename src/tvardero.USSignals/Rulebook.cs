@@ -17,13 +17,13 @@ internal enum SignallingType
 }
 
 /// <summary>
-/// What the heads of a signal show for each indication, with a set for each <see cref="SignalType" />, read from a JSON file. The
-/// README describes it. B&amp;O signals have their own aspects and do not use it.
+/// What the heads of a signal show for each indication, with a set for each <see cref="SignalType" />, read from a JSON file that
+/// may have // comments. The README describes it. B&amp;O signals have their own aspects and do not use it.
 /// </summary>
 internal sealed class Rulebook
 {
     private const string SIGNAL_TYPE = "signalType";
-    private const string DESCRIPTION = "description";
+    private const string NAME = "name";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
     private const string STOP = "Stop";
@@ -57,6 +57,9 @@ internal sealed class Rulebook
     // A row has a head for each of the signal's, from the top.
     private readonly Dictionary<SignalType, Dictionary<string, HeadState[]>> _sets = [];
 
+    /// <summary>What the options list the rulebook as.</summary>
+    public string Name { get; private set; } = "";
+
     public SignallingType Type { get; private set; }
 
     /// <summary>Whether distant signals are wanted: the file has their group. Nothing places them yet.</summary>
@@ -76,15 +79,15 @@ internal sealed class Rulebook
     public static Rulebook Parse(string text)
     {
         var root = JObject.Parse(text);
-        var rulebook = new Rulebook { Type = ReadType(root) };
+        var rulebook = new Rulebook { Name = ReadName(root), Type = ReadType(root) };
 
-        OnlyKeys(root, SIGNAL_TYPE, DESCRIPTION, CONTROL_POINT, ABS, DISTANT);
+        OnlyKeys(root, NAME, SIGNAL_TYPE, CONTROL_POINT, ABS, DISTANT);
         rulebook.HasDistant = root[DISTANT] != null;
         rulebook.HasAbs = root[ABS] != null;
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
         var sets = Object(root, CONTROL_POINT);
-        OnlyKeys(sets, [..types.Select(t => t.Key()), DESCRIPTION]);
+        OnlyKeys(sets, types.Select(t => t.Key()).ToArray());
 
         foreach (var type in types)
         {
@@ -156,6 +159,13 @@ internal sealed class Rulebook
             : $"There is no {string.Join("; no ", missing)}. Those signals show something more restrictive instead.";
     }
 
+    private static string ReadName(JObject root)
+    {
+        var token = root[NAME] ?? throw Error(root, $"there is no \"{NAME}\"");
+        var name = token.Type == JTokenType.String ? ((string)token!).Trim() : "";
+        return name.Length > 0 ? name : throw Error(token, "expected the name of the rulebook in quotes");
+    }
+
     private static SignallingType ReadType(JObject root)
     {
         var token = root[SIGNAL_TYPE] ?? throw Error(root, $"there is no \"{SIGNAL_TYPE}\"");
@@ -178,7 +188,7 @@ internal sealed class Rulebook
             SignallingType.Speed => SpeedAspects,
             _ => Enum.GetNames(typeof(Indication)),
         };
-        OnlyKeys(set, [..names, DESCRIPTION]);
+        OnlyKeys(set, names);
         // A signal cannot show every combination of speeds, so only stop is certain to be needed.
         foreach (var name in names) Read(set, name, type == SignallingType.Speed ? name == STOP : !Optional.Keys.Any(o => o.ToString() == name));
         return rows;

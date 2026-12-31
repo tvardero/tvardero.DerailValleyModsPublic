@@ -21,9 +21,11 @@ The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for 
 searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 
 A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
-To make your own, copy `Rulebooks/test.json` in the mod's folder under another name, edit it, restart the game and select it in
+To make your own, copy `Rulebooks/test.json` in the mod's folder to another file, change its `name`, edit it, restart the game and select it in
 the options. A rulebook cannot add aspect names or heads. B&O signals do not use it.
 
+- `name` is what the options list the rulebook as. No two files may have the same one.
+- The file is JSON with `//` comments.
 - `signalType` says which aspect names the file has:
   - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `ApproachDiverging`,
     `DivergingApproachDiverging`, `Restricting`. `ApproachDiverging`, `DivergingApproachDiverging` and `Restricting` are optional,
@@ -56,7 +58,6 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
   is built yet. Once they are, changing this will need a save reload.
 - A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
   off, `FR`, `FY`, `FG`, `FL` flashing.
-- A `description` text is allowed in the file and in a set.
 
 A signal's type is decided from its routes before the rulebook is looked at. If it can show an optional aspect that its set
 has no row for, it follows the next bigger set that has one, and gets that many heads: `mast1`, `mast2`, `mast3`, or
@@ -71,7 +72,7 @@ A change of train length moves signals only when a save is loaded.
 In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, signal styles
 and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
 player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
-Files of the same name should be the same on every machine.
+Rulebooks with the same name should be the same on every machine.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf with only diverging routes has one head. Only signals at
