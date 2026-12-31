@@ -2,7 +2,6 @@ using System.Reflection;
 using Signals.Common;
 using Signals.Common.Aspects;
 using tvardero.USSignals.DvSignals;
-using tvardero.USSignals.Hud;
 using tvardero.USSignals.Placement;
 using UnityEngine;
 using UnityModManagerNet;
@@ -137,7 +136,7 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>DV Signals reads the image of the current aspect when the player points at the signal.</summary>
     private void SetHoverImages(SignalStyle style)
     {
-        Sprite Image(Indication indication) => HudIcons.Get(_builtStyle, Dwarf, indication, style.Markers, style.HeadsFor(indication));
+        Sprite Image(Indication indication) => style.HoverImage(indication);
 
         GetComponent<SignalDefinition>().OffStateHUDSprite = Image(Indication.Stop);
 

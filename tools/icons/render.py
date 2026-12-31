@@ -43,8 +43,12 @@ class Icon:
         self.line((x, top), (x, bottom - 8), 9, BLACK)
         self.polygon([(x - half, bottom), (x - 5, bottom - 20), (x + 5, bottom - 20), (x + half, bottom)], BLACK)
 
-    def save(self, name):
+    def save(self, name, rim=True):
+        """Without a rim the picture is a layer to put on another one."""
         image = self.image.resize((W, self.height), Image.LANCZOS)
+        if not rim:
+            image.save(os.path.join(OUT, name + '.png'), optimize=True)
+            return
         # A white rim, so that the black drawing also shows against a dark background.
         rim = image.getchannel('A').filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(.6))
         under = Image.new('RGBA', image.size, WHITE + (0,))
@@ -90,33 +94,48 @@ def semaphore(dwarf, heads):
     return icon
 
 
-def colour_position(kind, indication):
-    """B&O: the angle of the lit pair and its colour, a marker above (straight) or below (diverging) the target."""
-    dwarf = kind.startswith('dwarf')
-    icon = Icon(height(dwarf))
-    centre, target, marker = (74, 36, 56) if dwarf else (96, 50, 74)
-    icon.mast(64, centre - marker, dwarf)
+def colour_position(dwarf):
+    """B&O pictures come in layers, which Hud/HudIcons.cs puts together: the signal with the marker lamps it has above and
+    below, dark, then one picture for each thing that can be lit. Yields the name and picture of each."""
+    kind = 'cpl_dwarf' if dwarf else 'cpl_mast'
+    centre, target, row, step = (74, 36, 56, 34) if dwarf else (96, 50, 74, 36)
+    rows = dict(T=centre - row, B=centre + row)
+    places = dict(L=64 - step, M=64, R=64 + step)
 
-    def lamp(x, y, r, colour):
+    def lamp(icon, x, y, r, colour):
         icon.circle(x, y, r, COLOURS[colour] if colour else (70, 74, 80))
 
-    icon.circle(64, centre, target, BLACK)
-    lit = dict(Clear='G', DivergingClear='G', Approach='Y', DivergingApproach='Y', Restricting='L', Stop='R')[indication]
-    for colour, degrees in (('G', 90), ('Y', 45), ('R', 0), ('L', 135)):
+    def pair(icon, degrees, colour):
         x = target * .68 * math.cos(math.radians(degrees))
         y = target * .68 * math.sin(math.radians(degrees))
         for side in (1, -1):
-            lamp(64 + side * x, centre - side * y, target * .2, colour if colour == lit else None)
+            lamp(icon, 64 + side * x, centre - side * y, target * .2, colour)
 
-    markers = []
-    if not kind.endswith('B'):           # no straight route: no marker above
-        markers.append((-marker, ('Clear', 'Approach')))
-    if not kind.endswith('1'):
-        markers.append((marker, ('DivergingClear', 'DivergingApproach')))
-    for offset, on in markers:
-        icon.circle(64, centre + offset, 14, BLACK)
-        lamp(64, centre + offset, 9, 'L' if indication in on else None)
-    return icon
+    pairs = (('G', 90), ('Y', 45), ('R', 0), ('L', 135))
+    for top, bottom in product(('', 'M', 'LM', 'MR', 'LMR'), repeat=2):
+        icon = Icon(height(dwarf))
+        icon.mast(64, rows['T'], dwarf)
+        icon.circle(64, centre, target, BLACK)
+        for _, degrees in pairs:
+            pair(icon, degrees, None)
+        for y, lamps in ((rows['T'], top), (rows['B'], bottom)):
+            at = [places[p] for p in lamps]
+            if at:
+                icon.line((min(at + [64]), y), (max(at + [64]), y), 7, BLACK)
+            for x in at:
+                icon.circle(x, y, 14, BLACK)
+                lamp(icon, x, y, 9, None)
+        yield f'{kind}_base_{top or "0"}_{bottom or "0"}', icon, True
+
+    for colour, degrees in pairs:
+        icon = Icon(height(dwarf))
+        pair(icon, degrees, colour)
+        yield f'{kind}_pair_{colour}', icon, False
+
+    for (tag, y), (place, x) in product(rows.items(), places.items()):
+        icon = Icon(height(dwarf))
+        lamp(icon, x, y, 9, 'Y' if place == 'R' else 'L')
+        yield f'{kind}_lamp_{tag}{place}', icon, False
 
 
 def main():
@@ -130,9 +149,9 @@ def main():
             for heads in product(STATES, repeat=count):
                 paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
 
-    for kind in ('mast1', 'mast2', 'mastB', 'dwarf1', 'dwarf2', 'dwarfB'):
-        for indication in ('Stop', 'Clear', 'Approach', 'DivergingClear', 'DivergingApproach', 'Restricting'):
-            colour_position(kind, indication).save(f'cpl_{kind}_{indication}')
+    for dwarf in (False, True):
+        for name, icon, rim in colour_position(dwarf):
+            icon.save(name, rim)
 
 
 main()

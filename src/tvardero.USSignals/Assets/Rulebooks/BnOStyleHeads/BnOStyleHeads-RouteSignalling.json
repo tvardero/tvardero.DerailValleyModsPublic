@@ -1,0 +1,29 @@
+// What B&O colour position signals show with a rulebook of signalType "route". The first word of a row is the light of the
+// main head (R, Y, G, L lunar, O off, F in front for flashing), then the marker lamps that are lit: T above or B below the
+// head, L left, M middle or R right.
+{
+  "name": "BnOStyleHeads-RouteSignalling",
+  "signalType": "route",
+  "controlPoint": {
+    "mast": {
+      "Stop": ["R"],
+      "Clear": ["G", "TM"],
+      "Approach": ["Y", "TM"],
+      "ApproachDiverging": ["G", "TL"],
+      "DivergingClear": ["G", "BM"],
+      "DivergingApproach": ["Y", "BM"],
+      "DivergingApproachDiverging": ["G", "BL"],
+      "Restricting": ["L"]
+    },
+    "dwarf": {
+      "Stop": ["R"],
+      "Clear": ["G", "TM"],
+      "Approach": ["Y", "TM"],
+      "ApproachDiverging": ["G", "TL"],
+      "DivergingClear": ["G", "BM"],
+      "DivergingApproach": ["Y", "BM"],
+      "DivergingApproachDiverging": ["G", "BL"],
+      "Restricting": ["L"]
+    }
+  }
+}

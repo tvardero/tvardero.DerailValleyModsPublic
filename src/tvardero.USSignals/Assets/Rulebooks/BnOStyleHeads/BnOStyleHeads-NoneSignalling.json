@@ -1,0 +1,20 @@
+// What B&O colour position signals show with a rulebook of signalType "none". Rows are written as in
+// BnOStyleHeads-RouteSignalling.json.
+{
+  "name": "BnOStyleHeads-NoneSignalling",
+  "signalType": "none",
+  "controlPoint": {
+    "mast": {
+      "Stop": ["R"],
+      "Clear": ["G", "TM"],
+      "Approach": ["Y", "TM"],
+      "Restricting": ["L"]
+    },
+    "dwarf": {
+      "Stop": ["R"],
+      "Clear": ["G", "TM"],
+      "Approach": ["Y", "TM"],
+      "Restricting": ["L"]
+    }
+  }
+}

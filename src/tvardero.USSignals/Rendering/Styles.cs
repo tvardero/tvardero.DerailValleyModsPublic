@@ -1,3 +1,4 @@
+using tvardero.USSignals.Hud;
 using tvardero.USSignals.Placement;
 using UnityEngine;
 
@@ -40,6 +41,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>What went wrong while building signals, for the options.</summary>
     public static readonly HashSet<string> Errors = [];
 
+    private HeadStyle _headStyle;
+    private bool _dwarf;
+
     /// <summary>How many heads this signal is built with.</summary>
     public int Heads { get; private set; }
 
@@ -52,12 +56,22 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, RouteReach reach, ModelLibrary models,
                                      GameGlare glare, Transform root)
     {
+        // B&O signals have their own aspects, and always the one head.
+        if (style == HeadStyle.ColourPosition)
+        {
+            var position = new ColourPositionStyle(dwarf, reach, Rulebooks.ColourPosition(rulebook), models, glare, root)
+            {
+                _headStyle = style, _dwarf = dwarf, _reach = reach, Heads = 1,
+            };
+            return position;
+        }
+
         // The rulebook picks the model from what a signal here can show. Each of its heads gets a chamber for everything it can
-        // then show. B&O signals do not follow rulebooks.
+        // then show.
         var possible = reach.PossibleOnes().ToArray();
         var choice = rulebook.Choose(dwarf, possible);
         var type = choice.Type;
-        var stuck = style != HeadStyle.ColourPosition && choice.Unfit != null;
+        var stuck = choice.Unfit != null;
         if (stuck)
         {
             var error = $"Rulebook \"{rulebook.Name}\" has no {(dwarf ? "dwarf" : "mast")} for the aspect set "
@@ -74,10 +88,11 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
-            HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, reach, models, glare, root),
             HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
             _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
         };
+        created._headStyle = style;
+        created._dwarf = dwarf;
         created._type = type;
         created._first = first;
         created.Stuck = stuck;
@@ -114,8 +129,8 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         _ => HeadColour.Red,
     };
 
-    /// <summary>Which marker lamps tell the route: the suffix of B&O hover images.</summary>
-    public virtual string Markers => "";
+    /// <summary>The picture of the signal showing the indication.</summary>
+    public virtual Sprite HoverImage(Indication indication) => HudIcons.Get(_headStyle, _dwarf, HeadsFor(indication));
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication) => _rulebook
@@ -123,6 +138,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         .Skip(_first)
         .Take(Heads)
         .ToArray();
+
+    /// <summary>The indication as this signal can show it.</summary>
+    protected Indication Fitted(Indication indication) => _reach.Fit(indication);
 
     public virtual void Show(Indication indication)
     {
@@ -330,44 +348,92 @@ internal sealed class SearchlightStyle : SignalStyle
 }
 
 /// <summary>
-/// B&amp;O colour position light: a pair of lamps gives colour and angle, and a marker lamp above (straight) or below (diverging)
-/// gives the route.
+/// B&amp;O colour position light: a pair of lamps gives colour and angle, and marker lamps above and below it tell more, as
+/// the B&amp;O rulebook has it.
 /// </summary>
 internal sealed class ColourPositionStyle : SignalStyle
 {
+    // What the models come with. The smallest that has all a signal can light is used.
+    private static readonly string[] Pairs = ["YR", "GYR", "YRL", "GYRL"];
+    private static readonly string[] Bars = ["M", "LM", "MR", "LMR"];
+
+    private static readonly (string Top, string Bottom)[] DwarfMarkers =
+    [
+        ("", ""), ("M", ""), ("", "M"), ("M", "M"), ("LM", ""), ("", "LM"), ("LM", "M"), ("M", "LM"), ("LM", "LM"), ("LMR", "LMR"),
+    ];
+
+    private readonly bool _isDwarf;
+    private readonly CplRulebook _book;
     private readonly List<(char Pair, SignalLamp Lamp)> _main = [];
+    private readonly List<(CplMarkers Marker, SignalLamp Lamp)> _markers = [];
     private readonly SignalLamp[] _target;
-    private SignalLamp? _markerTop;
-    private SignalLamp? _markerBottom;
+
+    /// <summary>The marker lamps above and below the head that the signal is built with.</summary>
+    private readonly string _top;
+
+    private readonly string _bottom;
 
     public override float ExtraTrackDistance => 0.2f;
 
-    public override string Markers => _markerBottom == null ? "1" : _markerTop == null ? "B" : "2";
-
-    public ColourPositionStyle(bool dwarf, RouteReach reach, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public ColourPositionStyle(bool dwarf, RouteReach reach, CplRulebook book, ModelLibrary models, GameGlare glare, Transform root)
+        : base(models, glare, root)
     {
-        var straight = reach.Possible(Indication.Approach);
-        var diverging = reach.Possible(Indication.DivergingApproach);
-        // The green pair is covered where no route can ever be clear, the lunar one where the signal never shows restricting.
-        var clear = reach.Possible(Indication.Clear) || reach.Possible(Indication.DivergingClear);
-        var pairs = (clear ? "GYR" : "YR") + (reach.Possible(Indication.Restricting) ? "L" : "");
+        _isDwarf = dwarf;
+        _book = book;
+
+        // Pairs and marker lamps that can never light are left out, and the red pair is always there.
+        var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i)).ToArray();
+        var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour)).Append('R')
+            .ToArray();
+        var lit = aspects.Aggregate(CplMarkers.None, (all, a) => all | a.Markers);
+        var pairs = Pairs.First(p => colours.All(p.Contains));
+        var top = Positions(lit, 'T');
+        var bottom = Positions(lit, 'B');
 
         if (dwarf)
         {
-            var model = Spawn($"CPL_Dwarf_{pairs}_{(straight ? "M" : "0")}_{(diverging ? "M" : "0")}");
+            (_top, _bottom) = DwarfMarkers.First(m => top.All(m.Top.Contains) && bottom.All(m.Bottom.Contains));
+            // A head without any marker lamps has no model of its own, so it keeps the middle one above.
+            if (_top.Length + _bottom.Length == 0) _top = "M";
+            var model = Spawn($"CPL_Dwarf_{pairs}_{(_top.Length > 0 ? _top : "0")}_{(_bottom.Length > 0 ? _bottom : "0")}");
             AddPairs(model, pairs);
-            if (straight) _markerTop = Marker(model, "Lens_T2");
-            if (diverging) _markerBottom = Marker(model, "Lens_B2");
-            _target = _main.Select(m => m.Lamp).ToArray();
-            return;
+            foreach (var position in _top) AddMarker(model, 'T', position, 'T');
+            foreach (var position in _bottom) AddMarker(model, 'B', position, 'B');
+        }
+        else
+        {
+            var mast = Spawn("CPL_Mast");
+            AddPairs(Spawn($"CPL_Head_{pairs}", mast.Mounts["Mount_Top"]), pairs);
+            _top = top.Length > 0 ? Bars.First(b => top.All(b.Contains)) : "";
+            _bottom = bottom.Length > 0 ? Bars.First(b => bottom.All(b.Contains)) : "";
+            AddBar(mast, "Mount_Bar_Top", 'T', _top);
+            AddBar(mast, "Mount_Bar_Bottom", 'B', _bottom);
         }
 
-        var mast = Spawn("CPL_Mast");
-        AddPairs(Spawn($"CPL_Head_{pairs}", mast.Mounts["Mount_Top"]), pairs);
         _target = _main.Select(m => m.Lamp).ToArray();
-        // Route signalling only ever lights the middle marker lamps, so the bars are built without the others.
-        if (straight) _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
-        if (diverging) _markerBottom = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Bottom"]), "Lens_2");
+    }
+
+    /// <summary>Which of L, M and R are lit above (T) or below (B).</summary>
+    private static string Positions(CplMarkers lit, char row) =>
+        string.Concat("LMR".Where(position => (lit & Marker(row, position)) != 0));
+
+    private static CplMarkers Marker(char row, char position) => (CplMarkers)Enum.Parse(typeof(CplMarkers), $"{row}{position}");
+
+    private void AddBar(SpawnedModel mast, string mount, char row, string positions)
+    {
+        if (positions.Length == 0) return;
+
+        var bar = Spawn($"CPL_SpeedBar_{positions}", mast.Mounts[mount]);
+        foreach (var position in positions) AddMarker(bar, row, position, null);
+    }
+
+    /// <summary>The lenses are numbered from the left, and on dwarfs also named after their row.</summary>
+    private void AddMarker(SpawnedModel model, char row, char position, char? prefix)
+    {
+        var renderer = model.Renderer($"Lens_{prefix}{"LMR".IndexOf(position) + 1}");
+        var lamp = SignalLamp.ForLens(renderer, position == 'R' ? LampColours.Yellow : LampColours.Lunar, Glare);
+        _markers.Add((Marker(row, position), lamp));
+        Lamps.Add(lamp);
     }
 
     private void AddPairs(SpawnedModel model, string pairs)
@@ -384,30 +450,20 @@ internal sealed class ColourPositionStyle : SignalStyle
         }
     }
 
-    private SignalLamp Marker(SpawnedModel model, string lens)
-    {
-        var lamp = SignalLamp.ForLens(model.Renderer(lens), LampColours.Lunar, Glare);
-        Lamps.Add(lamp);
-        return lamp;
-    }
+    // There are no heads of a rulebook model to look up.
+    public override void Show(Indication indication) => Indication = Fitted(indication);
+
+    public override Sprite HoverImage(Indication indication) =>
+        HudIcons.ColourPosition(_isDwarf, _top, _bottom, _book.Show(_isDwarf, Fitted(indication)));
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
-        var pair = Indication switch
-        {
-            Indication.Clear or Indication.DivergingClear => 'G',
-            // B&O has no lamps of its own yet for a next signal that diverges, so it shows approach.
-            Indication.Approach or Indication.DivergingApproach or Indication.ApproachDiverging or Indication.DivergingApproachDiverging => 'Y',
-            Indication.Restricting => 'L',
-            _ => 'R',
-        };
-
-        foreach (var (name, lamp) in _main) lamp.Wanted = name == pair;
+        var aspect = _book.Show(_isDwarf, Indication);
+        var lit = aspect.Light.Colour != HeadColour.Off && (!aspect.Light.Flashing || FlashOn);
+        foreach (var (name, lamp) in _main) lamp.Wanted = lit && name == Letter(aspect.Light.Colour);
         Select(_target);
 
-        if (_markerTop != null) _markerTop.On = Indication is Indication.Clear or Indication.Approach or Indication.ApproachDiverging;
-        if (_markerBottom != null) _markerBottom.On = Indication is Indication.DivergingClear or Indication.DivergingApproach
-                or Indication.DivergingApproachDiverging;
+        foreach (var (marker, lamp) in _markers) lamp.On = (aspect.Markers & marker) != 0;
 
         base.Tick(deltaTime, settings, eye);
     }

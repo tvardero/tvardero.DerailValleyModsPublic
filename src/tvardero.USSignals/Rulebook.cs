@@ -6,7 +6,7 @@ namespace tvardero.USSignals;
 /// <summary>What a rulebook's signals tell the driver, which decides the aspect names it has.</summary>
 internal enum SignallingType
 {
-    /// <summary>Only whether to go on: neither the route nor a speed, and no restricting.</summary>
+    /// <summary>Only whether to go on, or at restricting: neither the route nor a speed.</summary>
     None,
 
     /// <summary>The speed to run at. The mod cannot work out route speeds yet, so such a rulebook is checked but not used.</summary>
@@ -24,7 +24,7 @@ internal readonly record struct ModelChoice(SignalType Type, string[]? Unfit = n
 
 /// <summary>
 /// The signal models a signal can be built as, with what their heads show for each indication, read from a JSON file that
-/// may have // comments. The README describes it. B&amp;O signals have their own aspects and do not use it.
+/// may have // comments. The README describes it. B&amp;O signals have their own files, see <see cref="CplRulebook" />.
 /// </summary>
 internal sealed class Rulebook
 {
@@ -103,7 +103,7 @@ internal sealed class Rulebook
     /// <param name="possible">What a signal here can ever show.</param>
     public ModelChoice Choose(bool dwarf, IEnumerable<Indication> possible)
     {
-        var needed = possible.Select(RowName).Distinct().ToArray();
+        var needed = possible.Select(i => RowName(Type, i)).Distinct().ToArray();
         var models = _models.Where(m => m.Type.IsDwarf() == dwarf).ToArray();
 
         foreach (var model in models)
@@ -142,32 +142,39 @@ internal sealed class Rulebook
     }
 
     /// <summary>What each head of a model shows, from the top.</summary>
-    public HeadState[] Show(SignalType type, Indication indication) => _models.First(m => m.Type == type).Rows[RowName(indication)];
+    public HeadState[] Show(SignalType type, Indication indication) => _models.First(m => m.Type == type).Rows[RowName(Type, indication)];
 
     /// <summary>The name of the row for an indication.</summary>
-    private string RowName(Indication indication) => Type != SignallingType.None
+    public static string RowName(SignallingType type, Indication indication) => type != SignallingType.None
         ? indication.ToString()
-        // Without a signalling type there is only whether to go on.
+        // Without a signalling type the route makes no difference.
         : indication switch
         {
             Indication.DivergingClear or Indication.ApproachDiverging or Indication.DivergingApproachDiverging => CLEAR,
             Indication.DivergingApproach => APPROACH,
-            Indication.Restricting => STOP,
             _ => indication.ToString(),
         };
+
+    /// <summary>The rows a set of the signalling type may have.</summary>
+    public static string[] RowNames(SignallingType type) => type switch
+    {
+        SignallingType.None => [CLEAR, APPROACH, STOP, RESTRICTING],
+        SignallingType.Speed => SpeedAspects,
+        _ => Enum.GetNames(typeof(Indication)),
+    };
 
     /// <summary>What a player should know about a rulebook that loads, or null.</summary>
     public string? Warning() =>
         Usable ? null : $"Speed signalling is not available yet, so signals show \"{Rulebooks.DEFAULT}\".";
 
-    private static string ReadName(JObject root)
+    internal static string ReadName(JObject root)
     {
         var token = root[NAME] ?? throw Error(root, $"there is no \"{NAME}\"");
         var name = token.Type == JTokenType.String ? ((string)token!).Trim() : "";
         return name.Length > 0 ? name : throw Error(token, "expected the name of the rulebook in quotes");
     }
 
-    private static SignallingType ReadType(JObject root)
+    internal static SignallingType ReadType(JObject root)
     {
         var token = root[SIGNAL_TYPE] ?? throw Error(root, $"there is no \"{SIGNAL_TYPE}\"");
         return (token.Type == JTokenType.String ? (string)token! : "") switch
@@ -183,12 +190,7 @@ internal sealed class Rulebook
     {
         var rows = new Dictionary<string, HeadState[]>();
 
-        var names = type switch
-        {
-            SignallingType.None => [CLEAR, APPROACH, STOP],
-            SignallingType.Speed => SpeedAspects,
-            _ => Enum.GetNames(typeof(Indication)),
-        };
+        var names = RowNames(type);
         OnlyKeys(set, names);
         // Which rows a model has decides where it can stand. Stop is what every signal needs.
         foreach (var name in names) Read(set, name, name == STOP);
@@ -209,7 +211,7 @@ internal sealed class Rulebook
         return list.Select(Head).ToArray();
     }
 
-    private static HeadState Head(JToken token)
+    internal static HeadState Head(JToken token)
     {
         var word = token.Type == JTokenType.String ? (string)token! : "";
         return word.ToUpperInvariant() switch
@@ -227,21 +229,21 @@ internal sealed class Rulebook
         };
     }
 
-    private static JObject Object(JObject parent, string key)
+    internal static JObject Object(JObject parent, string key)
     {
         var token = parent[key] ?? throw Error(parent, $"there is no \"{key}\"");
         return token as JObject ?? throw Error(token, "expected an object in { }");
     }
 
     /// <summary>Catches misspelled names, which would otherwise be silently ignored.</summary>
-    private static void OnlyKeys(JObject parent, params string[] keys)
+    internal static void OnlyKeys(JObject parent, params string[] keys)
     {
         foreach (var property in parent.Properties())
             if (!keys.Contains(property.Name))
                 throw Error(property, $"unknown name, expected one of: {string.Join(", ", keys)}");
     }
 
-    private static FormatException Error(JToken at, string problem)
+    internal static FormatException Error(JToken at, string problem)
     {
         var where = at.Path.Length > 0 ? at.Path : "top level";
         return new FormatException($"Line {((IJsonLineInfo)at).LineNumber}, {where}: {problem}.");

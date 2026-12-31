@@ -1,8 +1,12 @@
+using tvardero.USSignals.Rendering;
 using UnityModManagerNet;
 
 namespace tvardero.USSignals;
 
-/// <summary>The rulebooks there are to choose from: the built-in one and the files in the mod's Rulebooks folder.</summary>
+/// <summary>
+/// The rulebooks there are to choose from: the built-in one and the files in the mod's Rulebooks folder. The B&amp;O aspects
+/// are in its BnOStyleHeads folder, and are not among them.
+/// </summary>
 internal static class Rulebooks
 {
     public const string DEFAULT = "test";
@@ -17,6 +21,8 @@ internal static class Rulebooks
     /// <summary>The one inside the DLL, for when a file with the default name cannot be used.</summary>
     private static Rulebook _builtIn = null!;
 
+    private static readonly Dictionary<SignallingType, CplRulebook> Cpl = [];
+
     public static void Load(string modPath, UnityModManager.ModEntry.ModLogger logger)
     {
         // Built in too, so that there is always a rulebook to fall back to. A file with the same "name" replaces it.
@@ -25,6 +31,8 @@ internal static class Rulebooks
             Loaded[DEFAULT] = _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
         var folder = Path.Combine(modPath, "Rulebooks");
+        foreach (var type in new[] { SignallingType.Route, SignallingType.None }) LoadCpl(Path.Combine(folder, "BnOStyleHeads"), type, logger);
+
         // The mod's own file first, so that a copy of it which kept the name is the one reported.
         var files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
             .OrderBy(file => !Path.GetFileNameWithoutExtension(file).Equals(DEFAULT, StringComparison.OrdinalIgnoreCase))
@@ -55,6 +63,33 @@ internal static class Rulebooks
 
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
+
+    /// <summary>The built-in B&amp;O file, or the one in the folder if it can be used.</summary>
+    private static void LoadCpl(string folder, SignallingType type, UnityModManager.ModEntry.ModLogger logger)
+    {
+        var name = CplRulebook.FileName(type);
+        using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream(name)!)
+        using (var reader = new StreamReader(stream))
+            Cpl[type] = CplRulebook.Parse(reader.ReadToEnd(), type);
+
+        var file = Path.Combine(folder, name);
+        if (!File.Exists(file)) return;
+
+        try
+        {
+            Cpl[type] = CplRulebook.Parse(File.ReadAllText(file), type);
+        }
+        catch (Exception e)
+        {
+            var error = $"{name} has an error, so B&O signals use the built-in one. {e.Message}";
+            SignalStyle.Errors.Add(error);
+            logger.Error(error);
+        }
+    }
+
+    /// <summary>The B&amp;O aspects that go with a rulebook. There is no file for speed signalling yet.</summary>
+    public static CplRulebook ColourPosition(Rulebook rulebook) =>
+        Cpl[rulebook.Type == SignallingType.None ? SignallingType.None : SignallingType.Route];
 
     /// <summary>Why the named rulebook is not the one in effect, or null if it is.</summary>
     public static string? Problem(string name)

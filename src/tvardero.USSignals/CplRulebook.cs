@@ -1,0 +1,79 @@
+using Newtonsoft.Json.Linq;
+
+namespace tvardero.USSignals;
+
+/// <summary>The marker lamps of a B&amp;O signal: above (T) or below (B) the head, left, middle or right.</summary>
+[Flags]
+internal enum CplMarkers
+{
+    None = 0,
+    TL = 1,
+    TM = 2,
+    TR = 4,
+    BL = 8,
+    BM = 16,
+    BR = 32,
+}
+
+/// <summary>What a B&amp;O signal shows: the light of its main head and the marker lamps that are lit.</summary>
+internal readonly record struct CplAspect(HeadState Light, CplMarkers Markers);
+
+/// <summary>
+/// The aspects of B&amp;O colour position signals. They have their own files, one for each signalling type, which are not
+/// among the rulebooks to choose from: the signalType of the chosen rulebook decides which is used.
+/// </summary>
+internal sealed class CplRulebook
+{
+    private readonly Dictionary<string, CplAspect> _mast = [];
+    private readonly Dictionary<string, CplAspect> _dwarf = [];
+
+    public SignallingType Type { get; private set; }
+
+    public static string FileName(SignallingType type) => $"BnOStyleHeads-{type}Signalling.json";
+
+    /// <exception cref="Newtonsoft.Json.JsonReaderException">The text is not JSON.</exception>
+    /// <exception cref="FormatException">The text is not a whole rulebook of the type.</exception>
+    public static CplRulebook Parse(string text, SignallingType type)
+    {
+        var root = JObject.Parse(text);
+        Rulebook.ReadName(root);
+        var rulebook = new CplRulebook { Type = Rulebook.ReadType(root) };
+        if (rulebook.Type != type) throw Rulebook.Error(root, $"this file is for the signalType \"{type.ToString().ToLowerInvariant()}\"");
+
+        Rulebook.OnlyKeys(root, "name", "signalType", "controlPoint");
+        var models = Rulebook.Object(root, "controlPoint");
+        Rulebook.OnlyKeys(models, "mast", "dwarf");
+        Read(Rulebook.Object(models, "mast"), rulebook._mast, type);
+        Read(Rulebook.Object(models, "dwarf"), rulebook._dwarf, type);
+        return rulebook;
+    }
+
+    public CplAspect Show(bool dwarf, Indication indication) => (dwarf ? _dwarf : _mast)[Rulebook.RowName(Type, indication)];
+
+    private static void Read(JObject set, Dictionary<string, CplAspect> rows, SignallingType type)
+    {
+        var names = Rulebook.RowNames(type);
+        Rulebook.OnlyKeys(set, names);
+
+        foreach (var name in names)
+        {
+            var token = set[name] ?? throw Rulebook.Error(set, $"there is no {name}");
+            if (token is not JArray { Count: > 0 } list)
+                throw Rulebook.Error(token, "expected a list in [ ] of the head's light and then the lit marker lamps");
+
+            var markers = CplMarkers.None;
+            foreach (var word in list.Skip(1)) markers |= Marker(word);
+            rows[name] = new CplAspect(Rulebook.Head(list[0]), markers);
+        }
+    }
+
+    private static CplMarkers Marker(JToken token)
+    {
+        var word = token.Type == JTokenType.String ? ((string)token!).ToUpperInvariant() : "";
+        foreach (CplMarkers marker in Enum.GetValues(typeof(CplMarkers)))
+            if (marker != CplMarkers.None && marker.ToString() == word)
+                return marker;
+
+        throw Rulebook.Error(token, "expected TL, TM, TR, BL, BM or BR");
+    }
+}

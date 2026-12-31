@@ -104,7 +104,9 @@ for lamps in ('M', 'LM', 'MR', 'LMR'):  # the game only uses M until speed signa
     export(f'CPL_SpeedBar_{lamps}', build.build_cpl_bar, lamps)
 for pairs in ('GYRL', 'YRL', 'GYR', 'YR'):
     export(f'CPL_Head_{pairs}', build.build_cpl, pairs)
-    for top, bottom in (('M', ''), ('', 'M'), ('M', 'M')):
+    # The marker lamps above and below, as Rendering/Styles.cs picks them.
+    for top, bottom in (('M', ''), ('', 'M'), ('M', 'M'), ('LM', ''), ('', 'LM'), ('LM', 'M'), ('M', 'LM'), ('LM', 'LM'),
+                        ('LMR', 'LMR')):
         export(f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}', build.build_cpl_dwarf, pairs, top, bottom)
 
 # Upper quadrant semaphore. Dwarf arms are separate models, so that each pair of arms needs no model of its own.

@@ -14,33 +14,64 @@ internal static class HudIcons
 
     public static void Setup(string modPath) => _folder = Path.Combine(modPath, "Icons");
 
-    /// <param name="markers">Which marker lamps a B&O signal has.</param>
     /// <param name="heads">What each head of the signal shows, from the top.</param>
-    public static Sprite Get(HeadStyle style, bool dwarf, Indication indication, string markers, params HeadState[] heads)
+    public static Sprite Get(HeadStyle style, bool dwarf, params HeadState[] heads)
     {
-        // B&O draws a diverging next signal as approach.
-        if (style == HeadStyle.ColourPosition)
-            indication = indication switch
-            {
-                Indication.ApproachDiverging => Indication.Approach,
-                Indication.DivergingApproachDiverging => Indication.DivergingApproach,
-                _ => indication,
-            };
+        var name = $"{(style == HeadStyle.Semaphore ? "semaphore" : "lights")}_{(dwarf ? "dwarf" : "mast")}_"
+                   + string.Join("_", heads.Select(Code));
+        return Sprites.TryGetValue(name, out var sprite) && sprite != null ? sprite : Make(name, Load(name));
+    }
 
-        var name = style == HeadStyle.ColourPosition
-            ? $"cpl_{(dwarf ? "dwarf" : "mast")}{markers}_{indication}"
-            : $"{(style == HeadStyle.Semaphore ? "semaphore" : "lights")}_{(dwarf ? "dwarf" : "mast")}_"
-              + string.Join("_", heads.Select(Code));
+    /// <summary>
+    /// B&amp;O pictures are put together from the signal as built and one picture for each thing that is lit, so that any
+    /// aspect of a B&amp;O rulebook can be drawn.
+    /// </summary>
+    /// <param name="top">The marker lamps the signal has above its head, of L, M and R.</param>
+    /// <param name="bottom">The same below.</param>
+    public static Sprite ColourPosition(bool dwarf, string top, string bottom, CplAspect aspect)
+    {
+        var kind = dwarf ? "cpl_dwarf" : "cpl_mast";
+        var lit = new List<string>();
+        // A flashing light is drawn lit, without the rays of the other styles.
+        if (aspect.Light.Colour != HeadColour.Off) lit.Add($"{kind}_pair_{Code(aspect.Light with { Flashing = false })}");
+        foreach (CplMarkers marker in Enum.GetValues(typeof(CplMarkers)))
+            if (marker != CplMarkers.None && (aspect.Markers & marker) != 0)
+                lit.Add($"{kind}_lamp_{marker}");
 
+        var built = $"{kind}_base_{(top.Length > 0 ? top : "0")}_{(bottom.Length > 0 ? bottom : "0")}";
+        var name = string.Join("+", lit.Prepend(built));
         if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
 
+        var texture = Load(built);
+        var pixels = texture.GetPixels32();
+        foreach (var layer in lit)
+        {
+            var over = Load(layer);
+            var above = over.GetPixels32();
+            for (var i = 0; i < pixels.Length; i++)
+                pixels[i] = Color32.Lerp(pixels[i], new Color32(above[i].r, above[i].g, above[i].b, 255), above[i].a / 255f);
+            UnityEngine.Object.Destroy(over);
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return Make(name, texture);
+    }
+
+    private static Texture2D Load(string name)
+    {
         var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
         texture.LoadImage(File.ReadAllBytes(Path.Combine(_folder, name + ".png")));
+        return texture;
+    }
+
+    private static Sprite Make(string name, Texture2D texture)
+    {
         texture.wrapMode = TextureWrapMode.Clamp;
         texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
 
         // DV Signals sizes the image by its pixels, and names its HUD element after the sprite.
-        sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+        var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
         sprite.name = "US " + name;
         sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
         Sprites[name] = sprite;

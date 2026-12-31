@@ -22,14 +22,14 @@ searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 
 A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
 To make your own, copy `Rulebooks/test.json` in the mod's folder to another file, change its `name`, edit it, restart the game and select it in
-the options. A rulebook cannot add aspect names or heads. B&O signals do not use it.
+the options. A rulebook cannot add aspect names or heads. B&O signals have their own files, described below.
 
 - `name` is what the options list the rulebook as. No two files may have the same one.
 - The file is JSON with `//` comments.
 - `signalType` says which aspect names the file has:
   - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `ApproachDiverging`,
     `DivergingApproachDiverging`, `Restricting`. Only `Stop` is required: the rows a model has decide where it is used.
-  - `none`: `Stop`, `Clear`, `Approach`. A diverging route shows plain clear or approach, and nothing shows restricting.
+  - `none`: `Stop`, `Clear`, `Approach`, `Restricting`. A diverging route shows plain clear or approach.
   - `speed`: not available yet. The file is checked, but signals show `test`. The names are an aspect matrix written flat:
     the speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then what the next signal calls for
     (`Clear`, `ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, or `Approach` when it is at stop),
@@ -72,6 +72,12 @@ and train length apply to everyone. Players' own saved settings are left as they
 player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
 Rulebooks with the same name should be the same on every machine.
 
+B&O signals take their aspects from `Rulebooks/BnOStyleHeads`, which is not in the options. The `signalType` of the chosen
+rulebook decides the file: `BnOStyleHeads-RouteSignalling.json` or `BnOStyleHeads-NoneSignalling.json`. A row is the light of the main head (the
+letters above), then the marker lamps that are lit: `T` above or `B` below the head, `L` left, `M` middle, `R` right (the right
+lamps are yellow, the others lunar), such as `["G", "TM"]`. These files need every row of their signalling type, for both `mast`
+and `dwarf`. A change takes a game restart. A file with an error is not used, and the options say where the error is.
+
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. Only signals at
 stations can show restricting. The others have no lens for it and stay at stop while their block is occupied, reserved or not.
@@ -111,7 +117,7 @@ Masts and dwarfs follow the same rules. A station signal into an occupied block 
 radio (signal reserving mode of DV Signals). It then shows restricting until the reservation runs out.
 
 Approach diverging and diverging approach diverging tell that the next signal is set for a diverging route. `test` has no
-one head lights for them or for diverging routes, so such signals get two heads. B&O shows approach for them. A signal with one head shows
+one head lights for them or for diverging routes, so such signals get two heads. B&O shows them with its left marker lamps. A signal with one head shows
 restricting on it.
 
 The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
