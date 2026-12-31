@@ -25,6 +25,8 @@ internal sealed class Rulebook
 {
     private const string SIGNAL_TYPE = "signalType";
     private const string ADD_DISTANT_SIGNALS = "addDistantSignals";
+    private const string ADD_ABS = "addAbs";
+    private const string MATRIX = "matrix";
     private const string DESCRIPTION = "description";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
@@ -34,14 +36,10 @@ internal sealed class Rulebook
     // Sets for intermediate and distant signals, whose rules are still to come. They are not read.
     private static readonly Regex Reserved = new("^(abs[1-9][0-9]*|distant)$");
 
-    // Proposed names for speed signalling: the speed at this signal, then the one at the next.
-    private static readonly string[] SpeedAspects =
-    [
-        ..from here in new[] { "", "Limited", "Medium", "Slow" }
-        from next in new[] { CLEAR, "ApproachLimited", "ApproachMedium", "ApproachSlow", "ApproachRestricting", APPROACH }
-        select here + next,
-        STOP, RESTRICTING,
-    ];
+    // A speed set is a matrix: the speed at this signal by what the next one calls for. Its shape waits for the user's own matrix,
+    // so it is all described here and read by SpeedRows.
+    private static readonly string[] ThisSpeeds = ["Normal", "Limited", "Medium", "Slow"];
+    private static readonly string[] NextCalls = [CLEAR, "Limited", "Medium", "Slow", RESTRICTING, STOP];
 
     // A row has a head for each of the signal's, from the top.
     private readonly Dictionary<SignalType, Dictionary<string, HeadState[]>> _sets = [];
@@ -50,6 +48,9 @@ internal sealed class Rulebook
 
     /// <summary>Whether distant signals are wanted. Nothing places them yet.</summary>
     public bool AddDistantSignals { get; private set; }
+
+    /// <summary>Whether intermediate block signals are wanted. Nothing places them yet.</summary>
+    public bool AddAbs { get; private set; }
 
     /// <summary>Whether signals of this rulebook can show restricting at all.</summary>
     public bool HasRestricting => Type != SignallingType.None;
@@ -64,14 +65,14 @@ internal sealed class Rulebook
         var root = JObject.Parse(text);
         var rulebook = new Rulebook { Type = ReadType(root) };
 
-        if (root[ADD_DISTANT_SIGNALS] is { } distant)
-            rulebook.AddDistantSignals = distant.Type == JTokenType.Boolean ? (bool)distant : throw Error(distant, "expected true or false");
+        rulebook.AddDistantSignals = Flag(root, ADD_DISTANT_SIGNALS);
+        rulebook.AddAbs = Flag(root, ADD_ABS);
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
         foreach (var property in root.Properties())
-            if (property.Name is not (SIGNAL_TYPE or ADD_DISTANT_SIGNALS or DESCRIPTION) && !types.Any(t => t.Key() == property.Name)
+            if (property.Name is not (SIGNAL_TYPE or ADD_DISTANT_SIGNALS or ADD_ABS or DESCRIPTION) && !types.Any(t => t.Key() == property.Name)
                 && !Reserved.IsMatch(property.Name))
-                throw Error(property, $"unknown name, expected one of: {SIGNAL_TYPE}, {ADD_DISTANT_SIGNALS}, {DESCRIPTION}, "
+                throw Error(property, $"unknown name, expected one of: {SIGNAL_TYPE}, {ADD_DISTANT_SIGNALS}, {ADD_ABS}, {DESCRIPTION}, "
                                       + $"{string.Join(", ", types.Select(t => t.Key()))}, abs1, abs2..., distant");
 
         foreach (var type in types)
@@ -144,39 +145,56 @@ internal sealed class Rulebook
         };
     }
 
+    private static bool Flag(JObject root, string key)
+    {
+        if (root[key] is not { } token) return false;
+        return token.Type == JTokenType.Boolean ? (bool)token : throw Error(token, "expected true or false");
+    }
+
     private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type)
     {
-        var names = type switch
-        {
-            SignallingType.None => [CLEAR, APPROACH, STOP],
-            SignallingType.Speed => SpeedAspects,
-            _ => Enum.GetNames(typeof(Indication)),
-        };
-        // Which speed aspects a rulebook must have is not settled yet.
-        var required = type switch
-        {
-            SignallingType.None => names,
-            SignallingType.Speed => [CLEAR, APPROACH, STOP],
-            _ => names.Where(name => name != RESTRICTING).ToArray(),
-        };
-        OnlyKeys(set, [..names, DESCRIPTION]);
-
         var rows = new Dictionary<string, HeadState[]>();
-        foreach (var name in names)
+
+        if (type == SignallingType.Speed)
         {
-            if (set[name] is not { } token)
-            {
-                if (required.Contains(name)) throw Error(set, $"there is no {name}");
-                continue;
-            }
-
-            if (token is not JArray list || list.Count != heads)
-                throw Error(token, $"expected a list in [ ] of {heads}, one for each head from the top");
-
-            rows[name] = list.Select(Head).ToArray();
+            OnlyKeys(set, MATRIX, RESTRICTING, STOP, DESCRIPTION);
+            SpeedRows(Object(set, MATRIX), heads, rows);
+            Read(set, RESTRICTING, false);
+            Read(set, STOP, true);
+            return rows;
         }
 
+        var names = type == SignallingType.None ? [CLEAR, APPROACH, STOP] : Enum.GetNames(typeof(Indication));
+        OnlyKeys(set, [..names, DESCRIPTION]);
+        foreach (var name in names) Read(set, name, name != RESTRICTING);
         return rows;
+
+        void Read(JObject from, string name, bool required)
+        {
+            if (from[name] is { } token) rows[name] = Lights(token, heads);
+            else if (required) throw Error(from, $"there is no {name}");
+        }
+    }
+
+    /// <summary>The cells of the matrix, under names such as "Medium/Stop". Any of them may be left out.</summary>
+    private static void SpeedRows(JObject matrix, int heads, Dictionary<string, HeadState[]> rows)
+    {
+        OnlyKeys(matrix, ThisSpeeds);
+        foreach (var speed in ThisSpeeds)
+        {
+            if (matrix[speed] == null) continue;
+            var row = Object(matrix, speed);
+            OnlyKeys(row, NextCalls);
+            foreach (var cell in row.Properties()) rows[$"{speed}/{cell.Name}"] = Lights(cell.Value, heads);
+        }
+    }
+
+    private static HeadState[] Lights(JToken token, int heads)
+    {
+        if (token is not JArray list || list.Count != heads)
+            throw Error(token, $"expected a list in [ ] of {heads}, one for each head from the top");
+
+        return list.Select(Head).ToArray();
     }
 
     private static HeadState Head(JToken token)

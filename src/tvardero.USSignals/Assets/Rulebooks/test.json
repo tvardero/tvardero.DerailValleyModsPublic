@@ -1,6 +1,7 @@
 {
   "signalType": "route",
   "addDistantSignals": false,
+  "addAbs": false,
   "controlPoint1": {
     "Stop": ["R"],
     "Clear": ["G"],

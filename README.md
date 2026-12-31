@@ -28,12 +28,26 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
   - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `Restricting`. All but `Restricting` are
     required.
   - `none`: `Stop`, `Clear`, `Approach`. A diverging route shows plain clear or approach, and nothing shows restricting.
-  - `speed`: not available yet. The file is checked, but signals show `test`. The proposed names are `Clear`, `Approach`,
-    `ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, the same six with `Limited`, `Medium` or `Slow`
-    in front for the speed at this signal (such as `MediumApproachSlow`), `Restricting` and `Stop`. Only `Clear`, `Approach` and
-    `Stop` are required.
-- `addDistantSignals`, `true` or `false`, does nothing until distant signals are built. It will change where signals stand, so
-  it will then need a save reload.
+  - `speed`: not available yet. The file is checked, but signals show `test`. Each set has a `matrix` instead of named rows,
+    and `Stop` and optionally `Restricting` next to it. The rows of the matrix are the speed at this signal (`Normal`,
+    `Limited`, `Medium`, `Slow`), the columns what the next signal calls for (`Clear`, `Limited`, `Medium`, `Slow`,
+    `Restricting`, `Stop`), and each cell holds what the heads show. Any row or cell may be left out, because not every type of
+    signal can show every combination: the set then has no aspect for it. What a signal does when it needs a missing one is
+    not decided yet.
+
+    ```json
+    "controlPoint2": {
+      "matrix": {
+        "Normal": { "Clear": ["G", "R"], "Stop": ["Y", "R"] },
+        "Medium": { "Clear": ["R", "G"], "Stop": ["R", "Y"] }
+      },
+      "Restricting": ["R", "L"],
+      "Stop": ["R", "R"]
+    }
+    ```
+
+- `addDistantSignals` and `addAbs`, `true` or `false`, do nothing until distant and intermediate block signals are built. They
+  will change where signals stand, so they will then need a save reload.
 - The file has a set for each signal type, by the number of heads: `controlPoint1`, `controlPoint2`, `controlPoint3` for the
   signals at switches, and `dwarf1`, `dwarf2`. No signal has three heads of its own yet, so `controlPoint3` may be left out.
   `abs1`, `abs2` and so on (intermediate signals) and `distant` are reserved, and not read yet.
