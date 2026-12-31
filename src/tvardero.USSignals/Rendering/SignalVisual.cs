@@ -119,6 +119,7 @@ internal sealed class SignalVisual : MonoBehaviour
             _builtRulebook = Rulebooks.Get(_settings.Shared.Rulebook);
             _builtReach = Reach;
             _style = SignalStyle.Create(_builtStyle, _builtRulebook, Dwarf, _builtReach, _models, _glare, _view.transform);
+            _style.Reserved = _style.Stuck && IsReserved();
             _style.Show(_indication);
             SetHoverImages(_style);
             // +X is towards the track.
@@ -176,6 +177,14 @@ internal sealed class SignalVisual : MonoBehaviour
             break;
         }
 
+        // A signal that no model fits follows its reservation instead of its aspect.
+        if (_style.Stuck && IsReserved() != _style.Reserved)
+        {
+            _style.Reserved = !_style.Reserved;
+            _style.Show(_indication);
+            SetHoverImages(_style);
+        }
+
         // Camera.main searches the scene, so ask once per frame for all signals.
         if (_cameraFrame != Time.frameCount)
         {
@@ -202,6 +211,16 @@ internal sealed class SignalVisual : MonoBehaviour
         _snap = false;
 
         UpdateRust(distance);
+    }
+
+    /// <summary>Whether the player has reserved the route through this signal.</summary>
+    private bool IsReserved() => GetSignal() is { } signal && Reservations.Has(signal);
+
+    /// <summary>The DV Signals object of this signal, once it has one.</summary>
+    private object? GetSignal()
+    {
+        var link = GetComponent("SignalDefinitionToInstance");
+        return link == null ? null : link.GetType().GetField("Signal", Reflect.INSTANCE)?.GetValue(link);
     }
 
     /// <summary>Rust patches take some work to lay out, and only show up close.</summary>
@@ -242,8 +261,7 @@ internal sealed class SignalVisual : MonoBehaviour
                    ?.Invoke(null, [hover, GetComponentsInChildren<MeshRenderer>(true)]);
         }
 
-        var link = GetComponent("SignalDefinitionToInstance");
-        var signal = link == null ? null : link.GetType().GetField("Signal", any)?.GetValue(link);
+        var signal = GetSignal();
         signal?.GetType()
               .GetProperty("HighlightRenderers", any)
               ?.SetValue(signal, GetComponentsInChildren<MeshRenderer>(true).Cast<Renderer>().ToArray());

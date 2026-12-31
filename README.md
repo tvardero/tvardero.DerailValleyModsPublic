@@ -28,15 +28,12 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
 - The file is JSON with `//` comments.
 - `signalType` says which aspect names the file has:
   - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `ApproachDiverging`,
-    `DivergingApproachDiverging`, `Restricting`. `ApproachDiverging`, `DivergingApproachDiverging` and `Restricting` are optional,
-    the others required.
+    `DivergingApproachDiverging`, `Restricting`. Only `Stop` is required: the rows a model has decide where it is used.
   - `none`: `Stop`, `Clear`, `Approach`. A diverging route shows plain clear or approach, and nothing shows restricting.
   - `speed`: not available yet. The file is checked, but signals show `test`. The names are an aspect matrix written flat:
     the speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then what the next signal calls for
     (`Clear`, `ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, or `Approach` when it is at stop),
-    such as `MediumApproachMedium`. Then there are `Restricting` and `Stop`. Only `Stop` is required, because not every type
-    of signal can show every combination: a set has no aspect for a name it leaves out. What a signal does when it needs a
-    missing one is not decided yet.
+    such as `MediumApproachMedium`. Then there are `Restricting` and `Stop`. Only `Stop` is required.
 
     ```json
     "controlPoint": {
@@ -51,20 +48,21 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
     }
     ```
 
-- Sets are grouped by the role of the signal, then by type, then aspect name, such as `controlPoint.mast1.Approach`.
-  `controlPoint` holds the signals at switches: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`, by the number of heads. No
-  signal has three heads of its own yet, so `mast3` may be left out. The groups `abs` (intermediate signals) and `distant` are
+- Signal models are grouped by the role of the signal, then by model, then aspect name, such as
+  `controlPoint.mast1.Approach`. `controlPoint` holds the signals at switches: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`,
+  by the number of heads. It needs at least one mast and one dwarf. The groups `abs` (intermediate signals) and `distant` are
   reserved: their contents are not read yet. Whether a rulebook has them will decide whether those signals are placed. Neither
   is built yet. Once they are, changing this will need a save reload.
 - A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
   off, `FR`, `FY`, `FG`, `FL` flashing.
 
-A signal's type is decided from its routes before the rulebook is looked at. If it can show an optional aspect that its set
-has no row for, it follows the next bigger set that has one, and gets that many heads: `mast1`, `mast2`, `mast3`, or
-`dwarf1`, `dwarf2`. If none has one, it shows the nearest more restrictive aspect instead (`Approach`, `DivergingApproach` or
-`Stop`), and the options say so.
-Each head gets a lens, or semaphore roundel, for every colour it can then show. A semaphore arm also has the red one it rests
-at, and shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
+A signal is built as the first mast, or dwarf, in the file that has a row for every aspect it can show. Which aspects those
+are comes from the track, and whether a mast or a dwarf stands there from placement. If no model fits, the options and the log
+report the aspect set that was not found, and the signal stays at stop. It shows restricting while the route through it is
+reserved, if a model has a `Restricting` row (it is then built as the first one), and never anything better.
+Each head gets a lens, or semaphore roundel, for every colour it can then show, and always a red one. A head that is then only a
+steady red is left off: the bottom head of a mast, and then the one above it if that is the same, or the top head of a dwarf.
+One head always stays. A semaphore shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
 and signals show `test`.
 
 A change of train length moves signals only when a save is loaded.
@@ -75,7 +73,7 @@ player's own choice. A player who does not have the host's rulebook file sees `t
 Rulebooks with the same name should be the same on every machine.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
-signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf with only diverging routes has one head. Only signals at
+signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. Only signals at
 stations can show restricting. The others have no lens for it and stay at stop while their block is occupied, reserved or not.
 
 Signals are placed by US practice, worked out from the track when a world loads:
@@ -113,7 +111,7 @@ Masts and dwarfs follow the same rules. A station signal into an occupied block 
 radio (signal reserving mode of DV Signals). It then shows restricting until the reservation runs out.
 
 Approach diverging and diverging approach diverging tell that the next signal is set for a diverging route. `test` has no
-one head lights for them, so such a signal gets two heads. B&O shows approach for them. A signal with one head shows
+one head lights for them or for diverging routes, so such signals get two heads. B&O shows approach for them. A signal with one head shows
 restricting on it.
 
 The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that

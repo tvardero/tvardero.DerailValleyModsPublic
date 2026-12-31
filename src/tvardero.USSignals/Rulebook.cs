@@ -17,7 +17,13 @@ internal enum SignallingType
 }
 
 /// <summary>
-/// What the heads of a signal show for each indication, with a set for each <see cref="SignalType" />, read from a JSON file that
+/// The model for a signal. If no model fits, <paramref name="Unfit" /> is the aspect set none was found for, and the signal stays
+/// at stop, or restricting while reserved if <paramref name="CanRestrict" />.
+/// </summary>
+internal readonly record struct ModelChoice(SignalType Type, string[]? Unfit = null, bool CanRestrict = false);
+
+/// <summary>
+/// The signal models a signal can be built as, with what their heads show for each indication, read from a JSON file that
 /// may have // comments. The README describes it. B&amp;O signals have their own aspects and do not use it.
 /// </summary>
 internal sealed class Rulebook
@@ -45,17 +51,8 @@ internal sealed class Rulebook
         RESTRICTING, STOP,
     ];
 
-    // The aspects a set may leave out, each with the nearest more restrictive one. A signal that can show one of them moves up
-    // to a bigger set that has it, and if none has, shows the other.
-    private static readonly Dictionary<Indication, Indication> Optional = new()
-    {
-        [Indication.ApproachDiverging] = Indication.Approach,
-        [Indication.DivergingApproachDiverging] = Indication.DivergingApproach,
-        [Indication.Restricting] = Indication.Stop,
-    };
-
-    // A row has a head for each of the signal's, from the top.
-    private readonly Dictionary<SignalType, Dictionary<string, HeadState[]>> _sets = [];
+    // The models in the order of the file, which is the order they are tried in.
+    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows)> _models = [];
 
     /// <summary>What the options list the rulebook as.</summary>
     public string Name { get; private set; } = "";
@@ -67,9 +64,6 @@ internal sealed class Rulebook
 
     /// <summary>Whether intermediate block signals are wanted: the file has their group. Nothing places them yet.</summary>
     public bool HasAbs { get; private set; }
-
-    /// <summary>Whether signals of this rulebook can show restricting at all.</summary>
-    public bool HasRestricting => Type != SignallingType.None;
 
     /// <summary>Whether signals can follow this rulebook yet.</summary>
     public bool Usable => Type != SignallingType.Speed;
@@ -89,75 +83,82 @@ internal sealed class Rulebook
         var sets = Object(root, CONTROL_POINT);
         OnlyKeys(sets, types.Select(t => t.Key()).ToArray());
 
-        foreach (var type in types)
+        foreach (var model in sets.Properties())
         {
-            if (sets[type.Key()] == null)
-            {
-                if (SignalTypes.InUse.Contains(type)) throw Error(sets, $"there is no \"{type.Key()}\"");
-                continue;
-            }
-
-            rulebook._sets[type] = Set(Object(sets, type.Key()), type.Heads(), rulebook.Type);
+            var type = types.First(t => t.Key() == model.Name);
+            rulebook._models.Add((type, Set(Object(sets, model.Name), type.Heads(), rulebook.Type)));
         }
+
+        if (!rulebook._models.Any(m => !m.Type.IsDwarf())) throw Error(sets, "there is no mast model");
+        if (!rulebook._models.Any(m => m.Type.IsDwarf())) throw Error(sets, "there is no dwarf model");
 
         return rulebook;
     }
 
     /// <summary>
-    /// The set a signal follows. It is its own type's, unless the signal can show an aspect that set has no row for: then the
-    /// next bigger set that has one.
+    /// The model a signal is built as: the first mast or dwarf of the file that has a row for every aspect the signal can show.
+    /// If none has, it is the first one with a restricting row, or else the first one, to stand at stop.
     /// </summary>
-    /// <param name="type">The type decided for the signal.</param>
-    /// <param name="possible">What the signal can ever show.</param>
-    public SignalType SetFor(SignalType type, IEnumerable<Indication> possible) =>
-        // Without a signalling type, none of the optional aspects is ever shown.
-        Type == SignallingType.None
-            ? type
-            : possible.Where(Optional.ContainsKey).Select(indication => Having(type, indication) ?? type).Append(type).Max();
-
-    /// <summary>The first set from a type up that has the aspect.</summary>
-    private SignalType? Having(SignalType type, Indication indication)
+    /// <param name="dwarf">Whether a dwarf stands here.</param>
+    /// <param name="possible">What a signal here can ever show.</param>
+    public ModelChoice Choose(bool dwarf, IEnumerable<Indication> possible)
     {
-        for (SignalType? candidate = type; candidate is { } set; candidate = set.Bigger())
-            if (_sets.TryGetValue(set, out var rows) && rows.ContainsKey(indication.ToString()))
-                return set;
+        var needed = possible.Select(RowName).Distinct().ToArray();
+        var models = _models.Where(m => m.Type.IsDwarf() == dwarf).ToArray();
 
-        return null;
+        foreach (var model in models)
+            if (needed.All(model.Rows.ContainsKey))
+                return new ModelChoice(model.Type);
+
+        foreach (var model in models)
+            if (model.Rows.ContainsKey(RESTRICTING))
+                return new ModelChoice(model.Type, needed, true);
+
+        return new ModelChoice(models[0].Type, needed);
     }
 
-    /// <summary>What each head shows, from the top.</summary>
-    public HeadState[] Show(SignalType set, Indication indication)
+    /// <summary>
+    /// The heads of a model that are built: the first, counted from the top, and how many. A head that would only be a steady red
+    /// lamp is left off, from the bottom of a mast up to twice and from the top of a dwarf once. One head always stays.
+    /// </summary>
+    /// <param name="shown">What the model's heads show for everything the signal can show.</param>
+    public static (int First, int Count) KeptHeads(bool dwarf, HeadState[][] shown)
     {
+        var first = 0;
+        var count = shown[0].Length;
+        if (dwarf)
+        {
+            if (count > 1 && OnlyRed(0)) (first, count) = (1, count - 1);
+        }
+        else
+        {
+            for (var dropped = 0; dropped < 2 && count > 1 && OnlyRed(count - 1); dropped++) count--;
+        }
+
+        return (first, count);
+
+        // A flashing red tells something, so its head stays.
+        bool OnlyRed(int head) => shown.All(s => s[head] is { Flashing: false, Colour: HeadColour.Red or HeadColour.Off });
+    }
+
+    /// <summary>What each head of a model shows, from the top.</summary>
+    public HeadState[] Show(SignalType type, Indication indication) => _models.First(m => m.Type == type).Rows[RowName(indication)];
+
+    /// <summary>The name of the row for an indication.</summary>
+    private string RowName(Indication indication) => Type != SignallingType.None
+        ? indication.ToString()
         // Without a signalling type there is only whether to go on.
-        if (Type == SignallingType.None)
-            return _sets[set][indication switch
-            {
-                Indication.DivergingClear => CLEAR,
-                Indication.DivergingApproach => APPROACH,
-                // The next signal is not at stop, so these are clear.
-                Indication.ApproachDiverging or Indication.DivergingApproachDiverging => CLEAR,
-                Indication.Restricting => STOP,
-                _ => indication.ToString(),
-            }];
-
-        return _sets[set].TryGetValue(indication.ToString(), out var heads) ? heads : Show(set, Optional[indication]);
-    }
+        : indication switch
+        {
+            Indication.DivergingClear or Indication.ApproachDiverging or Indication.DivergingApproachDiverging => CLEAR,
+            Indication.DivergingApproach => APPROACH,
+            Indication.Restricting => STOP,
+            _ => indication.ToString(),
+        };
 
     /// <summary>What a player should know about a rulebook that loads, or null.</summary>
-    public string? Warning()
-    {
-        if (!Usable) return $"Speed signalling is not available yet, so signals show \"{Rulebooks.DEFAULT}\".";
-        if (Type == SignallingType.None) return null;
-
-        var missing = Optional.Keys
-            .Select(indication => (indication, types: SignalTypes.InUse.Where(type => Having(type, indication) == null).ToArray()))
-            .Where(m => m.types.Length > 0)
-            .Select(m => $"{m.indication} for {string.Join(", ", m.types.Select(type => type.Key()))}")
-            .ToArray();
-        return missing.Length == 0
-            ? null
-            : $"There is no {string.Join("; no ", missing)}. Those signals show something more restrictive instead.";
-    }
+    public string? Warning() =>
+        Usable ? null : $"Speed signalling is not available yet, so signals show \"{Rulebooks.DEFAULT}\".";
 
     private static string ReadName(JObject root)
     {
@@ -189,8 +190,8 @@ internal sealed class Rulebook
             _ => Enum.GetNames(typeof(Indication)),
         };
         OnlyKeys(set, names);
-        // A signal cannot show every combination of speeds, so only stop is certain to be needed.
-        foreach (var name in names) Read(set, name, type == SignallingType.Speed ? name == STOP : !Optional.Keys.Any(o => o.ToString() == name));
+        // Which rows a model has decides where it can stand. Stop is what every signal needs.
+        foreach (var name in names) Read(set, name, name == STOP);
         return rows;
 
         void Read(JObject from, string name, bool required)

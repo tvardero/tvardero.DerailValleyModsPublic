@@ -22,9 +22,23 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>Which set of the rulebook the signal follows.</summary>
     private SignalType _type;
 
+    /// <summary>The topmost head of the model that is built.</summary>
+    private int _first;
+
     private RouteReach _reach;
 
     private Rulebook _rulebook = null!;
+
+    private bool _canRestrict;
+
+    /// <summary>Whether no model of the rulebook fits, so that the signal ignores its aspect and stays at stop.</summary>
+    public bool Stuck { get; private set; }
+
+    /// <summary>Whether the route through a stuck signal is reserved, which lets it show restricting.</summary>
+    public bool Reserved { get; set; }
+
+    /// <summary>What went wrong while building signals, for the options.</summary>
+    public static readonly HashSet<string> Errors = [];
 
     /// <summary>How many heads this signal is built with.</summary>
     public int Heads { get; private set; }
@@ -38,38 +52,46 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, RouteReach reach, ModelLibrary models,
                                      GameGlare glare, Transform root)
     {
-        // First the type, then the rulebook's set for it, which may be a bigger one for an aspect its own lacks. Each head gets a
-        // chamber for everything it can then show. B&O signals do not follow rulebooks.
-        var type = SignalTypes.Decide(reach, dwarf);
+        // The rulebook picks the model from what a signal here can show. Each of its heads gets a chamber for everything it can
+        // then show. B&O signals do not follow rulebooks.
         var possible = reach.PossibleOnes().ToArray();
-        if (style != HeadStyle.ColourPosition) type = rulebook.SetFor(type, possible);
+        var choice = rulebook.Choose(dwarf, possible);
+        var type = choice.Type;
+        var stuck = style != HeadStyle.ColourPosition && choice.Unfit != null;
+        if (stuck)
+        {
+            var error = $"Rulebook \"{rulebook.Name}\" has no {(dwarf ? "dwarf" : "mast")} for the aspect set "
+                        + $"{string.Join(", ", choice.Unfit!)}. Such signals stay at stop"
+                        + (choice.CanRestrict ? ", or show restricting while reserved." : ".");
+            if (Errors.Add(error)) Debug.LogError($"[US Signals] {error}");
+            possible = choice.CanRestrict ? [Indication.Stop, Indication.Restricting] : [Indication.Stop];
+        }
 
-        var heads = type.Heads();
         var states = possible.Select(i => rulebook.Show(type, i)).ToArray();
-        var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
+        var (first, heads) = Rulebook.KeptHeads(dwarf, states);
+        var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
             HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, reach, models, glare, root),
-            // An arm is level when it shows nothing else, so it always has the red roundel.
-            HeadStyle.Semaphore => new SemaphoreStyle(dwarf,
-                colours.Select(c => Letters(c.Select(Colour).Append(HeadColour.Red))).ToArray(), models, glare, root),
+            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
             _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
         };
         created._type = type;
+        created._first = first;
+        created.Stuck = stuck;
+        created._canRestrict = choice.CanRestrict;
         created._reach = reach;
         created._rulebook = rulebook;
         created.Heads = heads;
         return created;
     }
 
-    /// <summary>The colours a head has lamps for, from the top of a head. One that is always off still has its red one.</summary>
+    /// <summary>The colours a head has lamps for, from the top of a head. Every head has at least the red one.</summary>
     private static string Letters(IEnumerable<HeadColour> used)
     {
-        var set = new HashSet<HeadColour>(used);
-        set.Remove(HeadColour.Off);
-        if (set.Count == 0) set.Add(HeadColour.Red);
+        var set = new HashSet<HeadColour>(used) { HeadColour.Red };
 
         return string.Concat(new[] { HeadColour.Green, HeadColour.Yellow, HeadColour.Red, HeadColour.Lunar }
             .Where(set.Contains)
@@ -96,7 +118,11 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public virtual string Markers => "";
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
-    public HeadState[] HeadsFor(Indication indication) => _rulebook.Show(_type, _reach.Fit(indication));
+    public HeadState[] HeadsFor(Indication indication) => _rulebook
+        .Show(_type, !Stuck ? _reach.Fit(indication) : Reserved && _canRestrict ? Indication.Restricting : Indication.Stop)
+        .Skip(_first)
+        .Take(Heads)
+        .ToArray();
 
     public virtual void Show(Indication indication)
     {

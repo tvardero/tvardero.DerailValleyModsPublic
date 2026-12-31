@@ -2,13 +2,12 @@
   // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
   "name": "test",
   "signalType": "route",
+  // A signal is built as the first mast or dwarf here that has every aspect it can show.
   "controlPoint": {
     "mast1": {
       "Stop": ["R"],
       "Clear": ["G"],
       "Approach": ["Y"],
-      "DivergingClear": ["G"],
-      "DivergingApproach": ["Y"],
       "Restricting": ["L"]
     },
     "mast2": {
@@ -36,8 +35,6 @@
       "Stop": ["R"],
       "Clear": ["G"],
       "Approach": ["Y"],
-      "DivergingClear": ["G"],
-      "DivergingApproach": ["Y"],
       "Restricting": ["L"]
     },
     "dwarf2": {

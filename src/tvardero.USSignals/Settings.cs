@@ -90,6 +90,7 @@ public class Settings : UnityModManager.ModSettings
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
         GUILayout.Label("Signal looks change when you press Save.");
         if (status.Length > 0) GUILayout.Label(status);
+        foreach (var error in SignalStyle.Errors) GUILayout.Label(error);
 
         _debug = GUILayout.Toggle(_debug, "Debug");
         if (!_debug) return;
