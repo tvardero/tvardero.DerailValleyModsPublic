@@ -11,7 +11,8 @@ namespace tvardero.USSignals.DvSignals;
 
 /// <summary>
 /// Our SignalPlacer for DV Signals. Its base class lives in an assembly that needs game files to compile against, so the subclass
-/// is emitted at run time and calls back into the static methods here. Worlds that use another pack go to the previous placer.
+/// is emitted at run time and calls back into the static methods here. Worlds that use another pack go to the previous placer, and
+/// so does ours if our placement fails: DV Signals freezes the game while loading a world that has no signals at all.
 /// </summary>
 [PublicAPI]
 public static class UsSignalPlacer
@@ -21,6 +22,7 @@ public static class UsSignalPlacer
     private static object _previous = null!;
     private static UnityModManager.ModEntry.ModLogger _logger = null!;
     private static object? _placer;
+    private static bool _ownPlacement;
     private static PropertyInfo? _current;
 
     internal static void Install(SignalPack pack, Settings settings, UnityModManager.ModEntry.ModLogger logger)
@@ -45,34 +47,42 @@ public static class UsSignalPlacer
     /// <summary>Called by the emitted class in place of <c>CreateSignals</c>.</summary>
     public static void CreateSignals(object pack, object registry)
     {
-        if (ReferenceEquals(pack, _pack)) Place((IDictionary)registry);
-        else Forward(nameof(CreateSignals), pack, registry);
+        _ownPlacement = ReferenceEquals(pack, _pack) && TryPlace((IDictionary)registry);
+        if (!_ownPlacement) Forward(nameof(CreateSignals), pack, registry);
     }
 
-    /// <summary>Called by the emitted class in place of <c>MergeSignals</c>. Our signals are never merged.</summary>
+    /// <summary>Called by the emitted class in place of <c>MergeSignals</c>. The signals we place are never merged.</summary>
     public static int MergeSignals(object pack, object registry) =>
-        ReferenceEquals(pack, _pack) ? 0 : (int)Forward(nameof(MergeSignals), pack, registry)!;
+        _ownPlacement ? 0 : (int)Forward(nameof(MergeSignals), pack, registry)!;
 
     private static object? Forward(string method, object pack, object registry) =>
         _previous.GetType().GetMethod(method)!.Invoke(_previous, [pack, registry]);
 
-    private static void Place(IDictionary registry)
+    /// <returns>Whether any signals were placed. If not, nothing of ours is left behind.</returns>
+    private static bool TryPlace(IDictionary registry)
     {
+        Builder? builder = null;
         try
         {
             var world = WorldTracks.Read();
             var plan = SignalPlanner.Plan(world.Layout, _settings.TrainLength, out var noRoom);
-            var builder = new Builder(world, _pack);
+            builder = new Builder(world, _pack);
 
             foreach (var junction in plan.GroupBy(s => s.Switch)) builder.AddGroup(registry, junction.Key, junction);
 
             _logger.Log($"Placed {plan.Count(s => !s.Dwarf)} mast and {plan.Count(s => s.Dwarf)} dwarf signals at "
                         + $"{world.Junctions.Count} junctions. No room for {noRoom}.");
+            if (plan.Count > 0) return true;
         }
         catch (Exception e)
         {
             _logger.LogException("Signal placement", e);
         }
+
+        _logger.Error("US signal placement failed, using DV Signals' own placement instead.");
+        builder?.Remove();
+        registry.Clear();
+        return false;
     }
 
     private static Type Emit(Type placer)
@@ -104,11 +114,12 @@ public static class UsSignalPlacer
         private readonly SignalPack _pack;
         private readonly Type _placer = Reflect.Find("Signals.Game.Generation.SignalPlacer");
         private readonly Type _placement = Reflect.Find("Signals.Game.SignalPlacementInfo");
-        private readonly Type _direction = Reflect.Find("Signals.Game.Railway.TrackDirection");
+        private readonly Type _direction = Reflect.Find("Signals.Game.TrackDirection");
         private readonly Type _junctionController = Reflect.Find("Signals.Game.Controllers.JunctionSignalController");
         private readonly Type _trackController = Reflect.Find("Signals.Game.Controllers.TrackSignalController");
         private readonly Type _group = Reflect.Find("Signals.Game.JunctionSignalGroup");
         private readonly MethodInfo _instantiate;
+        private readonly List<object> _controllers = [];
 
         public Builder(WorldTracks world, SignalPack pack)
         {
@@ -143,6 +154,12 @@ public static class UsSignalPlacer
             registry.Add(junction, constructor.Invoke([junction, facing, trailing]));
         }
 
+        /// <summary>Takes back the controllers made so far.</summary>
+        public void Remove()
+        {
+            foreach (var controller in _controllers) controller.Get("Destroy");
+        }
+
         private (object Instance, object Placement) Instantiate(PlannedSignal signal)
         {
             var definition = signal.Dwarf ? _pack.ShuntingSignal! : signal.Routes == 2 ? _pack.DivergingSignal! : _pack.Signal;
@@ -158,9 +175,10 @@ public static class UsSignalPlacer
             return (instance, placement);
         }
 
-        private static object Create(Type type, params object?[] arguments)
+        private object Create(Type type, params object?[] arguments)
         {
             var controller = type.GetConstructors().Single().Invoke(arguments);
+            _controllers.Add(controller);
 
             // Everything is a main line signal to DV Signals, dwarfs too: blocks end at them.
             SetKind(controller, "Type");
