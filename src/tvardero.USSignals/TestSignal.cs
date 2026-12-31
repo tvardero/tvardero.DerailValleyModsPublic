@@ -164,13 +164,13 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
             previous = next;
         }
 
-        var position = PlaceBeside(_root!, settings.DistanceFromWestEnd, settings.MastRightOffset);
+        var position = PlaceBeside(_root!, Tuning.DISTANCE_FROM_WEST_END, Tuning.MAST_RIGHT_OFFSET);
         _mastRust.Apply(_root!, SeedFor(_root!));
 
         // "Before" the mast is towards where the approaching train comes from.
-        var dwarfDistance = settings.DistanceFromWestEnd + (settings.Westbound ? settings.DwarfAhead : -settings.DwarfAhead);
+        var dwarfDistance = Tuning.DISTANCE_FROM_WEST_END + (settings.Westbound ? Tuning.DWARF_AHEAD : -Tuning.DWARF_AHEAD);
         _dwarf!.SetActive(settings.ShowDwarf);
-        PlaceBeside(_dwarf, dwarfDistance, settings.DwarfRightOffset);
+        PlaceBeside(_dwarf, dwarfDistance, Tuning.DWARF_RIGHT_OFFSET);
         _dwarfRust.Apply(_dwarf, SeedFor(_dwarf));
 
         var camera = Camera.main;
@@ -190,7 +190,7 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
 
             var travel = (settings.Westbound ? -eastward : eastward).normalized;
             var right = Vector3.Cross(Vector3.up, travel);
-            var point = PointAt(t) + right * rightOffset + Vector3.up * settings.HeightAdjust;
+            var point = PointAt(t) + right * rightOffset;
 
             // The lit face (+Z) looks at the approaching train.
             signal.transform.SetPositionAndRotation(point, Quaternion.LookRotation(-travel, Vector3.up));

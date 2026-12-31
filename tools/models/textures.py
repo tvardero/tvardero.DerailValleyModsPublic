@@ -16,12 +16,12 @@ def tint(c,l): return np.array(c)[None,None]*l[...,None]
 big,mid,fine=noise(1.6),noise(1.0),noise(.4)
 # matt black signal paint, dusty
 d=np.clip(.5+.12*big+.05*mid,0,1); dust=np.array([.30,.27,.23])
-a=tint([.085,.087,.09],1+.025*fine); a=a+(dust-a)*(d**3*.08)[...,None]
-save('SignalBlack_Albedo',a); normal('SignalBlack_Normal',mid*.3+fine*.15,.07); ms('SignalBlack_MetallicSmoothness',np.zeros((N,N)),np.clip(.34-.05*d,0,1))
+a=tint([.038,.039,.041],1+.025*fine); a=a+(dust-a)*(d**3*.02)[...,None]
+save('SignalBlack_Albedo',a); normal('SignalBlack_Normal',mid*.3+fine*.15,.07); ms('SignalBlack_MetallicSmoothness',np.full((N,N),.65),np.clip(.1-.03*d,0,1))  # nearly black even in headlights
 # aluminium paint / galvanised steel
-a=tint([.60,.61,.61],1+.02*big+.015*mid+.008*fine); st=np.clip(big-1.1,0,1)[...,None]*.1
+a=tint([.42,.43,.43],1+.02*big+.015*mid+.008*fine); st=np.clip(big-1.1,0,1)[...,None]*.1
 a=a*(1-st)+np.array([.36,.27,.20])*st
-save('SignalSteel_Albedo',a); normal('SignalSteel_Normal',mid*.3+fine*.1,.07); ms('SignalSteel_MetallicSmoothness',np.full((N,N),.55),np.clip(.42+.015*mid-.2*st[...,0],0,1))
+save('SignalSteel_Albedo',a); normal('SignalSteel_Normal',mid*.3+fine*.1,.07); ms('SignalSteel_MetallicSmoothness',np.full((N,N),.3),np.clip(.22+.015*mid-.1*st[...,0],0,1))  # low, or headlights blow it out
 # concrete
 pits=np.clip(fine-2.2,0,1)
 a=tint([.53,.51,.47],1+.04*big+.03*mid+.02*fine-.2*pits)
