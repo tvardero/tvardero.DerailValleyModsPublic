@@ -3,7 +3,7 @@ namespace tvardero.USSignals;
 /// <summary>Values settled by testing in game.</summary>
 internal static class Tuning
 {
-    public const float LENS_BRIGHTNESS = 0.9f;
+    public const float LENS_BRIGHTNESS = 0.8f;
     public const float GLARE_SIZE = 1.2f;
     public const float GLARE_FALLOFF = 7.5f;
     public const float LAMP_STRENGTH = 0.015f;

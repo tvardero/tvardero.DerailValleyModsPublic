@@ -132,8 +132,9 @@ internal sealed class MultiChamberStyle : SignalStyle
 /// </summary>
 internal sealed class SearchlightStyle : SignalStyle
 {
-    private const float DARK_TIME = 0.1f;
-    private const float PASSING_TIME = 0.2f;
+    private const float FADE_TIME = 0.15f;
+    private const float DARK_TIME = FADE_TIME + 0.1f;   // the colour changes once the light has faded and stayed out a moment
+    private const float PASSING_TIME = 0.25f;
 
     private readonly List<Head> _heads = [];
 
@@ -153,9 +154,9 @@ internal sealed class SearchlightStyle : SignalStyle
     private void AddHead(SpawnedModel model, string lens)
     {
         var lamp = SignalLamp.ForLens(model.Renderer(lens), LampColours.Red, Glare);
-        // A shutter, not a filament: the filter cuts the light off sharply.
-        lamp.RiseTime = 0.04f;
-        lamp.FallTime = 0.02f;
+        // The filter slides over the lamp, fading it out and back in.
+        lamp.RiseTime = FADE_TIME;
+        lamp.FallTime = FADE_TIME;
         _heads.Add(new Head(lamp));
         Lamps.Add(lamp);
     }
