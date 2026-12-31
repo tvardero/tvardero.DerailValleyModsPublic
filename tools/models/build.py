@@ -565,8 +565,8 @@ def build_cpl_dwarf(colours,top,bottom):
 
 # ---- PRR position light style: a blank head, with a lamp model put on each place that can light ----
 # Places are Mount_* empties. Pairs are lit across the head: G upright, Y "/", R level, L "\\", and C is the centre lamp.
-PRR_R,PRR_RING,PRR_CUT=.50,.36,.36      # head radius, lamp circle, half width of the cut sided lower head
-PRR_DW=.11                               # half side of the square of dwarf lamps
+PRR_R,PRR_RING,PRR_CUT=.50,.28,.36      # head radius, lamp circle, half width of the cut sided lower head
+PRR_DW=.095                              # half side of the square of dwarf lamps
 PRR_LAMP=dict(Mast=(5.5*IN/2,.12),Dwarf=(.048,.07))   # lens radius, hood length
 PRR_DEG=(('G',90),('Y',45),('R',0),('L',135))
 def build_prr_head(lower):

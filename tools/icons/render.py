@@ -171,10 +171,10 @@ def position_light(dwarf):
             fill = COLOURS['R' if coloured and colour == 'R' else 'L']
         else:
             fill = COLOURS[colour] if coloured else COLOURS['Y']
-        spread = 13 if dwarf else 26
+        spread = 11 if dwarf else 21
         y = centres[lower]
         for dx, dy in places(lower, colour, coloured):
-            icon.circle(64 + dx * spread, y - dy * spread, 8 if dwarf else 9, fill)
+            icon.circle(64 + dx * spread, y - dy * spread, 7 if dwarf else 9, fill)
         if state.startswith('F'):
             for side in (-1, 1):
                 for dy in (-10, 0, 10):
