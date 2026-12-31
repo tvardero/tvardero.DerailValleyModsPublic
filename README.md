@@ -99,7 +99,8 @@ Signals are placed by US practice, worked out from the track when a world loads:
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
 - Signals stand on the right, clear of the neighbouring track.
 - The mainline, a yard's through tracks and the long roads through a station have masts, and so has the exit from a passenger platform (a track named
-  "-LP"). Everything else has dwarfs. Where no
+  "-LP"). With the Passenger Jobs mod, its platforms count too, rural stations included (read from the mod's station list, so
+  updates and custom stations carry over). In multiplayer the host's list counts for everyone. Everything else has dwarfs. Where no
   mast fits, a dwarf is used.
 - Pointing at a signal shows its id: station or post, track and the direction its trains run, such as "HB E1 east".
 - There are no intermediate block signals yet.

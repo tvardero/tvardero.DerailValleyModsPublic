@@ -14,7 +14,8 @@ public enum HeadStyle
 }
 
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
-public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, int TrainLength, string Rulebook);
+/// <param name="Platforms">The Passenger Jobs platforms signals are placed with. Read at placement, so empty as our own.</param>
+public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, int TrainLength, string Rulebook, string Platforms);
 
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
@@ -38,7 +39,7 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
-    private SharedSettings Own => new(MastStyle, DwarfStyle, TrainLength, Rulebook);
+    private SharedSettings Own => new(MastStyle, DwarfStyle, TrainLength, Rulebook, "");
 
     /// <summary>The settings in effect.</summary>
     public SharedSettings Shared => _host ?? Own;
@@ -46,11 +47,17 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>The train length the loaded world's signals were placed with, if we placed them.</summary>
     internal int? PlacedTrainLength;
 
+    /// <summary>The same for the platforms of Passenger Jobs.</summary>
+    internal string PlacedPlatforms = "";
+
+    /// <summary>Whether a multiplayer host's settings are in use.</summary>
+    internal bool FollowingHost => _host != null;
+
     /// <summary>
-    /// What a client of ours should use. It places its own signals, so it needs the train length ours were placed with, not one
-    /// changed since.
+    /// What a client of ours should use. It places its own signals, so it needs the train length and platforms ours were placed
+    /// with, not ones changed since, or ones of its own.
     /// </summary>
-    public SharedSettings ForClients => Own with { TrainLength = PlacedTrainLength ?? TrainLength };
+    public SharedSettings ForClients => Own with { TrainLength = PlacedTrainLength ?? TrainLength, Platforms = PlacedPlatforms };
 
     /// <summary>The player pressed Save.</summary>
     public event Action? Saved;

@@ -103,11 +103,14 @@ public static class UsSignalPlacer
         Builder? builder = null;
         _last = null;
         _settings.PlacedTrainLength = null;
+        _settings.PlacedPlatforms = "";
         try
         {
             var world = WorldTracks.Read();
             var trainLength = _settings.Shared.TrainLength;
-            var plan = SignalPlanner.Plan(world.Layout, trainLength);
+            // Clients place the same signals as the host, whichever of them has Passenger Jobs.
+            var platforms = _settings.FollowingHost ? _settings.Shared.Platforms : PassengerJobs.Platforms(_logger);
+            var plan = SignalPlanner.Plan(world.Layout, trainLength, platforms);
             builder = new Builder(world, _pack);
 
             // The plan is sorted by switch, so the controllers come out in its order.
@@ -123,6 +126,7 @@ public static class UsSignalPlacer
             {
                 _last = (world, plan, builder.Controllers);
                 _settings.PlacedTrainLength = trainLength;
+                _settings.PlacedPlatforms = platforms;
                 return true;
             }
         }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace tvardero.USSignals.Placement;
@@ -84,8 +85,17 @@ internal sealed class SignalPlanner
     /// <summary>A yard track with a number, for example "[Y]_[HB]_[B-04-O]".</summary>
     private static readonly Regex NumberedTrack = new(@"^\[Y\]_\[(?<yard>\w+\]_\[\w+)-\d+-(?<use>\w+)\]");
 
+    /// <summary>How far from its track the place of a rural platform may be.</summary>
+    private const double PLATFORM_REACH = 15.0;
+
+    /// <summary>A track id of the game, such as "HB-F1LP" for "[Y]_[HB]_[F-01-LP]".</summary>
+    private static readonly Regex TrackId = new(@"^(?<station>\w+)-(?<yard>[A-Z])(?<number>\d+)(?<use>[A-Z]+)$");
+
     private readonly TrackLayout _layout;
     private readonly double _trainLength;
+
+    /// <summary>Passenger platform tracks besides those named "-LP".</summary>
+    private readonly HashSet<int> _platforms = [];
     private readonly Dictionary<(int Switch, int Port), Link> _links = [];
     private readonly Dictionary<(int X, int Z), List<(int Track, int Point)>> _grid = [];
     private readonly HashSet<int> _handThrown = [];
@@ -98,7 +108,48 @@ internal sealed class SignalPlanner
 
     /// <param name="layout">The railway.</param>
     /// <param name="trainLength">Track between two switches shorter than this is part of the interlocking.</param>
-    public static SignalPlan Plan(TrackLayout layout, double trainLength) => new SignalPlanner(layout, trainLength).Run();
+    /// <param name="platforms">
+    /// Further passenger platforms, separated by ";": track ids such as "HB-F1LP", or places "x,y,z" next to a track.
+    /// </param>
+    public static SignalPlan Plan(TrackLayout layout, double trainLength, string platforms = "")
+    {
+        var planner = new SignalPlanner(layout, trainLength);
+        planner.FindPlatforms(platforms);
+        return planner.Run();
+    }
+
+    private void FindPlatforms(string platforms)
+    {
+        foreach (var platform in platforms.Split([';'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (TrackId.Match(platform) is { Success: true } id)
+            {
+                var name = $"[Y]_[{id.Groups["station"]}]_[{id.Groups["yard"]}-{int.Parse(id.Groups["number"].Value):00}-{id.Groups["use"]}]";
+                for (var t = 0; t < _layout.Tracks.Count; t++)
+                    if (_layout.Tracks[t].Name == name) _platforms.Add(t);
+                continue;
+            }
+
+            var xyz = platform.Split(',');
+            if (xyz.Length != 3) continue;
+            var at = new Point3(Number(xyz[0]), Number(xyz[1]), Number(xyz[2]));
+
+            var nearest = -1;
+            var distance = PLATFORM_REACH;
+            for (var t = 0; t < _layout.Tracks.Count; t++)
+            foreach (var point in _layout.Tracks[t].Points)
+            {
+                if (TrackLayout.Distance(point, at) is var d && d < distance) (nearest, distance) = (t, d);
+            }
+
+            if (nearest >= 0) _platforms.Add(nearest);
+        }
+
+        static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
+    }
+
+    private bool IsPlatform(int track) =>
+        _platforms.Contains(track) || NumberedTrack.Match(_layout.Tracks[track].Name) is { Success: true } m && m.Groups["use"].Value == "LP";
 
     private SignalPlan Run()
     {
@@ -124,7 +175,7 @@ internal sealed class SignalPlanner
         foreach (var (switchIndex, port, rule) in places)
         {
             var link = _links[(switchIndex, port)];
-            var platform = _platformExits.Contains((switchIndex, port));
+            var platform = _platformExits.Contains((switchIndex, port)) || link.Parts.Any(part => IsPlatform(part.Track));
             if (Stand(link, port, rule == RUN_TRACK, platform) is not { } spot)
             {
                 skipped.Add(new SkippedSignal(switchIndex, port, link.Governs, NO_ROOM));
@@ -148,6 +199,7 @@ internal sealed class SignalPlanner
         var departures = new HashSet<string>(_layout.Tracks.Select(t => NumberedTrack.Match(t.Name))
                                                     .Where(m => m.Success && m.Groups["use"].Value == "O")
                                                     .Select(m => m.Groups["yard"].Value));
+        // Only the platforms the map names: those of Passenger Jobs make masts, and leave the number of signals as it was.
         var passenger = new HashSet<string>(_layout.Tracks.Select(t => NumberedTrack.Match(t.Name))
                                                    .Where(m => m.Success && m.Groups["use"].Value == "LP")
                                                    .Select(m => m.Groups["yard"].Value));
@@ -182,7 +234,8 @@ internal sealed class SignalPlanner
 
             var why = service ? "exit of a service area" : best == pair.Key ? "yard track exit" : "lead out of a yard";
             exits[best] = why;
-            if (link.YardTrack != null && NumberedTrack.Match(link.YardTrack).Groups["use"].Value == "LP") _platformExits.Add(best);
+            // The link of a numbered track starts at the switch its trains leave by.
+            if (link.YardTrack != null && link.Parts.Any(part => IsPlatform(part.Track))) _platformExits.Add(best);
         }
 
         return exits;

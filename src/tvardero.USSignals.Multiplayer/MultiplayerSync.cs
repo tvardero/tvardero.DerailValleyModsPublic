@@ -35,6 +35,7 @@ public sealed class SettingsPacket : IPacket
     public int DwarfStyle { get; set; }
     public int TrainLength { get; set; }
     public string Rulebook { get; set; } = "";
+    public string Platforms { get; set; } = "";
 
     internal static SettingsPacket Of(SharedSettings settings) => new()
     {
@@ -42,8 +43,9 @@ public sealed class SettingsPacket : IPacket
         DwarfStyle = (int)settings.DwarfStyle,
         TrainLength = settings.TrainLength,
         Rulebook = settings.Rulebook,
+        Platforms = settings.Platforms,
     };
 
     internal SharedSettings Read() =>
-        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, TrainLength, Rulebook);
+        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, TrainLength, Rulebook, Platforms);
 }
