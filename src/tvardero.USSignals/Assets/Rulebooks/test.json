@@ -1,7 +1,5 @@
 {
   "signalType": "route",
-  "addDistantSignals": false,
-  "addAbs": false,
   "controlPoint": {
     "mast1": {
       "Stop": ["R"],

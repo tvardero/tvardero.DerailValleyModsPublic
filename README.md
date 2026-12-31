@@ -48,12 +48,11 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
     }
     ```
 
-- `addDistantSignals` and `addAbs`, `true` or `false`, do nothing until distant and intermediate block signals are built. They
-  will change where signals stand, so they will then need a save reload.
 - Sets are grouped by the role of the signal, then by type, then aspect name, such as `controlPoint.mast1.Approach`.
   `controlPoint` holds the signals at switches: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`, by the number of heads. No
   signal has three heads of its own yet, so `mast3` may be left out. The groups `abs` (intermediate signals) and `distant` are
-  reserved, and not read yet.
+  reserved: their contents are not read yet. Whether a rulebook has them will decide whether those signals are placed. Neither
+  is built yet. Once they are, changing this will need a save reload.
 - A set has a row for each aspect name, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
   off, `FR`, `FY`, `FG`, `FL` flashing.
 - A `description` text is allowed in the file and in a set.

@@ -23,8 +23,6 @@ internal enum SignallingType
 internal sealed class Rulebook
 {
     private const string SIGNAL_TYPE = "signalType";
-    private const string ADD_DISTANT_SIGNALS = "addDistantSignals";
-    private const string ADD_ABS = "addAbs";
     private const string DESCRIPTION = "description";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
@@ -52,11 +50,11 @@ internal sealed class Rulebook
 
     public SignallingType Type { get; private set; }
 
-    /// <summary>Whether distant signals are wanted. Nothing places them yet.</summary>
-    public bool AddDistantSignals { get; private set; }
+    /// <summary>Whether distant signals are wanted: the file has their group. Nothing places them yet.</summary>
+    public bool HasDistant { get; private set; }
 
-    /// <summary>Whether intermediate block signals are wanted. Nothing places them yet.</summary>
-    public bool AddAbs { get; private set; }
+    /// <summary>Whether intermediate block signals are wanted: the file has their group. Nothing places them yet.</summary>
+    public bool HasAbs { get; private set; }
 
     /// <summary>Whether signals of this rulebook can show restricting at all.</summary>
     public bool HasRestricting => Type != SignallingType.None;
@@ -71,10 +69,9 @@ internal sealed class Rulebook
         var root = JObject.Parse(text);
         var rulebook = new Rulebook { Type = ReadType(root) };
 
-        rulebook.AddDistantSignals = Flag(root, ADD_DISTANT_SIGNALS);
-        rulebook.AddAbs = Flag(root, ADD_ABS);
-
-        OnlyKeys(root, SIGNAL_TYPE, ADD_DISTANT_SIGNALS, ADD_ABS, DESCRIPTION, CONTROL_POINT, ABS, DISTANT);
+        OnlyKeys(root, SIGNAL_TYPE, DESCRIPTION, CONTROL_POINT, ABS, DISTANT);
+        rulebook.HasDistant = root[DISTANT] != null;
+        rulebook.HasAbs = root[ABS] != null;
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
         var sets = Object(root, CONTROL_POINT);
@@ -148,12 +145,6 @@ internal sealed class Rulebook
             "route" => SignallingType.Route,
             _ => throw Error(token, "expected \"none\", \"speed\" or \"route\""),
         };
-    }
-
-    private static bool Flag(JObject root, string key)
-    {
-        if (root[key] is not { } token) return false;
-        return token.Type == JTokenType.Boolean ? (bool)token : throw Error(token, "expected true or false");
     }
 
     private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type)
