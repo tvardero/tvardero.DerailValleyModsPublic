@@ -61,6 +61,9 @@ internal sealed class SignalVisual : MonoBehaviour
         }
     }
 
+    /// <summary>The models of the mod's folder, for everything drawn beside the track.</summary>
+    public static ModelLibrary Models => _models;
+
     private HeadStyle SelectedStyle => Dwarf ? _settings.Shared.DwarfStyle : _settings.Shared.MastStyle;
 
     public static void Setup(Settings settings, ModelLibrary models, UnityModManager.ModEntry.ModLogger logger)
@@ -180,7 +183,7 @@ internal sealed class SignalVisual : MonoBehaviour
         }
     }
 
-    private static void AddLevelsOfDetail(GameObject view, List<SpawnedPart> parts)
+    internal static void AddLevelsOfDetail(GameObject view, IReadOnlyList<SpawnedPart> parts)
     {
         var group = view.AddComponent<LODGroup>();
         var heights = new[] { 0.06f, 0.015f, 0.003f };
