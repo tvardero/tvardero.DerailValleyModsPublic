@@ -13,6 +13,7 @@ internal static class PlacementDump
     {
         var json = new StringBuilder("{\n\"signals\": [\n");
         var names = SignalNames.Of(layout, plan);
+        var reach = SignalReach.Of(layout, plan);
 
         for (var i = 0; i < plan.Signals.Count; i++)
         {
@@ -37,7 +38,7 @@ internal static class PlacementDump
                 .Append($"\"kind\": {Quote(signal.Dwarf ? "dwarf" : "mast")}, ")
                 .Append($"\"kindReason\": {Quote(signal.KindReason)}, \"lastResort\": {(signal.LastResort ? "true" : "false")}, ")
                 .Append($"\"heads\": {signal.Routes}, ")
-                .Append($"\"restricting\": {(SignalNames.Station(layout, plan, signal) != null ? "true" : "false")}, ")
+                .Append($"\"restricting\": {(reach[i].HasFlag(RouteReach.Restricting) ? "true" : "false")}, ")
                 .Append($"\"station\": {Quote(station)}, \"track\": {Quote(signal.Governs)}, ")
                 .Append($"\"standsBy\": {Quote(layout.Tracks[signal.Track].Name)}, ")
                 .Append($"\"junction\": {Quote(junction)}, \"port\": {signal.Port}, ")

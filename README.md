@@ -83,7 +83,7 @@ and `dwarf`. A change takes a game restart. A file with an error is not used, an
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. Only signals at
-stations can show restricting. The others have no lens for it and stay at stop while their block is occupied, reserved or not.
+stations, and in front of them (a route reaches station tracks before the next signal), can show restricting. The others have no lens for it and stay at stop while their block is occupied, reserved or not.
 
 Signals are placed by US practice, worked out from the track when a world loads:
 

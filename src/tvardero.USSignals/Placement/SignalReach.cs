@@ -42,10 +42,13 @@ internal static class SignalReach
     {
         var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
         var next = plan.Signals.Select(_ => new HashSet<(bool Diverging, (int, int) Signal)>()).ToArray();
+        var entry = new bool[plan.Signals.Count];
         var reaches = plan.Signals.Select((signal, i) =>
                           {
                               var reach = RouteReach.None;
-                              Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], next[i], ref reach);
+                              var passed = new HashSet<int>();
+                              Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], next[i], passed, ref reach);
+                              entry[i] = passed.Any(t => plan.Map.Tracks[t].InStation);
 
                               // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
                               if (OneRoute(signal)) reach = (RouteReach)(((int)reach | ((int)reach >> 2)) & (int)RouteReach.AnyStraight);
@@ -68,7 +71,8 @@ internal static class SignalReach
                            reach |= turned && !OneRoute(signal) ? RouteReach.DivergingToDiverging : RouteReach.StraightToDiverging;
                        }
 
-                       if (SignalNames.Station(layout, plan, signal) != null) reach |= RouteReach.Restricting;
+                       // Signals at a station, and those in front of one: their routes reach its tracks before another signal.
+                       if (entry[i] || SignalNames.Station(layout, plan, signal) != null) reach |= RouteReach.Restricting;
                        return reach;
                    })
                    .ToArray();
@@ -79,7 +83,7 @@ internal static class SignalReach
     /// <summary>A train moves towards a switch and arrives through one of its sides.</summary>
     private static void Follow(TrackLayout layout, HashSet<(int, int)> signalled, (int Switch, int Port) at, bool diverging,
                                HashSet<(int, int, bool)> seen, HashSet<(int, int, bool)> path,
-                               HashSet<(bool, (int, int))> ends, ref RouteReach reach)
+                               HashSet<(bool, (int, int))> ends, HashSet<int> passed, ref RouteReach reach)
     {
         var key = (at.Switch, at.Port, diverging);
 
@@ -96,7 +100,7 @@ internal static class SignalReach
 
             var leg = ports[at.Port == 0 ? exit : at.Port].Track;
             var turned = diverging || !Turnout.IsThrough(layout.Tracks[leg].Name);
-            var next = End(layout, ports[exit]);
+            var next = End(layout, ports[exit], passed);
 
             if (next.Switch < 0) reach |= Kind(turned, false);
             else if (signalled.Contains((next.Switch, next.Port)))
@@ -104,7 +108,7 @@ internal static class SignalReach
                 reach |= Kind(turned, true);
                 ends.Add((turned, (next.Switch, next.Port)));
             }
-            else Follow(layout, signalled, (next.Switch, next.Port), turned, seen, path, ends, ref reach);
+            else Follow(layout, signalled, (next.Switch, next.Port), turned, seen, path, ends, passed, ref reach);
         }
 
         path.Remove(key);
@@ -118,13 +122,15 @@ internal static class SignalReach
     }
 
     /// <summary>Follows the track away from a switch to the next switch, or to the end of the line.</summary>
-    private static Connection End(TrackLayout layout, (int Track, bool Start) from)
+    /// <param name="passed">Gets every track on the way.</param>
+    private static Connection End(TrackLayout layout, (int Track, bool Start) from, HashSet<int> passed)
     {
         var (track, fromStart) = from;
         var visited = new HashSet<int>();
 
         while (visited.Add(track))
         {
+            passed.Add(track);
             var next = fromStart ? layout.Tracks[track].End : layout.Tracks[track].Start;
             if (next.Switch >= 0 || next.Track < 0) return next;
             (track, fromStart) = (next.Track, next.TrackStart);
