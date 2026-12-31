@@ -138,6 +138,51 @@ def colour_position(dwarf):
         yield f'{kind}_lamp_{tag}{place}', icon, False
 
 
+def position_light(dwarf):
+    """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way."""
+    kind = 'prr_dwarf' if dwarf else 'prr_mast'
+    centres = (40, 92) if dwarf else (50, 128)
+
+    def places(lower, colour, coloured):
+        if lower and colour == 'R':
+            return [(0, 0)]
+        if dwarf:                      # corners of a square, x right and y up
+            return dict(R=[(-1, -1), (1, -1)], G=[(1, -1), (1, 1)], Y=[(-1, -1), (1, 1)], L=[(-1, 1), (1, -1)])[colour]
+        a = math.radians(dict(R=0, Y=45, G=90, L=135)[colour])
+        pair = [(math.cos(a), math.sin(a)), (-math.cos(a), -math.sin(a))]
+        return pair if coloured else pair + [(0, 0)]
+
+    for heads in (1, 2):
+        icon = Icon(height(dwarf))
+        icon.mast(64, centres[0], dwarf)
+        for y in centres[:heads]:
+            if dwarf:
+                icon.polygon([(40, y - 24), (88, y - 24), (88, y + 24), (40, y + 24)], BLACK)
+            else:
+                icon.circle(64, y, 38, BLACK)
+        yield f'{kind}_base_{heads}', icon, True
+
+    for (lower, tag), coloured, state in product(enumerate(('top', 'bottom')), (False, True), STATES):
+        if state == 'O':
+            continue
+        icon = Icon(height(dwarf))
+        colour = state[-1]
+        if dwarf:
+            fill = COLOURS['R' if coloured and colour == 'R' else 'L']
+        else:
+            fill = COLOURS[colour] if coloured else COLOURS['Y']
+        spread = 13 if dwarf else 26
+        y = centres[lower]
+        for dx, dy in places(lower, colour, coloured):
+            icon.circle(64 + dx * spread, y - dy * spread, 8 if dwarf else 9, fill)
+        if state.startswith('F'):
+            for side in (-1, 1):
+                for dy in (-10, 0, 10):
+                    edge = 30 if dwarf else 42
+                    icon.line((64 + side * edge, y + dy), (64 + side * (edge + 16), y + dy * 1.7), 4, BLACK)
+        yield f"{kind}_{'colour' if coloured else 'position'}_{tag}_{state}", icon, False
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
@@ -150,7 +195,7 @@ def main():
                 paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
 
     for dwarf in (False, True):
-        for name, icon, rim in colour_position(dwarf):
+        for name, icon, rim in (*colour_position(dwarf), *position_light(dwarf)):
             icon.save(name, rim)
 
 

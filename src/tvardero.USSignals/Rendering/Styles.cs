@@ -70,6 +70,10 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
             return position;
         }
 
+        // PRR signals have their own aspects too, written as a rulebook.
+        var prr = style is HeadStyle.PositionLight or HeadStyle.ColourPositionPrr;
+        if (prr) rulebook = Rulebooks.PositionLight(rulebook);
+
         // The rulebook picks the model from what a signal here can show. Each of its heads gets a chamber for everything it can
         // then show.
         var possible = reach.PossibleOnes().ToArray();
@@ -89,11 +93,16 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         }
 
         var states = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
-        var (first, heads) = Rulebook.KeptHeads(dwarf, states);
+        // A PRR dwarf with two sets of lamps shows stop on the upper one, so that one is never left off.
+        var (first, heads) = prr && dwarf ? (0, states[0].Length) : Rulebook.KeptHeads(dwarf, states);
         var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
         SignalStyle created = style switch
         {
+            HeadStyle.PositionLight or HeadStyle.ColourPositionPrr => new PositionLightStyle(dwarf, style == HeadStyle.ColourPositionPrr,
+                Enumerable.Range(first, heads).Select(head => states.Select(s => s[head].Colour).Where(c => c != HeadColour.Off)
+                                                                    .Distinct().ToArray()).ToArray(),
+                models, glare, root),
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
             HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
             _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
@@ -364,6 +373,122 @@ internal sealed class SearchlightStyle : SignalStyle
         public HeadColour Target = HeadColour.Red;
         public bool Moving;
         public float Time;
+    }
+}
+
+/// <summary>
+/// PRR position light: the two or three lamps lit across a head give the aspect by their angle. In position light form they are
+/// all one colour. In colour position light form each angle has its own colour, without the centre lamp, which is then only
+/// the red of a lower head.
+/// </summary>
+internal sealed class PositionLightStyle : SignalStyle
+{
+    private readonly bool _isDwarf;
+    private readonly bool _coloured;
+    private readonly List<(string Place, SignalLamp Lamp)[]> _heads = [];
+
+    public override float ExtraTrackDistance => _isDwarf ? 0f : 0.2f;
+
+    /// <param name="dwarf">Whether this is a dwarf.</param>
+    /// <param name="coloured">Whether this is the colour position light.</param>
+    /// <param name="shown">What each head can show, from the top. Places that never light get no lamp.</param>
+    public PositionLightStyle(bool dwarf, bool coloured, HeadColour[][] shown, ModelLibrary models, GameGlare glare, Transform root)
+        : base(models, glare, root)
+    {
+        _isDwarf = dwarf;
+        _coloured = coloured;
+
+        SpawnedModel? body = dwarf ? Spawn($"PRR_Dwarf{shown.Length}") : null;
+        var mounts = dwarf ? [] : SpawnMast(shown.Length);
+
+        for (var head = 0; head < shown.Length; head++)
+        {
+            var model = body ?? Spawn(head == 0 ? "PRR_Head_Top" : "PRR_Head_Bottom", mounts[head]);
+            var prefix = !dwarf ? "Mount_" : head == 0 ? "Mount_Top_" : "Mount_Bottom_";
+            var at = body == null ? mounts[head] : Vector3.zero;
+
+            _heads.Add(shown[head]
+                       .SelectMany(colour => Places(head, colour))
+                       .Distinct()
+                       .Select(place => (place, AddLamp(at + model.Mounts[prefix + place], place)))
+                       .ToArray());
+        }
+    }
+
+    /// <summary>The lamps lit for a colour on a head, counted from the top.</summary>
+    private string[] Places(int head, HeadColour colour)
+    {
+        // The red of a lower head is its centre lamp alone.
+        if (colour == HeadColour.Red && head > 0) return ["C"];
+        if (colour == HeadColour.Off) return [];
+
+        // A dwarf has a square of lamps, and each pair takes two of its corners.
+        if (_isDwarf)
+        {
+            return colour switch
+            {
+                HeadColour.Green => ["BR", "UR"],
+                HeadColour.Yellow => ["BL", "UR"],
+                HeadColour.Lunar => ["UL", "BR"],
+                _ => ["BL", "BR"],
+            };
+        }
+
+        var letter = Letter(colour);
+        string[] pair = [letter + "1", letter + "2"];
+        return _coloured ? pair : [..pair, "C"];
+    }
+
+    /// <summary>Position light lamps are amber on masts and white on dwarfs. Colour position light dwarfs only have red as a colour.</summary>
+    private Color LampColour(HeadColour colour)
+    {
+        if (!_isDwarf) return _coloured ? LampColours.Of(colour) : LampColours.Yellow;
+        return _coloured && colour == HeadColour.Red ? LampColours.Red : LampColours.Lunar;
+    }
+
+    private SignalLamp AddLamp(Vector3 position, string place)
+    {
+        var model = Spawn(_isDwarf ? "PRR_Lamp_Dwarf" : "PRR_Lamp_Mast", position);
+        var renderer = model.Renderer("Lens_1");
+        // An unlit lens of a mast has the tint of the one colour it shows. The others look dark.
+        var tint = _isDwarf ? HeadColour.Lunar
+            : !_coloured ? HeadColour.Yellow
+            : place[0] switch { 'G' => HeadColour.Green, 'Y' => HeadColour.Yellow, 'L' => HeadColour.Lunar, _ => HeadColour.Red };
+        renderer.sharedMaterial = Models.GetMaterial($"SignalLens_{tint}");
+
+        var lamp = SignalLamp.ForLens(renderer, LampColour(tint), Glare);
+        Lamps.Add(lamp);
+        return lamp;
+    }
+
+    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf, _coloured, HeadsFor(indication));
+
+    public override void Tick(float deltaTime, Settings settings, Vector3 eye)
+    {
+        for (var i = 0; i < _heads.Count; i++)
+        {
+            var state = State(i);
+            var places = !state.Flashing || FlashOn ? Places(i, state.Colour) : [];
+            var colour = LampColour(state.Colour);
+            var clear = true;
+
+            foreach (var (place, lamp) in _heads[i])
+            {
+                lamp.Wanted = places.Contains(place);
+                // A dwarf lamp that changes between red and white goes dark first.
+                if (lamp.Wanted && lamp.Colour != colour)
+                {
+                    if (lamp.Level < 0.3f) lamp.Colour = colour;
+                    else lamp.Wanted = false;
+                }
+
+                clear &= places.Contains(place) || lamp.Level < 0.3f;
+            }
+
+            foreach (var (_, lamp) in _heads[i]) lamp.On = lamp.Wanted && clear;
+        }
+
+        base.Tick(deltaTime, settings, eye);
     }
 }
 

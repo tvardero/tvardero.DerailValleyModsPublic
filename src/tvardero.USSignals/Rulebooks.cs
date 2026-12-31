@@ -4,8 +4,8 @@ using UnityModManagerNet;
 namespace tvardero.USSignals;
 
 /// <summary>
-/// The rulebooks there are to choose from: the built-in one and the files in the mod's Rulebooks folder. The B&amp;O aspects
-/// are in its BnOStyleHeads folder, and are not among them.
+/// The rulebooks there are to choose from: the built-in one and the files in the mod's Rulebooks folder. The B&amp;O and PRR
+/// aspects are in its BnOStyleHeads and PRRStyleHeads folders, and are not among them.
 /// </summary>
 internal static class Rulebooks
 {
@@ -23,6 +23,8 @@ internal static class Rulebooks
 
     private static readonly Dictionary<SignallingType, CplRulebook> Cpl = [];
 
+    private static readonly Dictionary<SignallingType, Rulebook> Prr = [];
+
     public static void Load(string modPath, UnityModManager.ModEntry.ModLogger logger)
     {
         // Built in too, so that there is always a rulebook to fall back to. A file with the same "name" replaces it.
@@ -31,7 +33,11 @@ internal static class Rulebooks
             Loaded[DEFAULT] = _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
         var folder = Path.Combine(modPath, "Rulebooks");
-        foreach (var type in new[] { SignallingType.Route, SignallingType.None }) LoadCpl(Path.Combine(folder, "BnOStyleHeads"), type, logger);
+        foreach (var type in new[] { SignallingType.Route, SignallingType.None }) 
+        {
+            LoadCpl(Path.Combine(folder, "BnOStyleHeads"), type, logger);
+            LoadPrr(Path.Combine(folder, "PRRStyleHeads"), type, logger);
+        }
 
         // The mod's own file first, so that a copy of it which kept the name is the one reported.
         var files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
@@ -64,31 +70,51 @@ internal static class Rulebooks
     }
 
     /// <summary>The built-in B&amp;O file, or the one in the folder if it can be used.</summary>
-    private static void LoadCpl(string folder, SignallingType type, UnityModManager.ModEntry.ModLogger logger)
+    private static void LoadCpl(string folder, SignallingType type, UnityModManager.ModEntry.ModLogger logger) =>
+        Cpl[type] = LoadOwn(folder, CplRulebook.FileName(type), "B&O", text => CplRulebook.Parse(text, type), logger);
+
+    /// <summary>The same for PRR signals, whose files are rulebooks like any other.</summary>
+    private static void LoadPrr(string folder, SignallingType type, UnityModManager.ModEntry.ModLogger logger) =>
+        Prr[type] = LoadOwn(folder, $"PRRStyleHeads-{type}Signalling.json", "PRR", text =>
+        {
+            var rulebook = Rulebook.Parse(text);
+            return rulebook.Type == type
+                ? rulebook
+                : throw new FormatException($"This file is for the signalType \"{type.ToString().ToLowerInvariant()}\".");
+        }, logger);
+
+    private static T LoadOwn<T>(string folder, string name, string style, Func<string, T> parse,
+                                UnityModManager.ModEntry.ModLogger logger)
     {
-        var name = CplRulebook.FileName(type);
+        T builtIn;
         using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream(name)!)
         using (var reader = new StreamReader(stream))
-            Cpl[type] = CplRulebook.Parse(reader.ReadToEnd(), type);
+            builtIn = parse(reader.ReadToEnd());
 
         var file = Path.Combine(folder, name);
-        if (!File.Exists(file)) return;
+        if (!File.Exists(file)) return builtIn;
 
         try
         {
-            Cpl[type] = CplRulebook.Parse(File.ReadAllText(file), type);
+            return parse(File.ReadAllText(file));
         }
         catch (Exception e)
         {
-            var error = $"{name} has an error, so B&O signals use the built-in one. {e.Message}";
+            var error = $"{name} has an error, so {style} signals use the built-in one. {e.Message}";
             SignalStyle.Errors.Add(error);
             logger.Error(error);
+            return builtIn;
         }
     }
 
     /// <summary>The B&amp;O aspects that go with a rulebook. There is no file for speed signalling yet.</summary>
-    public static CplRulebook ColourPosition(Rulebook rulebook) =>
-        Cpl[rulebook.Type == SignallingType.None ? SignallingType.None : SignallingType.Route];
+    public static CplRulebook ColourPosition(Rulebook rulebook) => Cpl[OwnType(rulebook)];
+
+    /// <summary>The same for PRR signals.</summary>
+    public static Rulebook PositionLight(Rulebook rulebook) => Prr[OwnType(rulebook)];
+
+    private static SignallingType OwnType(Rulebook rulebook) =>
+        rulebook.Type == SignallingType.None ? SignallingType.None : SignallingType.Route;
 
     /// <summary>Why the named rulebook is not the one in effect, or null if it is.</summary>
     public static string? Problem(string name)

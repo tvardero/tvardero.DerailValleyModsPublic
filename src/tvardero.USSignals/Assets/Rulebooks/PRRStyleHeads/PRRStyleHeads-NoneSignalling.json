@@ -1,0 +1,31 @@
+// What PRR signals show with a rulebook of signalType "none". Lights are written as in PRRStyleHeads-RouteSignalling.json.
+{
+  "name": "PRRStyleHeads-NoneSignalling",
+  "signalType": "none",
+  "controlPoint": {
+    "mast1": {
+      "Stop": ["R"],
+      "Clear": ["G"],
+      "Approach": ["Y"]
+    },
+    "mast2": {
+      "Stop": ["R", "R"],
+      "Clear": ["G", "R"],
+      "Approach": ["Y", "R"],
+      "Restricting": ["R", "L"]
+    },
+    "dwarf1": {
+      "Stop": ["R"],
+      "Clear": ["G"],
+      "Approach": ["Y"],
+      "Restricting": ["L"]
+    }
+  },
+  "distant": {
+    "mast1": {
+      "ApproachClear": ["G"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y"]
+    }
+  }
+}

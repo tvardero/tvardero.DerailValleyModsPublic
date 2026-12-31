@@ -39,6 +39,22 @@ internal static class HudIcons
                 lit.Add($"{kind}_lamp_{marker}");
 
         var built = $"{kind}_base_{(top.Length > 0 ? top : "0")}_{(bottom.Length > 0 ? bottom : "0")}";
+        return Layered(built, lit);
+    }
+
+    /// <summary>PRR pictures are the signal dark and one picture for each of its heads.</summary>
+    public static Sprite PositionLight(bool dwarf, bool coloured, HeadState[] heads)
+    {
+        var kind = dwarf ? "prr_dwarf" : "prr_mast";
+        var form = coloured ? "colour" : "position";
+        // A flashing head is drawn lit, with rays.
+        var lit = heads.Select((head, i) => $"{kind}_{form}_{(i == 0 ? "top" : "bottom")}_{Code(head)}")
+                       .Where(name => !name.EndsWith("_O", StringComparison.Ordinal));
+        return Layered($"{kind}_base_{heads.Length}", lit.ToList());
+    }
+
+    private static Sprite Layered(string built, List<string> lit)
+    {
         var name = string.Join("+", lit.Prepend(built));
         if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
 

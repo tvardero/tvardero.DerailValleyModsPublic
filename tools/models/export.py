@@ -116,6 +116,14 @@ for pairs in ('GYRL', 'YRL', 'GYR', 'YR'):
                         ('LMR', 'LMR')):
         export(f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}', build.build_cpl_dwarf, pairs, top, bottom)
 
+# PRR position light: blank heads and dwarfs with places for lamps (Rendering/Styles.cs puts them on).
+export('PRR_Head_Top', build.build_prr_head, False)
+export('PRR_Head_Bottom', build.build_prr_head, True)
+export('PRR_Lamp_Mast', build.build_prr_lamp, 'Mast')
+export('PRR_Lamp_Dwarf', build.build_prr_lamp, 'Dwarf')
+export('PRR_Dwarf1', build.build_prr_dwarf1)
+export('PRR_Dwarf2', build.build_prr_dwarf2)
+
 # Upper quadrant semaphore. Dwarf arms are separate models, so that each pair of arms needs no model of its own.
 export('SemaphoreMast_3Head', build.build_semaphore_mast, 3)
 for n in (1, 2):

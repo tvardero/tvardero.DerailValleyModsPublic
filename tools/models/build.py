@@ -561,6 +561,67 @@ def build_cpl_dwarf(colours,top,bottom):
         p.finish(f'Body_LOD{q}')
     for n,(c,at,r) in L.items(): lens(n,c,at,r)
 
+# ---- PRR position light style: a blank head, with a lamp model put on each place that can light ----
+# Places are Mount_* empties. Pairs are lit across the head: G upright, Y "/", R level, L "\\", and C is the centre lamp.
+PRR_R,PRR_RING,PRR_CUT=.50,.36,.36      # head radius, lamp circle, half width of the cut sided lower head
+PRR_DW=.11                               # half side of the square of dwarf lamps
+PRR_LAMP=dict(Mast=(5.5*IN/2,.12),Dwarf=(.048,.07))   # lens radius, hood length
+PRR_DEG=(('G',90),('Y',45),('R',0),('L',135))
+def build_prr_head(lower):
+    yf=YB-.12
+    for q in(0,1,2):
+        p=Part(q); seg={0:48,1:24,2:12}[q]
+        if lower:
+            a=math.acos(PRR_CUT/PRR_R); m=seg//4
+            arc=[a+(pi-2*a)*i/m for i in range(m+1)]
+            out=[(PRR_R*cos(t),PRR_R*sin(t)) for t in arc]+[(PRR_R*cos(t+pi),PRR_R*sin(t+pi)) for t in arc]
+        else: out=circle(0,0,PRR_R,seg)
+        plate(p,out,yf-.012,BLACK)
+        p.cyl((0,yf,0),(0,YB,0),.21,BLACK,seg=seg//2)
+        bracket(p,0,1,YB); p.finish(f'Body_LOD{q}')
+    at=[('C',0,0)]
+    for c,deg in PRR_DEG:
+        if lower and c=='R': continue
+        for i,ang in enumerate((deg,deg+180)):
+            at.append((f'{c}{i+1}',PRR_RING*cos(math.radians(ang)),PRR_RING*sin(math.radians(ang))))
+    mounts([(n,(x,yf-.012,z)) for n,x,z in at])
+def build_prr_lamp(kind):
+    """Bezel, hood and lens. Origin = the face of the head it sits on."""
+    r,hl=PRR_LAMP[kind]
+    for q in(0,1,2):
+        p=Part(q)
+        if q<2: p.cyl((0,.002,0),(0,-.016,0),r+.014,BLACK,r2=r+.008); hood(p,0,0,0,r+.017,hl)
+        else: p.cyl((0,.002,0),(0,-.004,0),r+.012,BLACK)
+        p.finish(f'Body_LOD{q}')
+    lens('1','L',(0,-.017,0),r)
+def prr_square(tag,z,y,centre):
+    d=PRR_DW
+    at=[('BL',-d,-d),('BR',d,-d),('UL',-d,d),('UR',d,d)]+([('C',0,0)] if centre else [])
+    return [(f'{tag}_{n}',(x,y,z+dz)) for n,x,dz in at]
+def build_prr_dwarf1():
+    """The small dome shaped signal, after the PRR "pot"."""
+    yf=-.10; z=4*IN+.02; w=.24
+    for q in(0,1,2):
+        p=Part(q); seg={0:16,1:8,2:4}[q]; foundation(p,.24); p.box(-.14,.14,-.14,.14,0,.02,STEEL); anchors(q,.11,.02)
+        p.cyl((0,0,.01),(0,0,z),.09,STEEL,r2=.075)
+        shape=[(-w,z),(w,z)]+[(w*cos(pi*i/seg),z+.20+.22*sin(pi*i/seg)) for i in range(seg+1)]
+        p.loft([[(x,yf,h) for x,h in shape],[(x,.06,h) for x,h in shape],[(x*.6,.15,z+(h-z)*.7) for x,h in shape]],BLACK)
+        p.finish(f'Body_LOD{q}')
+    mounts(prr_square('Top',z+.20,yf,False))
+def build_prr_dwarf2():
+    """Two sets of lamps on one upright backboard."""
+    ped=4*IN; w=.24; h=.92; yf=-.06
+    for q in(0,1,2):
+        p=Part(q); seg={0:6,1:3,2:1}[q]; foundation(p,.24); p.box(-.14,.14,-.14,.14,0,.02,STEEL); anchors(q,.11,.02)
+        p.cyl((0,.03,.01),(0,.03,ped+.1),.06,STEEL)
+        c=.06; shape=[]
+        for cx,cz,a0 in((w-c,ped+h-c,0),(-w+c,ped+h-c,90),(-w+c,ped+c,180),(w-c,ped+c,270)):
+            shape+=[(cx+c*cos(math.radians(a0+90*i/seg)),cz+c*sin(math.radians(a0+90*i/seg))) for i in range(seg+1)]
+        plate(p,shape,yf,BLACK,.02)
+        p.box(-.17,.17,yf+.02,.09,ped+.08,ped+h-.08,BLACK,.02)     # lamp case behind
+        p.finish(f'Body_LOD{q}')
+    mounts(prr_square('Top',ped+h-.24,yf,False)+prr_square('Bottom',ped+.24,yf,True))
+
 # ---- upper quadrant semaphores ---------------------------------------------
 # Arm angle from horizontal, to the driver's right: stop 0, approach +45, clear +90, restricting -45.
 ASPECT_ANGLE=dict(Stop=0,Approach=45,Clear=90,Restricting=-45)
@@ -693,6 +754,11 @@ for n in(1,2): A('Searchlight',f'Searchlight_Dwarf{n}',build_searchlight_dwarf,n
 for c in CPL_SETS: A('CPL',f'CPL_Head_{c}',build_cpl,c)
 for v in('M','LM','MR','LMR'): A('CPL',f'CPL_SpeedBar_{v}',build_cpl_bar,v)
 A('CPL','CPL_Mast',build_cpl_mast)
+A('PRR','PRR_Head_Top',build_prr_head,False)
+A('PRR','PRR_Head_Bottom',build_prr_head,True)
+for v in('Mast','Dwarf'): A('PRR',f'PRR_Lamp_{v}',build_prr_lamp,v)
+A('PRR','PRR_Dwarf1',build_prr_dwarf1)
+A('PRR','PRR_Dwarf2',build_prr_dwarf2)
 for c in CPL_SETS:
     for t,b in(('',''),('M',''),('','M'),('M','M'),('LMR','LMR')): A('CPL',f'CPL_Dwarf_{c}_{t or "0"}_{b or "0"}',build_cpl_dwarf,c,t,b)
 for v in('Square','Pointed','Fishtail'):

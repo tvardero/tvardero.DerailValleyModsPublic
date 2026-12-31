@@ -11,6 +11,8 @@ public enum HeadStyle
     Searchlight,
     ColourPosition,
     Semaphore,
+    PositionLight,
+    ColourPositionPrr,
 }
 
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
@@ -22,7 +24,8 @@ public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, s
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
 {
-    private static readonly string[] StyleNames = ["Multi-chamber", "Searchlight", "Colour position light (B&O)", "Semaphore"];
+    private static readonly string[] StyleNames = ["Multi-chamber", "Searchlight", "Colour position light (B&O)", "Semaphore", "Position light (PRR)",
+        "Colour position light (PRR)"];
 
     public HeadStyle MastStyle = HeadStyle.MultiChamber;
     public HeadStyle DwarfStyle = HeadStyle.MultiChamber;
@@ -106,12 +109,15 @@ public class Settings : UnityModManager.ModSettings
         var selected = Array.FindIndex(names, n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         var warning = Rulebooks.Problem(name);
-        if (warning == null && (shared.MastStyle == HeadStyle.ColourPosition || shared.DwarfStyle == HeadStyle.ColourPosition))
-            warning = "B&O signals have their own aspects and ignore the rulebook.";
+        if (warning == null && (HasOwnAspects(shared.MastStyle) || HasOwnAspects(shared.DwarfStyle)))
+            warning = "B&O and PRR signals have their own aspects and ignore the rulebook's.";
 
         var choice = Dropdown("Rulebook", selected, names, warning);
         if (_host == null && choice != selected) Rulebook = names[choice];
     }
+
+    private static bool HasOwnAspects(HeadStyle style) =>
+        style is HeadStyle.ColourPosition or HeadStyle.PositionLight or HeadStyle.ColourPositionPrr;
 
     private static int Dropdown(string label, int selected, string[] names, string? warning = null)
     {

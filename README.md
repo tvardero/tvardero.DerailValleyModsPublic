@@ -18,7 +18,7 @@ The mod selects itself as the Custom Pack of DV Signals, unless another pack is 
 while it is on and selected. The signals of a loaded world stay until the save is loaded again.
 
 The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals and one for dwarfs: multi-chamber,
-searchlight, colour position light (B&O) or semaphore. Press Save to apply.
+searchlight, colour position light (B&O), semaphore, position light (PRR) or colour position light (PRR). Press Save to apply.
 
 Two signs are placed from the track layout. A yard limit sign stands on every line from the open line into a station with
 yards, beside the entry signal, or before the first switch where there is none. A track end sign stands shortly before
@@ -112,6 +112,11 @@ rulebook decides the file: `BnOStyleHeads-RouteSignalling.json` or `BnOStyleHead
 letters above), then the marker lamps that are lit: `T` above or `B` below the head, `L` left, `M` middle, `R` right (the right
 lamps are yellow, the others lunar), such as `["G", "TM"]`. These files need every row of their signalling type, for both `mast`
 and `dwarf`. A change takes a game restart. A file with an error is not used, and the options say where the error is.
+
+PRR signals, in both forms, take their aspects from `Rulebooks/PRRStyleHeads`, picked by `signalType` the same way. These are
+written like any rulebook, with `mast1`, `mast2`, `dwarf1` (the small dome shaped dwarf) and `dwarf2` (two sets of lamps on a
+backboard). On a head, `R` is the level lamps (on a lower head the centre lamp), `Y` the "/" lamps, `G` the upright ones and `L`
+the "\\" ones. Position light lamps are amber on masts and white on dwarfs.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
 signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. Only signals at

@@ -1,0 +1,53 @@
+// What PRR position light and colour position light signals show with a rulebook of signalType "route", from the PRR rules
+// of 1950/1956. Heads are listed from the top. On a head, R is the level lamps (on a lower head the centre lamp), Y the "/"
+// lamps, G the upright ones and L the "\" ones; FR, FY, FG, FL flash. A diverging route counts as medium speed.
+{
+  "name": "PRRStyleHeads-RouteSignalling",
+  "signalType": "route",
+  "controlPoint": {
+    "mast1": {
+      "Stop": ["R"],                                   // 292 Stop
+      "Clear": ["G"],                                  // 281 Clear
+      "Approach": ["Y"]                                // 285 Approach
+    },
+    "mast2": {
+      "Stop": ["R", "R"],                              // 292
+      "Clear": ["G", "R"],                             // 281
+      "Approach": ["Y", "R"],                          // 285
+      "ApproachDiverging": ["Y", "G"],                 // 282 Approach medium
+      "DivergingClear": ["R", "G"],                    // 283 Medium clear
+      "DivergingApproach": ["R", "FY"],                // 283-A Medium approach
+      "DivergingApproachDiverging": "DivergingApproach", // PRR has no aspect for it
+      "Restricting": ["R", "L"]                        // 290 Restricting
+    },
+    "dwarf1": {
+      "Stop": ["R"],
+      "Clear": ["G"],
+      "Approach": ["Y"],
+      "Restricting": ["L"]
+    },
+    "dwarf2": {
+      "Stop": ["R", "R"],
+      "Clear": ["G", "R"],
+      "Approach": ["Y", "R"],
+      "ApproachDiverging": ["Y", "G"],
+      "DivergingClear": ["R", "G"],
+      "DivergingApproach": ["R", "FY"],
+      "DivergingApproachDiverging": "DivergingApproach",
+      "Restricting": ["R", "L"]
+    }
+  },
+  "distant": {
+    "mast1": {
+      "ApproachClear": ["G"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y"]
+    },
+    "mast2": {
+      "ApproachClear": ["G", "R"],
+      "ApproachDiverging": ["Y", "G"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "R"]
+    }
+  }
+}
