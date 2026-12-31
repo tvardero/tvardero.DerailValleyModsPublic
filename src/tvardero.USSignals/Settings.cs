@@ -41,6 +41,7 @@ public class Settings : UnityModManager.ModSettings
         DwarfStyle = (HeadStyle)Dropdown("Dwarf signal style", (int)DwarfStyle, StyleNames);
         Restricting = (RestrictingAspect)Dropdown("Restricting aspect", (int)Restricting, RestrictingNames);
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
+        GUILayout.Label("B&O signals have their own lunar lamps and always use lunar for restricting.");
         GUILayout.Label("Signals change when you press Save.");
         GUILayout.Label(status);
     }

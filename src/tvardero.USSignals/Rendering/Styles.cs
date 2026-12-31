@@ -32,17 +32,19 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public static SignalStyle Create(HeadStyle style, RestrictingAspect restricting, bool dwarf, int routes, ModelLibrary models,
                                      GameGlare glare, Transform root)
     {
+        // B&O has its own lunar pair, so restricting is always that, whatever the option says.
+        if (style == HeadStyle.ColourPosition) restricting = RestrictingAspect.Lunar;
+
         // Lunar lamps and roundels are only built in when restricting uses them.
         var lunar = restricting == RestrictingAspect.Lunar;
 
-        // A yellow restricting needs a head of its own under the approach yellow, so a one-head mast gets a second one. B&O
-        // has no heads to add: there its lit marker already tells approach from restricting.
+        // A yellow restricting needs a head of its own under the approach yellow, so a one-head mast gets a second one.
         var yellow = restricting is RestrictingAspect.Yellow or RestrictingAspect.FlashingYellow;
-        if (!dwarf && routes == 1 && yellow && style != HeadStyle.ColourPosition) routes = 2;
+        if (!dwarf && routes == 1 && yellow) routes = 2;
         SignalStyle created = style switch
         {
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, routes, models, glare, root),
-            HeadStyle.ColourPosition => new ColourPositionStyle(lunar, dwarf, routes, models, glare, root),
+            HeadStyle.ColourPosition => new ColourPositionStyle(dwarf, routes, models, glare, root),
             HeadStyle.Semaphore => new SemaphoreStyle(lunar, dwarf, routes, models, glare, root),
             _ => new MultiChamberStyle(lunar, dwarf, routes, models, glare, root),
         };
@@ -249,12 +251,12 @@ internal sealed class ColourPositionStyle : SignalStyle
 
     public override float ExtraTrackDistance => 0.2f;
 
-    public ColourPositionStyle(bool lunar, bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public ColourPositionStyle(bool dwarf, int routes, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
         if (dwarf)
         {
-            var model = Spawn(lunar ? "CPL_Dwarf_GYRL_M_M" : "CPL_Dwarf_GYR_M_M");
-            AddPairs(model, lunar ? ["G", "Y", "R", "L"] : ["G", "Y", "R"]);
+            var model = Spawn("CPL_Dwarf_GYRL_M_M");
+            AddPairs(model, "G", "Y", "R", "L");
             _markerTop = Marker(model, "Lens_T2");
             _markerBottom = Marker(model, "Lens_B2");
             _target = _main.Select(m => m.Lamp).ToArray();
@@ -262,8 +264,7 @@ internal sealed class ColourPositionStyle : SignalStyle
         }
 
         var mast = Spawn("CPL_Mast");
-        AddPairs(Spawn(lunar ? "CPL_Head_GYRL" : "CPL_Head_GYR", mast.Mounts["Mount_Top"]),
-                 lunar ? ["G", "Y", "R", "L"] : ["G", "Y", "R"]);
+        AddPairs(Spawn("CPL_Head_GYRL", mast.Mounts["Mount_Top"]), "G", "Y", "R", "L");
         _target = _main.Select(m => m.Lamp).ToArray();
         // Route signalling only ever lights the middle marker lamps, so the bars are built without the others.
         _markerTop = Marker(Spawn("CPL_SpeedBar_M", mast.Mounts["Mount_Bar_Top"]), "Lens_2");
@@ -303,13 +304,11 @@ internal sealed class ColourPositionStyle : SignalStyle
         {
             Indication.Clear or Indication.DivergingClear => "G",
             Indication.Approach or Indication.DivergingApproach => "Y",
-            Indication.Restricting => Bottom.Colour switch { HeadColour.Lunar => "L", HeadColour.Yellow => "Y", _ => "R" },
+            Indication.Restricting => "L",
             _ => "R",
         };
-        var shown = Indication is Indication.DivergingClear or Indication.DivergingApproach or Indication.Restricting ? Bottom : Top;
-        var lit = !shown.Flashing || FlashOn;
 
-        foreach (var (name, lamp) in _main) lamp.Wanted = lit && name == pair;
+        foreach (var (name, lamp) in _main) lamp.Wanted = name == pair;
         Select(_target);
 
         if (_markerTop != null) _markerTop.On = Indication is Indication.Clear or Indication.Approach;

@@ -18,7 +18,7 @@ The mod selects itself as the Custom Pack of DV Signals, unless another pack is 
 
 The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals and one for dwarfs: multi-chamber,
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
-flashing red, flashing yellow or solid yellow. Press Save to apply.
+flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
 
 | Indication          | Top head (straight) | Bottom head (diverging) |
 |---------------------|---------------------|-------------------------|
@@ -27,13 +27,13 @@ flashing red, flashing yellow or solid yellow. Press Save to apply.
 | Diverging clear     | red                 | green                   |
 | Diverging approach  | red                 | yellow                  |
 | Restricting         | red                 | as selected             |
-
-With restricting set to solid yellow, the bottom head flashes for diverging clear and diverging approach. With either yellow, a
-signal that would have one head gets a second, bottom one for restricting (except B&O, which has no separate heads).
 | Stop                | red                 | red                     |
 
 Masts and dwarfs follow the same rules. A signal into an occupied block stays at stop until you reserve its route with the comms
 radio (signal reserving mode of DV Signals). It then shows restricting until the reservation runs out.
+
+With restricting set to solid yellow, the bottom head flashes for diverging clear and diverging approach. With either yellow, a
+signal that would have one head gets a second, bottom one for restricting.
 
 ## Contributing
 
