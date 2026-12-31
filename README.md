@@ -18,8 +18,7 @@ The mod selects itself as the Custom Pack of DV Signals, unless another pack is 
 while it is on and selected. The signals of a loaded world stay until the save is loaded again.
 
 The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals and one for dwarfs: multi-chamber,
-searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
-flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
+searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 
 A rulebook decides what the heads of a signal show for each indication. There is one so far, `test`, which is the table below.
 To make your own, copy `Rulebooks/test.json` in the mod's folder under another name, edit it, restart the game and select it in
@@ -28,26 +27,26 @@ the options. A rulebook cannot add indications or heads. B&O signals do not use 
 - The file has a set for each signal type: `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2`, by the number of heads. No signal has
   three heads yet, so `mast3` may be left out.
 - A set has a row for every indication, with what each head shows from the top: `R` red, `Y` yellow, `G` green, `L` lunar, `O`
-  off, `FR`, `FY`, `FG`, `FL` flashing, or `restricting` for the restricting aspect selected in the options.
-- A set may have `whenRestrictingIs`, with rows that replace the others for one restricting aspect (`lunar`, `flashingRed`,
-  `flashingYellow`, `solidYellow`).
+  off, `FR`, `FY`, `FG`, `FL` flashing. A `Restricting` row is optional, the others are required.
 - A `description` text is allowed in the file and in a set.
 
-A signal's type is decided from its routes before the rulebook is looked at (with a yellow restricting aspect it has two heads).
+A signal's type is decided from its routes before the rulebook is looked at. If the signal can show restricting and its set has
+no `Restricting` row, it follows the next bigger set that has one, and gets that many heads: `mast1`, `mast2`, `mast3`, or
+`dwarf1`, `dwarf2`. If none has one, it stays at stop instead, and the options say so.
 Each head gets a lens, or semaphore roundel, for every colour it can then show. A semaphore arm also has the red one it rests
 at, and shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
 and signals show `test`.
 
 A change of train length moves signals only when a save is loaded.
 
-In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, signal styles,
-restricting aspect and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
+In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, signal styles
+and train length apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
 player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
 Files of the same name should be the same on every machine.
 
 Each signal is built for the routes it actually has. Lenses (or semaphore roundels) that could never light are left out, B&O
-signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf also loses a top head
-that would only show red, unless restricting is yellow.
+signals get covers over them, and a head or marker lamp for a kind of route the signal does not have is not there. A dwarf with only diverging routes has one head. Only signals at
+stations can show restricting. The others have no lens for it and stay at stop while their block is occupied, reserved or not.
 
 Signals are placed by US practice, worked out from the track when a world loads:
 
@@ -75,14 +74,13 @@ The `test` rulebook:
 | Approach            | yellow              | red                     |
 | Diverging clear     | red                 | green                   |
 | Diverging approach  | red                 | yellow                  |
-| Restricting         | red                 | as selected             |
+| Restricting         | red                 | lunar                   |
 | Stop                | red                 | red                     |
 
-Masts and dwarfs follow the same rules. A signal into an occupied block stays at stop until you reserve its route with the comms
+Masts and dwarfs follow the same rules. A station signal into an occupied block stays at stop until you reserve its route with the comms
 radio (signal reserving mode of DV Signals). It then shows restricting until the reservation runs out.
 
-With restricting set to solid yellow, the bottom head flashes for diverging clear and diverging approach. With either yellow, a
-signal that would have one head gets a second, bottom one for restricting.
+A signal with one head shows restricting on it.
 
 The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
 got none with the reason, to `SignalDump.json` in the mod's folder. Pointing at a signal shows its name, the same one as in that file.

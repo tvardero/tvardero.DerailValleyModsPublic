@@ -77,7 +77,7 @@ def export(name, build_model, *args, without=None):
     print(name, [(m[0], m[1], len(m[2])) for m in meshes], mounts)
 
 
-for n in (1, 2):
+for n in (1, 2, 3):
     export(f'Mast_{n}Head', build.build_mast, n)
 
 # A signal is built with only the colours it can ever show (Rendering/Styles.cs). Sets of colours, from the top of a head.
@@ -102,12 +102,13 @@ for n in (1, 2):
 export('CPL_Mast', build.build_cpl_mast)
 for lamps in ('M', 'LM', 'MR', 'LMR'):  # the game only uses M until speed signalling
     export(f'CPL_SpeedBar_{lamps}', build.build_cpl_bar, lamps)
-for pairs in ('GYRL', 'YRL'):
+for pairs in ('GYRL', 'YRL', 'GYR', 'YR'):
     export(f'CPL_Head_{pairs}', build.build_cpl, pairs)
     for top, bottom in (('M', ''), ('', 'M'), ('M', 'M')):
         export(f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}', build.build_cpl_dwarf, pairs, top, bottom)
 
 # Upper quadrant semaphore. Dwarf arms are separate models, so that each pair of arms needs no model of its own.
+export('SemaphoreMast_3Head', build.build_semaphore_mast, 3)
 for n in (1, 2):
     export(f'SemaphoreMast_{n}Head', build.build_semaphore_mast, n)
     export(f'Semaphore_Dwarf{n}', build.build_semaphore_dwarf, '3', n, without='Arm')

@@ -37,6 +37,7 @@ internal static class PlacementDump
                 .Append($"\"kind\": {Quote(signal.Dwarf ? "dwarf" : "mast")}, ")
                 .Append($"\"kindReason\": {Quote(signal.KindReason)}, \"lastResort\": {(signal.LastResort ? "true" : "false")}, ")
                 .Append($"\"heads\": {signal.Routes}, ")
+                .Append($"\"restricting\": {(SignalNames.Station(layout, plan, signal) != null ? "true" : "false")}, ")
                 .Append($"\"station\": {Quote(station)}, \"track\": {Quote(signal.Governs)}, ")
                 .Append($"\"standsBy\": {Quote(layout.Tracks[signal.Track].Name)}, ")
                 .Append($"\"junction\": {Quote(junction)}, \"port\": {signal.Port}, ")

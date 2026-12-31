@@ -15,6 +15,16 @@ internal static class PackBuilder
     private static readonly string[] Stops = ["STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
     private static readonly string[] NextStops = [..Stops, "RESTRICTING"];
 
+    // The signals that never show restricting. A pack has no place for them.
+    private static (SignalControllerDefinition Single, SignalControllerDefinition TwoRoutes, SignalControllerDefinition Dwarf) _stopping;
+
+    /// <summary>The signal of <paramref name="pack" /> for a place, with or without restricting.</summary>
+    public static SignalControllerDefinition Definition(SignalPack pack, bool dwarf, int routes, bool restricting)
+    {
+        if (restricting) return dwarf ? pack.ShuntingSignal! : routes == 2 ? pack.DivergingSignal! : pack.Signal;
+        return dwarf ? _stopping.Dwarf : routes == 2 ? _stopping.TwoRoutes : _stopping.Single;
+    }
+
     public static SignalPack Build(UnityModManager.ModInfo info)
     {
         // Prefabs live under an inactive parent, so that nothing on them runs until DV Signals makes a copy.
@@ -22,9 +32,11 @@ internal static class PackBuilder
         holder.SetActive(false);
         Object.DontDestroyOnLoad(holder);
 
-        var single = Controller(holder.transform, false, 1);
-        var twoRoutes = Controller(holder.transform, false, 2);
-        var dwarf = Controller(holder.transform, true, 2);
+        var single = Controller(holder.transform, false, 1, true);
+        var twoRoutes = Controller(holder.transform, false, 2, true);
+        var dwarf = Controller(holder.transform, true, 2, true);
+        _stopping = (Controller(holder.transform, false, 1, false), Controller(holder.transform, false, 2, false),
+            Controller(holder.transform, true, 2, false));
 
         var pack = ScriptableObject.CreateInstance<SignalPack>();
         pack.name = info.Id;
@@ -50,23 +62,33 @@ internal static class PackBuilder
     /// <summary>
     /// Masts and dwarfs are the same signal in a bigger or smaller body, with one set of rules for trains and yard moves alike.
     /// </summary>
-    private static SignalControllerDefinition Controller(Transform holder, bool dwarf, int routes)
+    private static SignalControllerDefinition Controller(Transform holder, bool dwarf, int routes,
+                                                          bool restricting)
     {
-        var controller = Child(holder.gameObject, dwarf ? "US dwarf" : $"US mast {routes}").AddComponent<SignalControllerDefinition>();
+        var controller = Child(holder.gameObject, (dwarf ? "US dwarf" : $"US mast {routes}") + (restricting ? "" : " without restricting")).AddComponent<SignalControllerDefinition>();
         controller.Offset = TRACK_OFFSET;
         var signal = Signal(controller, dwarf, routes);
 
-        var rules = new AspectBaseDefinition[]
+        var rules = new List<AspectBaseDefinition>
         {
             Aspect<TrackReservedAspectDefinition>(signal, "STOP_RESERVED", Indication.Stop),
             Aspect<SpecialRequireReservationAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop),
             Aspect<SpecialMatchingPathAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop, a => a.Invert = true),
-            // An occupied block is a stop until the player reserves the route through this signal.
-            Aspect<CombinationAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop, a =>
-                a.Conditions = [Occupied(Child(a.gameObject, "Occupied")), NotReserved(a.gameObject)]),
-            Aspect<TrainDetectedAspectDefinition>(signal, "RESTRICTING", Indication.Restricting,
-                a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack),
         };
+
+        if (restricting)
+        {
+            // An occupied block is a stop until the player reserves the route through this signal.
+            rules.Add(Aspect<CombinationAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop, a =>
+                a.Conditions = [Occupied(Child(a.gameObject, "Occupied")), NotReserved(a.gameObject)]));
+            rules.Add(Aspect<TrainDetectedAspectDefinition>(signal, "RESTRICTING", Indication.Restricting,
+                a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack));
+        }
+        else
+        {
+            rules.Add(Aspect<TrainDetectedAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop,
+                a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack));
+        }
 
         signal.definition.Aspects = [..rules, ..RouteAspects(signal, routes)];
         controller.Signals = [signal.definition];

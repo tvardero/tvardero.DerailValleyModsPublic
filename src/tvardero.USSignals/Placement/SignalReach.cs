@@ -18,8 +18,11 @@ internal enum RouteReach
     /// <summary>Such a route that ends at another signal rather than at the end of the track.</summary>
     DivergingToSignal = 8,
 
+    /// <summary>Not a route: the signal can show restricting.</summary>
+    Restricting = 16,
+
     AnyStraight = Straight | StraightToSignal,
-    All = AnyStraight | Diverging | DivergingToSignal,
+    All = AnyStraight | Diverging | DivergingToSignal | Restricting,
 }
 
 /// <summary>
@@ -37,11 +40,13 @@ internal static class SignalReach
             var reach = RouteReach.None;
             Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], ref reach);
 
+            var restricting = SignalNames.Station(layout, plan, signal) != null ? RouteReach.Restricting : RouteReach.None;
+
             // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
             if (!signal.Dwarf && signal.Routes == 1)
                 reach = (RouteReach)(((int)reach | ((int)reach >> 2)) & (int)RouteReach.AnyStraight);
 
-            return reach;
+            return reach | restricting;
         }).ToArray();
     }
 

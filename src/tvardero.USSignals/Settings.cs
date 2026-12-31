@@ -13,28 +13,16 @@ public enum HeadStyle
     Semaphore,
 }
 
-/// <summary>What the bottom head shows for restricting.</summary>
-public enum RestrictingAspect
-{
-    Lunar,
-    FlashingRed,
-    FlashingYellow,
-    Yellow,
-}
-
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
-public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, RestrictingAspect Restricting, int TrainLength, string Rulebook);
+public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, int TrainLength, string Rulebook);
 
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
 {
     private static readonly string[] StyleNames = ["Multi-chamber", "Searchlight", "Colour position light (B&O)", "Semaphore"];
 
-    private static readonly string[] RestrictingNames = ["Lunar", "Flashing red", "Flashing yellow", "Solid yellow"];
-
     public HeadStyle MastStyle = HeadStyle.MultiChamber;
     public HeadStyle DwarfStyle = HeadStyle.MultiChamber;
-    public RestrictingAspect Restricting = RestrictingAspect.Lunar;
     public string Rulebook = Rulebooks.DEFAULT;
     public bool Spotlights = true;
 
@@ -50,7 +38,7 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
-    private SharedSettings Own => new(MastStyle, DwarfStyle, Restricting, TrainLength, Rulebook);
+    private SharedSettings Own => new(MastStyle, DwarfStyle, TrainLength, Rulebook);
 
     /// <summary>The settings in effect.</summary>
     public SharedSettings Shared => _host ?? Own;
@@ -95,9 +83,7 @@ public class Settings : UnityModManager.ModSettings
         RulebookDropdown(shared);
         var mast = (HeadStyle)Dropdown("Mast signal style", (int)shared.MastStyle, StyleNames);
         var dwarf = (HeadStyle)Dropdown("Dwarf signal style", (int)shared.DwarfStyle, StyleNames);
-        var note = shared.Restricting == RestrictingAspect.Lunar ? null : "B&O signals have their own lunar lamps and always use lunar for restricting.";
-        var restricting = (RestrictingAspect)Dropdown("Restricting aspect", (int)shared.Restricting, RestrictingNames, note);
-        if (!following) (MastStyle, DwarfStyle, Restricting) = (mast, dwarf, restricting);
+        if (!following) (MastStyle, DwarfStyle) = (mast, dwarf);
         TrainLengthInput(shared.TrainLength);
         GUI.enabled = true;
 

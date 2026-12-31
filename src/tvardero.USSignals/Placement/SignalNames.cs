@@ -26,17 +26,27 @@ internal static class SignalNames
                    .ToArray();
     }
 
+    /// <summary>The station the signal is at, or null for the signals of posts and of the open line.</summary>
+    public static string? Station(TrackLayout layout, SignalPlan plan, PlannedSignal signal)
+    {
+        var info = plan.Map.Tracks[signal.Track];
+        if (info.Station != null || info.Post >= 0) return info.Station;
+
+        // A switch of a station, on a track that is not part of it.
+        return plan.Map.Tracks[layout.Switches[signal.Switch].Ports[0].Track].Station;
+    }
+
     /// <summary>The station, or the post, or "ML" on the open line.</summary>
     private static string Place(TrackLayout layout, SignalPlan plan, PlannedSignal signal)
     {
+        if (Station(layout, plan, signal) is { } station) return station;
+
         var info = plan.Map.Tracks[signal.Track];
-        if (info.Station is { } station) return station;
         if (info.Post >= 0) return $"P{info.Post + 1}";
 
-        // A switch of a station or post, on a track that is neither.
-        var port = layout.Switches[signal.Switch].Ports[0];
-        var at = plan.Map.Tracks[port.Track];
-        return at.Station ?? (at.Post >= 0 ? $"P{at.Post + 1}" : "ML");
+        // A switch of a post, on a track that is not part of it.
+        var at = plan.Map.Tracks[layout.Switches[signal.Switch].Ports[0].Track];
+        return at.Post >= 0 ? $"P{at.Post + 1}" : "ML";
     }
 
     private static string Track(string name)

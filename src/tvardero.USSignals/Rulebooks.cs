@@ -36,6 +36,10 @@ internal static class Rulebooks
             }
         }
 
+        foreach (var rulebook in Loaded)
+            if (rulebook.Value.Warning() is { } warning)
+                logger.Warning($"Rulebook {rulebook.Key}: {warning}");
+
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
@@ -44,8 +48,8 @@ internal static class Rulebooks
     {
         // A broken test.json leaves the built-in one, which is worth telling too.
         if (Broken.TryGetValue(name, out var error)) return $"{error} Signals show the built-in or default \"{DEFAULT}\" instead.";
-        return Loaded.ContainsKey(name)
-            ? null
+        return Loaded.TryGetValue(name, out var rulebook)
+            ? rulebook.Warning()
             : $"You do not have the rulebook \"{name}\", so signals show \"{DEFAULT}\". " +
               $"Put {name}.json in the mod's Rulebooks folder and restart the game.";
     }

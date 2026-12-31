@@ -26,29 +26,29 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     private Rulebook _rulebook = null!;
 
-    /// <summary>The restricting aspect this signal is built for. Not always the selected one.</summary>
-    public RestrictingAspect Restricting { get; private set; }
-
     /// <summary>How many heads this signal is built with.</summary>
     public int Heads { get; private set; }
 
-    protected HeadState Top = new(HeadColour.Red);
-    protected HeadState Bottom = new(HeadColour.Red);
+    private HeadState[] _shown = [new(HeadColour.Red)];
     protected Indication Indication = Indication.Stop;
 
     protected static bool FlashOn => Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
 
     /// <param name="reach">The routes the signal can ever have. It is built without what it then never shows.</param>
-    public static SignalStyle Create(HeadStyle style, Rulebook rulebook, RestrictingAspect restricting, bool dwarf, RouteReach reach,
-                                     ModelLibrary models, GameGlare glare, Transform root)
+    public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, RouteReach reach, ModelLibrary models,
+                                     GameGlare glare, Transform root)
     {
-        // B&O has its own lunar pair, so restricting is always that, whatever the option says.
-        if (style == HeadStyle.ColourPosition) restricting = RestrictingAspect.Lunar;
+        // First the type, then the rulebook's set for it, which may be a bigger one for the sake of restricting. Each head gets a
+        // chamber for everything it can then show. B&O signals do not follow rulebooks.
+        var type = SignalTypes.Decide(reach, dwarf);
+        if (style != HeadStyle.ColourPosition)
+        {
+            if (rulebook.SetFor(type, reach.Possible(Indication.Restricting)) is { } set) type = set;
+            else reach &= ~RouteReach.Restricting;
+        }
 
-        // First the type, then what the rulebook has for it. Each head gets a chamber for everything it can then show.
-        var type = SignalTypes.Decide(reach, restricting, dwarf);
         var heads = type.Heads();
-        var states = reach.PossibleOnes().Select(i => rulebook.Show(type, i, restricting)).ToArray();
+        var states = reach.PossibleOnes().Select(i => rulebook.Show(type, i)).ToArray();
         var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
         SignalStyle created = style switch
@@ -63,7 +63,6 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         created._type = type;
         created._reach = reach;
         created._rulebook = rulebook;
-        created.Restricting = restricting;
         created.Heads = heads;
         return created;
     }
@@ -100,15 +99,16 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public virtual string Markers => "";
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
-    public HeadState[] HeadsFor(Indication indication) => _rulebook.Show(_type, _reach.Fit(indication), Restricting);
+    public HeadState[] HeadsFor(Indication indication) => _rulebook.Show(_type, _reach.Fit(indication));
 
     public virtual void Show(Indication indication)
     {
         Indication = _reach.Fit(indication);
-        var states = HeadsFor(Indication);
-        // The first and second head the signal is built with. A signal with one head only uses the first.
-        (Top, Bottom) = (states[0], states[states.Length - 1]);
+        _shown = HeadsFor(Indication);
     }
+
+    /// <summary>What a head of the signal shows, counted from the top.</summary>
+    protected HeadState State(int head) => _shown[Math.Min(head, _shown.Length - 1)];
 
     public virtual void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
@@ -134,7 +134,8 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     protected Vector3[] SpawnMast(int heads, string kind = "Mast")
     {
         var mast = Spawn($"{kind}_{heads}Head");
-        return heads == 1 ? [mast.Mounts["Mount_Top"]] : [mast.Mounts["Mount_Top"], mast.Mounts["Mount_Bottom"]];
+        string[] places = heads switch { 1 => ["Top"], 2 => ["Top", "Bottom"], _ => ["Top", "Middle", "Bottom"] };
+        return places.Select(place => mast.Mounts["Mount_" + place]).ToArray();
     }
 
     /// <summary>Lights the <see cref="SignalLamp.Wanted" /> lamps of a group, after the others have mostly gone dark.</summary>
@@ -200,7 +201,7 @@ internal sealed class MultiChamberStyle : SignalStyle
         for (var i = 0; i < _heads.Count; i++)
         {
             var (colours, lamps) = _heads[i];
-            var state = i == 0 ? Top : Bottom;
+            var state = State(i);
             var lit = !state.Flashing || FlashOn;
             for (var n = 0; n < lamps.Length; n++) lamps[n].Wanted = lit && colours[n] == state.Colour;
             Select(lamps);
@@ -249,7 +250,7 @@ internal sealed class SearchlightStyle : SignalStyle
         for (var i = 0; i < _heads.Count; i++)
         {
             var head = _heads[i];
-            var state = i == 0 ? Top : Bottom;
+            var state = State(i);
 
             var off = state.Colour == HeadColour.Off;
             if (!off && state.Colour != head.Target)
@@ -285,7 +286,7 @@ internal sealed class SearchlightStyle : SignalStyle
         for (var i = 0; i < _heads.Count; i++)
         {
             var head = _heads[i];
-            var colour = (i == 0 ? Top : Bottom).Colour;
+            var colour = State(i).Colour;
             if (colour != HeadColour.Off) head.Target = colour;
             head.Lamp.Colour = LampColours.Of(head.Target);
             head.Filter.Clear();
@@ -324,8 +325,9 @@ internal sealed class ColourPositionStyle : SignalStyle
     {
         var straight = reach.Possible(Indication.Approach);
         var diverging = reach.Possible(Indication.DivergingApproach);
-        // The green pair is covered where no route can ever be clear.
-        var pairs = reach.Possible(Indication.Clear) || reach.Possible(Indication.DivergingClear) ? "GYRL" : "YRL";
+        // The green pair is covered where no route can ever be clear, the lunar one where the signal never shows restricting.
+        var clear = reach.Possible(Indication.Clear) || reach.Possible(Indication.DivergingClear);
+        var pairs = (clear ? "GYR" : "YR") + (reach.Possible(Indication.Restricting) ? "L" : "");
 
         if (dwarf)
         {
@@ -467,7 +469,7 @@ internal sealed class SemaphoreStyle : SignalStyle
         for (var i = 0; i < _arms.Count; i++)
         {
             var arm = _arms[i];
-            var state = i == 0 ? Top : Bottom;
+            var state = State(i);
             var target = Target(state);
             arm.Lamp.On = state.Colour != HeadColour.Off && (!state.Flashing || FlashOn);
             if (deltaTime > 0f)
@@ -483,7 +485,7 @@ internal sealed class SemaphoreStyle : SignalStyle
         for (var i = 0; i < _arms.Count; i++)
         {
             var arm = _arms[i];
-            var state = i == 0 ? Top : Bottom;
+            var state = State(i);
             arm.Angle = Target(state);
             arm.Speed = 0f;
             arm.Lamp.On = state.Colour != HeadColour.Off;

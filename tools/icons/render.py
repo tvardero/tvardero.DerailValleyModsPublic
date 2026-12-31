@@ -52,13 +52,13 @@ class Icon:
         Image.alpha_composite(under, image).quantize(128, Image.Quantize.FASTOCTREE).save(os.path.join(OUT, name + '.png'), optimize=True)
 
 
-def height(dwarf):
-    return 160 if dwarf else 256
+def height(dwarf, heads=2):
+    return 160 if dwarf else 300 if heads == 3 else 256
 
 
 def lights(dwarf, heads):
     """Multi-chamber and searchlight signals: one circle per head."""
-    icon = Icon(height(dwarf))
+    icon = Icon(height(dwarf, len(heads)))
     r, top, pitch = (23, 36, 58) if dwarf else (26, 36, 62)
     icon.mast(64, top, dwarf)
     for i, state in enumerate(heads):
@@ -68,8 +68,8 @@ def lights(dwarf, heads):
 
 def semaphore(dwarf, heads):
     """Arm to the driver's right: level for red, half raised for yellow, upright for green, dropped for lunar."""
-    icon = Icon(196 if dwarf else 256)                 # room above for an upright arm
-    post, top, pitch, length = (48, 54, 84, 40) if dwarf else (46, 72, 108, 60)
+    icon = Icon(196 if dwarf else height(False, len(heads)))   # room above for an upright arm
+    post, top, pitch, length = (48, 54, 84, 40) if dwarf else (46, 72, 84 if len(heads) == 3 else 108, 60)
     icon.mast(post, top - 17, dwarf)                  # ends just above the top arm, as on the model
     for i, state in enumerate(heads):
         y = top + i * pitch
@@ -126,7 +126,7 @@ def main():
             os.remove(os.path.join(OUT, f))
 
     for style, paint in (('lights', lights), ('semaphore', semaphore)):
-        for kind, count in (('mast', 1), ('mast', 2), ('dwarf', 1), ('dwarf', 2)):
+        for kind, count in (('mast', 1), ('mast', 2), ('mast', 3), ('dwarf', 1), ('dwarf', 2)):
             for heads in product(STATES, repeat=count):
                 paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
 

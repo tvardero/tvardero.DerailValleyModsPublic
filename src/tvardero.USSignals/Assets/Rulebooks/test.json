@@ -5,7 +5,7 @@
     "Approach": ["Y"],
     "DivergingClear": ["G"],
     "DivergingApproach": ["Y"],
-    "Restricting": ["restricting"]
+    "Restricting": ["L"]
   },
   "mast2": {
     "Stop": ["R", "R"],
@@ -13,13 +13,7 @@
     "Approach": ["Y", "R"],
     "DivergingClear": ["R", "G"],
     "DivergingApproach": ["R", "Y"],
-    "Restricting": ["R", "restricting"],
-    "whenRestrictingIs": {
-      "solidYellow": {
-        "DivergingClear": ["R", "FG"],
-        "DivergingApproach": ["R", "FY"]
-      }
-    }
+    "Restricting": ["R", "L"]
   },
   "mast3": {
     "description": "Stand-in: no signal has three heads yet. The two head aspects with a red third head.",
@@ -28,13 +22,7 @@
     "Approach": ["Y", "R", "R"],
     "DivergingClear": ["R", "G", "R"],
     "DivergingApproach": ["R", "Y", "R"],
-    "Restricting": ["R", "R", "restricting"],
-    "whenRestrictingIs": {
-      "solidYellow": {
-        "DivergingClear": ["R", "FG", "R"],
-        "DivergingApproach": ["R", "FY", "R"]
-      }
-    }
+    "Restricting": ["R", "R", "L"]
   },
   "dwarf1": {
     "Stop": ["R"],
@@ -42,7 +30,7 @@
     "Approach": ["Y"],
     "DivergingClear": ["G"],
     "DivergingApproach": ["Y"],
-    "Restricting": ["restricting"]
+    "Restricting": ["L"]
   },
   "dwarf2": {
     "Stop": ["R", "R"],
@@ -50,12 +38,6 @@
     "Approach": ["Y", "R"],
     "DivergingClear": ["R", "G"],
     "DivergingApproach": ["R", "Y"],
-    "Restricting": ["R", "restricting"],
-    "whenRestrictingIs": {
-      "solidYellow": {
-        "DivergingClear": ["R", "FG"],
-        "DivergingApproach": ["R", "FY"]
-      }
-    }
+    "Restricting": ["R", "L"]
   }
 }

@@ -188,7 +188,7 @@ public static class UsSignalPlacer
 
             foreach (var (signal, reach, name) in signals)
             {
-                var (instance, placement) = Instantiate(signal);
+                var (instance, placement) = Instantiate(signal, reach.HasFlag(RouteReach.Restricting));
                 var visual = ((Component)instance).GetComponentInChildren<SignalVisual>(true);
                 visual.Limit(reach);
                 visual.gameObject.AddComponent<HudLabel>().Text = name;
@@ -215,9 +215,9 @@ public static class UsSignalPlacer
             foreach (var controller in Controllers) controller.Get("Destroy");
         }
 
-        private (object Instance, object Placement) Instantiate(PlannedSignal signal)
+        private (object Instance, object Placement) Instantiate(PlannedSignal signal, bool restricting)
         {
-            var definition = signal.Dwarf ? _pack.ShuntingSignal! : signal.Routes == 2 ? _pack.DivergingSignal! : _pack.Signal;
+            var definition = PackBuilder.Definition(_pack, signal.Dwarf, signal.Routes, restricting);
             var track = _world.Tracks[signal.Track];
             var point = _world.Points[signal.Track].GetValue(signal.Point);
             var forward = (Vector3)point.Get("forward")!;

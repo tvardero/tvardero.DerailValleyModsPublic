@@ -24,7 +24,8 @@ internal static class Indications
         Indication.Clear => (reach & RouteReach.StraightToSignal) != 0,
         Indication.DivergingApproach => (reach & RouteReach.Diverging) != 0,
         Indication.DivergingClear => (reach & RouteReach.DivergingToSignal) != 0,
-        _ => true, // any signal can be a stop, and be reserved for restricting
+        Indication.Restricting => (reach & RouteReach.Restricting) != 0,
+        _ => true, // any signal can be a stop
     };
 
     public static IEnumerable<Indication> PossibleOnes(this RouteReach reach) => All.Where(i => reach.Possible(i));

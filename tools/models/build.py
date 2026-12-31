@@ -238,11 +238,12 @@ def build_mast(n):
         e=bpy.data.objects.new('Mount_'+t,None); e.empty_display_size=.15; e.location=(0,0,z); bpy.context.collection.objects.link(e)
 def build_semaphore_mast(n):
     """Tall mast for semaphore arms. Mount_* empties sit on the mast axis at each arm pivot."""
-    zs=[SEMA_Z-SEMA_STEP*i for i in range(n)]; tags=['Top','Bottom'][:n]
+    top=SEMA_Z+SEMA_STEP*max(n-2,0)      # a third arm goes on top: the lowest must still clear cars
+    zs=[top-SEMA_STEP*i for i in range(n)]; tags={1:['Top'],2:['Top','Bottom'],3:['Top','Middle','Bottom']}[n]
     for q in(0,1,2):
-        p=Part(q); mast(p,SEMA_Z+MAST_OVER); p.finish(f'Body_LOD{q}')
+        p=Part(q); mast(p,top+MAST_OVER); p.finish(f'Body_LOD{q}')
         l=Part(q)
-        if q<2: ladder(l,FOUND_TOP+.02,SEMA_Z-.3,.42); l.finish(f'Ladder_LOD{q}')
+        if q<2: ladder(l,FOUND_TOP+.02,top-.3,.42); l.finish(f'Ladder_LOD{q}')
         else: l.bm.free()
     mounts([(t,(0,0,z)) for z,t in zip(zs,tags)]+[('Marker',(0,0,zs[-1]-MARKER_DROP))])
 def build_head(h):

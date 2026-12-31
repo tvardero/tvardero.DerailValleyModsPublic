@@ -35,7 +35,6 @@ internal sealed class SignalVisual : MonoBehaviour
 
     private SignalStyle? _style;
     private HeadStyle _builtStyle;
-    private RestrictingAspect _builtRestricting;
     private Rulebook? _builtRulebook;
     private RouteReach _builtReach;
     private GameObject? _view;
@@ -52,8 +51,8 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         get
         {
-            var reach = DivergingRoutes.Patched ? _reach : RouteReach.All;
-            return Routes == 1 ? reach & RouteReach.AnyStraight : reach;
+            var reach = DivergingRoutes.Patched ? _reach : RouteReach.All & (_reach | ~RouteReach.Restricting);
+            return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting) : reach;
         }
     }
 
@@ -72,7 +71,7 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         foreach (var visual in Alive.ToArray())
         {
-            if (visual == null || (visual._builtStyle == visual.SelectedStyle && visual._builtRestricting == _settings.Shared.Restricting
+            if (visual == null || (visual._builtStyle == visual.SelectedStyle
                                    && visual._builtRulebook == Rulebooks.Get(_settings.Shared.Rulebook) && visual._builtReach == visual.Reach))
                 continue;
             visual.Build();
@@ -117,10 +116,9 @@ internal sealed class SignalVisual : MonoBehaviour
             _view = new GameObject("Visual");
             _view.transform.SetParent(transform, false);
             _builtStyle = SelectedStyle;
-            _builtRestricting = _settings.Shared.Restricting;
             _builtRulebook = Rulebooks.Get(_settings.Shared.Rulebook);
             _builtReach = Reach;
-            _style = SignalStyle.Create(_builtStyle, _builtRulebook, _builtRestricting, Dwarf, _builtReach, _models, _glare, _view.transform);
+            _style = SignalStyle.Create(_builtStyle, _builtRulebook, Dwarf, _builtReach, _models, _glare, _view.transform);
             _style.Show(_indication);
             SetHoverImages(_style);
             // +X is towards the track.

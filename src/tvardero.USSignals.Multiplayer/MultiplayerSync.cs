@@ -33,7 +33,6 @@ public sealed class SettingsPacket : IPacket
 {
     public int MastStyle { get; set; }
     public int DwarfStyle { get; set; }
-    public int Restricting { get; set; }
     public int TrainLength { get; set; }
     public string Rulebook { get; set; } = "";
 
@@ -41,11 +40,10 @@ public sealed class SettingsPacket : IPacket
     {
         MastStyle = (int)settings.MastStyle,
         DwarfStyle = (int)settings.DwarfStyle,
-        Restricting = (int)settings.Restricting,
         TrainLength = settings.TrainLength,
         Rulebook = settings.Rulebook,
     };
 
     internal SharedSettings Read() =>
-        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, (RestrictingAspect)Restricting, TrainLength, Rulebook);
+        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, TrainLength, Rulebook);
 }

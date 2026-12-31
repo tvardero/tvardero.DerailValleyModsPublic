@@ -9,16 +9,10 @@ namespace tvardero.USSignals;
 /// </summary>
 internal sealed class Rulebook
 {
-    private const string WHEN_RESTRICTING_IS = "whenRestrictingIs";
     private const string DESCRIPTION = "description";
-    private const string RESTRICTING = "restricting";
 
-    // By the names of the options in the file, in the order of RestrictingAspect.
-    private static readonly string[] RestrictingKeys = ["lunar", "flashingRed", "flashingYellow", "solidYellow"];
-
-    // Per type, then per restricting option. A row has a head for each of the signal's, from the top; null is the restricting
-    // aspect selected in the options.
-    private readonly Dictionary<SignalType, Dictionary<Indication, HeadState?[]>[]> _sets = [];
+    // A row has a head for each of the signal's, from the top.
+    private readonly Dictionary<SignalType, Dictionary<Indication, HeadState[]>> _sets = [];
 
     /// <exception cref="JsonReaderException">The text is not JSON.</exception>
     /// <exception cref="FormatException">The text is not a whole rulebook.</exception>
@@ -43,54 +37,48 @@ internal sealed class Rulebook
         return rulebook;
     }
 
-    /// <summary>What each head shows, from the top.</summary>
-    public HeadState[] Show(SignalType type, Indication indication, RestrictingAspect restricting)
+    /// <summary>
+    /// The set a signal follows. It is its own type's, unless the signal can show restricting and that set has no row for it:
+    /// then the next bigger set that has one.
+    /// </summary>
+    /// <returns>Null if the signal needs restricting and no set from its type up has it.</returns>
+    public SignalType? SetFor(SignalType type, bool restricting)
     {
-        var selected = Selected(restricting);
-        return _sets[type][(int)restricting][indication].Select(head => head ?? selected).ToArray();
+        if (!restricting) return type;
+
+        for (SignalType? candidate = type; candidate is { } set; candidate = set.Bigger())
+            if (_sets.TryGetValue(set, out var rows) && rows.ContainsKey(Indication.Restricting))
+                return set;
+
+        return null;
     }
 
-    private static HeadState Selected(RestrictingAspect aspect) => aspect switch
-    {
-        RestrictingAspect.FlashingRed => new HeadState(HeadColour.Red, true),
-        RestrictingAspect.FlashingYellow => new HeadState(HeadColour.Yellow, true),
-        RestrictingAspect.Yellow => new HeadState(HeadColour.Yellow),
-        _ => new HeadState(HeadColour.Lunar),
-    };
+    /// <summary>What each head shows, from the top.</summary>
+    public HeadState[] Show(SignalType set, Indication indication) => _sets[set][indication];
 
-    /// <summary>The rows of one signal type, for each restricting option.</summary>
-    private static Dictionary<Indication, HeadState?[]>[] Set(JObject set, int heads)
+    /// <summary>What a player should know about a rulebook that loads, or null.</summary>
+    public string? Warning()
+    {
+        var without = SignalTypes.InUse.Where(type => SetFor(type, true) == null).Select(type => type.Key()).ToArray();
+        return without.Length == 0
+            ? null
+            : $"There is no Restricting for {string.Join(", ", without)}, so those signals stay at stop instead.";
+    }
+
+    private static Dictionary<Indication, HeadState[]> Set(JObject set, int heads)
     {
         var names = Enum.GetNames(typeof(Indication));
-        OnlyKeys(set, [..names, WHEN_RESTRICTING_IS, DESCRIPTION]);
+        OnlyKeys(set, [..names, DESCRIPTION]);
 
-        var general = Rows(set, heads);
-        foreach (var name in names)
-            if (set[name] == null)
-                throw Error(set, $"there is no {name}");
-
-        var variants = set[WHEN_RESTRICTING_IS] == null ? null : Object(set, WHEN_RESTRICTING_IS);
-        if (variants != null) OnlyKeys(variants, RestrictingKeys);
-
-        return RestrictingKeys.Select(key =>
-                              {
-                                  var rows = new Dictionary<Indication, HeadState?[]>(general);
-                                  if (variants?[key] == null) return rows;
-
-                                  var variant = Object(variants, key);
-                                  OnlyKeys(variant, names);
-                                  foreach (var row in Rows(variant, heads)) rows[row.Key] = row.Value;
-                                  return rows;
-                              })
-                              .ToArray();
-    }
-
-    private static Dictionary<Indication, HeadState?[]> Rows(JObject parent, int heads)
-    {
-        var rows = new Dictionary<Indication, HeadState?[]>();
+        var rows = new Dictionary<Indication, HeadState[]>();
         foreach (Indication indication in Enum.GetValues(typeof(Indication)))
         {
-            if (parent[indication.ToString()] is not { } token) continue;
+            if (set[indication.ToString()] is not { } token)
+            {
+                if (indication == Indication.Restricting) continue;
+                throw Error(set, $"there is no {indication}");
+            }
+
             if (token is not JArray list || list.Count != heads)
                 throw Error(token, $"expected a list in [ ] of {heads}, one for each head from the top");
 
@@ -100,11 +88,9 @@ internal sealed class Rulebook
         return rows;
     }
 
-    private static HeadState? Head(JToken token)
+    private static HeadState Head(JToken token)
     {
         var word = token.Type == JTokenType.String ? (string)token! : "";
-        if (word.Equals(RESTRICTING, StringComparison.OrdinalIgnoreCase)) return null;
-
         return word.ToUpperInvariant() switch
         {
             "R" => new HeadState(HeadColour.Red),
@@ -116,7 +102,7 @@ internal sealed class Rulebook
             "FY" => new HeadState(HeadColour.Yellow, true),
             "FG" => new HeadState(HeadColour.Green, true),
             "FL" => new HeadState(HeadColour.Lunar, true),
-            _ => throw Error(token, "expected R, Y, G, L, O, FR, FY, FG, FL or restricting"),
+            _ => throw Error(token, "expected R, Y, G, L, O, FR, FY, FG or FL"),
         };
     }
 
