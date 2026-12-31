@@ -12,6 +12,7 @@ internal static class PlacementDump
     public static string ToJson(TrackLayout layout, SignalPlan plan, Func<int, string?> gameName)
     {
         var json = new StringBuilder("{\n\"signals\": [\n");
+        var names = SignalNames.Of(layout, plan);
 
         for (var i = 0; i < plan.Signals.Count; i++)
         {
@@ -27,11 +28,11 @@ internal static class PlacementDump
 
             // Compass heading of the trains the signal is for: they run towards the switch.
             var heading = (Math.Atan2(-ax, -az) * 180.0 / Math.PI + 360.0) % 360.0;
-            var (station, yardTrack) = Split(signal.Governs);
+            var station = SignalNames.Split(signal.Governs).Station;
             var junction = layout.Switches[signal.Switch].Name;
 
             json.Append(i == 0 ? "" : ",\n").Append('{')
-                .Append($"\"name\": {Quote($"{station} {yardTrack} at {junction}".Trim())}, ")
+                .Append($"\"name\": {Quote(names[i])}, ")
                 .Append($"\"gameName\": {Quote(gameName(i))}, ")
                 .Append($"\"kind\": {Quote(signal.Dwarf ? "dwarf" : "mast")}, ")
                 .Append($"\"kindReason\": {Quote(signal.KindReason)}, \"lastResort\": {(signal.LastResort ? "true" : "false")}, ")
@@ -75,13 +76,6 @@ internal static class PlacementDump
         }
 
         return json.Append("\n]\n}\n").ToString();
-    }
-
-    /// <summary>Yard track names look like "[Y]_[HB]_[B-04-O]".</summary>
-    private static (string Station, string Track) Split(string name)
-    {
-        var parts = name.Split('[', ']');
-        return name.StartsWith("[Y]") && parts.Length >= 6 ? (parts[3], parts[5]) : ("", name);
     }
 
     private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);

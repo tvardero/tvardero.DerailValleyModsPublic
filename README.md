@@ -56,7 +56,7 @@ With restricting set to solid yellow, the bottom head flashes for diverging clea
 signal that would have one head gets a second, bottom one for restricting.
 
 The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
-got none with the reason, to `SignalDump.json` in the mod's folder.
+got none with the reason, to `SignalDump.json` in the mod's folder. Pointing at a signal shows its name, the same one as in that file.
 
 ## Contributing
 

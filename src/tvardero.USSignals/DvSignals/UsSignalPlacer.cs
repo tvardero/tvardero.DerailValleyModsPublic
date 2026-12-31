@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using Signals.Common;
 using tvardero.JetBrains.Annotations;
+using tvardero.USSignals.Hud;
 using tvardero.USSignals.Placement;
 using tvardero.USSignals.Rendering;
 using UnityEngine;
@@ -105,7 +106,8 @@ public static class UsSignalPlacer
 
             // The plan is sorted by switch, so the controllers come out in its order.
             var reach = SignalReach.Of(world.Layout, plan);
-            foreach (var junction in plan.Signals.Select((signal, i) => (signal, reach[i])).GroupBy(s => s.signal.Switch))
+            var names = SignalNames.Of(world.Layout, plan);
+            foreach (var junction in plan.Signals.Select((signal, i) => (signal, reach[i], names[i])).GroupBy(s => s.signal.Switch))
                 builder.AddGroup(registry, junction.Key, junction);
 
             _logger.Log($"Placed {plan.Signals.Count(s => !s.Dwarf)} mast and {plan.Signals.Count(s => s.Dwarf)} dwarf signals at "
@@ -171,16 +173,18 @@ public static class UsSignalPlacer
             _instantiate = _placer.GetMethod("InstantiateFromDef", Reflect.STATIC)!;
         }
 
-        public void AddGroup(IDictionary registry, int switchIndex, IEnumerable<(PlannedSignal, RouteReach)> signals)
+        public void AddGroup(IDictionary registry, int switchIndex, IEnumerable<(PlannedSignal, RouteReach, string)> signals)
         {
             var junction = _world.Junctions[switchIndex];
             object? facing = null;
             var trailing = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(_trackController));
 
-            foreach (var (signal, reach) in signals)
+            foreach (var (signal, reach, name) in signals)
             {
                 var (instance, placement) = Instantiate(signal);
-                ((Component)instance).GetComponentInChildren<SignalVisual>(true).Limit(reach);
+                var visual = ((Component)instance).GetComponentInChildren<SignalVisual>(true);
+                visual.Limit(reach);
+                visual.gameObject.AddComponent<HudLabel>().Text = name;
 
                 if (signal.Port == 0)
                 {

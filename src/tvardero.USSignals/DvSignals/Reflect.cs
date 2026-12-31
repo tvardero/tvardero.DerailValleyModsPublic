@@ -12,6 +12,13 @@ internal static class Reflect
         AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name)).FirstOrDefault(t => t != null)
         ?? throw new TypeLoadException($"{name} not found. Is DV Signals installed and enabled?");
 
+    /// <summary>For game types whose namespace we cannot look up without the game's files.</summary>
+    public static Type? FindByName(string name) =>
+        AppDomain.CurrentDomain.GetAssemblies()
+                 .Where(a => a.GetName().Name.StartsWith("DV") || a.GetName().Name.StartsWith("Assembly-CSharp"))
+                 .SelectMany(a => a.GetTypes())
+                 .FirstOrDefault(t => t.Name == name);
+
     /// <summary>Reads a property or a field, or calls a method that needs no arguments.</summary>
     public static object? Get(this object target, string name) => Get(target.GetType(), target, name);
 
