@@ -4,7 +4,7 @@ namespace tvardero.USSignals.Rendering;
 
 internal sealed record SpawnedModel(
     GameObject Root,
-    IReadOnlyDictionary<string, Renderer> Renderers,
+    IReadOnlyDictionary<string, MeshRenderer> Renderers,
     IReadOnlyDictionary<string, Vector3> Mounts);
 
 /// <summary>Loads meshes and textures from the mod folder and builds materials for them.</summary>
@@ -14,8 +14,6 @@ internal sealed class ModelLibrary(string modPath)
 
     private readonly Dictionary<string, ModelFile> _models = [];
     private readonly Dictionary<string, Material> _materials = [];
-    private readonly MaterialPropertyBlock _properties = new();
-
     public SpawnedModel Spawn(string name, Transform parent)
     {
         if (!_models.TryGetValue(name, out var model))
@@ -24,7 +22,7 @@ internal sealed class ModelLibrary(string modPath)
         var root = new GameObject(name);
         root.transform.SetParent(parent, false);
 
-        var renderers = new Dictionary<string, Renderer>();
+        var renderers = new Dictionary<string, MeshRenderer>();
         foreach (var part in model.Parts)
         {
             var child = new GameObject(part.Name);
@@ -36,19 +34,6 @@ internal sealed class ModelLibrary(string modPath)
         }
 
         return new SpawnedModel(root, renderers, model.Mounts);
-    }
-
-    public void SetLit(Renderer lens, Lamp lamp, bool lit)
-    {
-        var color = lamp switch
-        {
-            Lamp.Green => new Color(0f, 1f, 0.68f),
-            Lamp.Yellow => new Color(1f, 0.67f, 0f),
-            _ => new Color(1f, 0.2f, 0.16f),
-        };
-
-        _properties.SetColor(EMISSION_COLOR, lit ? color * 2f : Color.black);
-        lens.SetPropertyBlock(_properties);
     }
 
     private Material GetMaterial(string name)

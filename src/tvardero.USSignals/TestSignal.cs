@@ -13,7 +13,7 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
 
     private static readonly string[] Mounts = ["Mount_Top", "Mount_Middle", "Mount_Bottom"];
 
-    private readonly List<Renderer[]> _lamps = [];
+    private readonly List<SignalLamp[]> _lamps = [];
     private GameObject? _root;
     private Component? _curve;
     private MethodInfo? _getPointAt;
@@ -56,7 +56,7 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
         {
             if (_root == null) Build();
             Place(settings);
-            Light(settings.Aspect);
+            Light(settings);
         }
         catch (Exception e)
         {
@@ -108,7 +108,12 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
         {
             var head = models.Spawn("Head_3Light", _root.transform);
             head.Root.transform.localPosition = mounts[mount];
-            _lamps.Add([head.Renderers["Lens_1"], head.Renderers["Lens_2"], head.Renderers["Lens_3"]]);
+            _lamps.Add(
+            [
+                new SignalLamp(head.Renderers["Lens_1"], Lamp.Green),
+                new SignalLamp(head.Renderers["Lens_2"], Lamp.Yellow),
+                new SignalLamp(head.Renderers["Lens_3"], Lamp.Red),
+            ]);
         }
     }
 
@@ -148,16 +153,16 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
             : $"Signal placed, {Vector3.Distance(camera.transform.position, position):0} m from you.";
     }
 
-    private void Light(Aspect aspect)
+    private void Light(Settings settings)
     {
         var flashOn = Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
-        var heads = aspect.Heads();
+        var heads = settings.Aspect.Heads();
 
         for (var head = 0; head < _lamps.Count; head++)
         for (var lamp = 0; lamp < _lamps[head].Length; lamp++)
         {
             var on = heads[head].Lamp == (Lamp)lamp && (!heads[head].Flashing || flashOn);
-            models.SetLit(_lamps[head][lamp], (Lamp)lamp, on);
+            _lamps[head][lamp].Set(on, settings);
         }
     }
 }

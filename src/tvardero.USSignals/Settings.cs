@@ -17,6 +17,9 @@ public class Settings : UnityModManager.ModSettings
     public float RightOffset = 2.5f;
     public float HeightOffset;
     public Aspect Aspect = Aspect.Stop;
+    public float LensBrightness = 1f;
+    public bool Spotlights = true;
+    public float LightIntensity = 1f;
 
     public override void Save(UnityModManager.ModEntry modEntry) => Save(this, modEntry);
 
@@ -37,6 +40,10 @@ public class Settings : UnityModManager.ModSettings
         GUILayout.Label("Aspect");
         Aspect = (Aspect)GUILayout.SelectionGrid((int)Aspect, Enum.GetNames(typeof(Aspect)), 4);
 
+        LensBrightness = Slider("Lens brightness", LensBrightness, 0.1f, 2f);
+        Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
+        LightIntensity = Slider("Cast light strength", LightIntensity, 0f, 3f);
+
         if (GUILayout.Button("Reset to defaults"))
         {
             ShowSignal = true;
@@ -46,6 +53,9 @@ public class Settings : UnityModManager.ModSettings
             RightOffset = 2.5f;
             HeightOffset = 0f;
             Aspect = Aspect.Stop;
+            LensBrightness = 1f;
+            Spotlights = true;
+            LightIntensity = 1f;
         }
 
         GUILayout.Label(signal?.Status ?? "");

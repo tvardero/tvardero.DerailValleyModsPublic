@@ -1,0 +1,64 @@
+using UnityEngine;
+
+namespace tvardero.USSignals.Rendering;
+
+/// <summary>One lamp: the glowing lens, and the light it casts on the head, the hood and the track.</summary>
+internal sealed class SignalLamp
+{
+    private const string EMISSION_COLOR = "_EmissionColor";
+
+    private readonly MeshRenderer _lens;
+    private readonly Color _color;
+    private readonly Light _glow;
+    private readonly Light _spot;
+    private readonly MaterialPropertyBlock _properties = new();
+
+    public SignalLamp(MeshRenderer lens, Lamp lamp)
+    {
+        _lens = lens;
+        _color = lamp switch
+        {
+            Lamp.Green => new Color(0f, 1f, 0.68f),
+            Lamp.Yellow => new Color(1f, 0.67f, 0f),
+            _ => new Color(1f, 0.2f, 0.16f),
+        };
+
+        // The lens mesh is offset from its object's origin, so take the position from its bounds. +Z is the lit face.
+        var center = lens.GetComponent<MeshFilter>().sharedMesh.bounds.center;
+
+        // Short range light just in front of the lens, under the hood.
+        _glow = AddLight("Glow", center + Vector3.forward * 0.08f);
+        _glow.type = LightType.Point;
+        _glow.range = 0.7f;
+
+        _spot = AddLight("Spot", center + Vector3.forward * 0.1f);
+        _spot.type = LightType.Spot;
+        _spot.spotAngle = 60f;
+        _spot.range = 25f;
+    }
+
+    public void Set(bool lit, Settings settings)
+    {
+        _properties.SetColor(EMISSION_COLOR, lit ? _color * settings.LensBrightness : Color.black);
+        _lens.SetPropertyBlock(_properties);
+
+        var cast = lit && settings.Spotlights && settings.LightIntensity > 0f;
+        _glow.enabled = cast;
+        _spot.enabled = cast;
+        _glow.intensity = settings.LightIntensity;
+        _spot.intensity = settings.LightIntensity * 1.5f;
+    }
+
+    private Light AddLight(string name, Vector3 position)
+    {
+        var child = new GameObject(name);
+        child.transform.SetParent(_lens.transform, false);
+        child.transform.localPosition = position;
+
+        var light = child.AddComponent<Light>();
+        light.color = _color;
+        light.shadows = LightShadows.None;
+        light.enabled = false;
+        return light;
+    }
+}

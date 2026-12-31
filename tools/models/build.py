@@ -9,6 +9,7 @@ IN=.0254
 HI=dict(lens=8.375*IN/2, pitch=11*IN, w=11*IN, d=8*IN, bg=12*IN, hood=14*IN)      # high head
 DW=dict(lens=6.375*IN/2, pitch=10*IN, w=9*IN,  d=8*IN, bg=0,     hood=6.5*IN)     # dwarf unit 10x9x8 in
 MAST_R=5.563*IN/2                 # 5 in pipe
+LENS_SCALE=.7                     # multi-chamber lenses and bezels; hoods and backgrounds keep their size
 HEAD_Z=[15*.3048, 10*.3048]       # one head: centre 15 ft over rail. Several: lowest 10 ft
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
@@ -125,9 +126,9 @@ def head(p,lenses,z,S,cols,tag,y_back):
         else: p.loft([outline(R,yf-.001),outline(R,yf-.008)],BLACK)
         yf-=.006
     for i,cc in enumerate(cols):
-        c=top-i*P; r=S['lens']
-        if p.q<2: p.cyl((0,yf+.002,c),(0,yf-.018,c),r+.018,BLACK,r2=r+.012)           # bezel
-        if not S['bg']: hood(p,0,yf,c,r+.022,S['hood'] if n==1 else .20+(.07-.20)*i/(n-1))
+        c=top-i*P; r=S['lens']*LENS_SCALE
+        if p.q<2: p.cyl((0,yf+.002,c),(0,yf-.018,c),r+.018*LENS_SCALE,BLACK,r2=r+.012*LENS_SCALE)   # bezel
+        if not S['bg']: hood(p,0,yf,c,S['lens']+.022,S['hood'] if n==1 else .20+(.07-.20)*i/(n-1))
         lenses.append((f'{tag}_{COL[cc][0]}',cc,(0,yf-.019,c),r))
     if S['bg']: shared_hood(p,yf,[top-i*P for i in range(n)],S['lens'],S['bg'])
 
