@@ -114,7 +114,7 @@ lamps are yellow, the others lunar), such as `["G", "TM"]`. These files need eve
 and `dwarf`. A change takes a game restart. A file with an error is not used, and the options say where the error is.
 
 PRR signals, in both forms, take their aspects from `Rulebooks/PRRStyleHeads`, picked by `signalType` the same way. These are
-written like any rulebook, with `mast1`, `mast2`, `dwarf1` (the small dome shaped dwarf) and `dwarf2` (two sets of lamps on a
+written like any rulebook, with `mast1`, `mast2`, `dwarf1` (the small "pot" dwarf) and `dwarf2` (two sets of lamps on a
 backboard). On a head, `R` is the level lamps (on a lower head the centre lamp), `Y` the "/" lamps, `G` the upright ones and `L`
 the "\\" ones. Position light lamps are amber on masts and white on dwarfs.
 

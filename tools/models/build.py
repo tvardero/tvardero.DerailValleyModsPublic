@@ -600,16 +600,22 @@ def prr_square(tag,z,y,centre):
     d=PRR_DW
     at=[('BL',-d,-d),('BR',d,-d),('UL',-d,d),('UR',d,d)]+([('C',0,0)] if centre else [])
     return [(f'{tag}_{n}',(x,y,z+dz)) for n,x,dz in at]
+# Outline of the "pot" seen from the front, as fractions of its width from the left and of its height from the top:
+# straight on the right, sloping in a curve from the top right down to the lower left.
+PRR_POT=((1,.08),(.95,.02),(.81,0),(.55,.03),(.36,.13),(.21,.32),(.10,.55),(.02,.77),(0,.90),(.05,1),(.97,1),(1,.93))
 def build_prr_dwarf1():
-    """The small dome shaped signal, after the PRR "pot"."""
-    yf=-.10; z=4*IN+.02; w=.24
+    """The small signal with one set of lamps, after the PRR "pot"."""
+    yf=-.10; z=4*IN+.02; x0,w,h=-.22,.40,.38; c=z+h/2
+    shape=[(x0+u*w,z+h-v*h) for u,v in PRR_POT]
     for q in(0,1,2):
         p=Part(q); seg={0:16,1:8,2:4}[q]; foundation(p,.24); p.box(-.14,.14,-.14,.14,0,.02,STEEL); anchors(q,.11,.02)
-        p.cyl((0,0,.01),(0,0,z),.09,STEEL,r2=.075)
-        shape=[(-w,z),(w,z)]+[(w*cos(pi*i/seg),z+.20+.22*sin(pi*i/seg)) for i in range(seg+1)]
-        p.loft([[(x,yf,h) for x,h in shape],[(x,.06,h) for x,h in shape],[(x*.6,.15,z+(h-z)*.7) for x,h in shape]],BLACK)
+        foot=[(x0+.13*w,.02),(x0+.95*w,.02),(x0+.91*w,z+.005),(x0+.16*w,z+.005)]
+        plate(p,foot,yf+.02,BLACK,.11)
+        p.loft([[(x,yf,t) for x,t in shape],[(x,.04,t) for x,t in shape],[(x*.65,.12,c+(t-c)*.7) for x,t in shape]],BLACK)
         p.finish(f'Body_LOD{q}')
-    mounts(prr_square('Top',z+.20,yf,False))
+    # As in the PRR chart, the upper left lamp sits in from the corner of the square, which the slope cuts off.
+    d=PRR_DW
+    mounts([(f'Top_{n}',(x*d,yf,c+t*d)) for n,x,t in(('BL',-1,-1),('BR',1,-1),('UL',-.4,.4),('UR',1,1))])
 def build_prr_dwarf2():
     """Two sets of lamps on one upright backboard."""
     ped=4*IN; w=.24; h=.92; yf=-.06

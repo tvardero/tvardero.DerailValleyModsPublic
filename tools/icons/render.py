@@ -138,31 +138,42 @@ def colour_position(dwarf):
         yield f'{kind}_lamp_{tag}{place}', icon, False
 
 
-def position_light(dwarf):
-    """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way."""
-    kind = 'prr_dwarf' if dwarf else 'prr_mast'
+# The outline of the pot, as in tools/models/build.py: fractions of its width from the left and height from the top.
+POT = ((1, .08), (.95, .02), (.81, 0), (.55, .03), (.36, .13), (.21, .32), (.10, .55), (.02, .77), (0, .90), (.05, 1),
+       (.97, 1), (1, .93))
+
+
+def position_light(dwarf, pot=False):
+    """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way.
+    The one head dwarf, the pot, has a shape of its own."""
+    kind = 'prr_pot' if pot else 'prr_dwarf' if dwarf else 'prr_mast'
     centres = (40, 92) if dwarf else (50, 128)
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
             return [(0, 0)]
         if dwarf:                      # corners of a square, x right and y up
-            return dict(R=[(-1, -1), (1, -1)], G=[(1, -1), (1, 1)], Y=[(-1, -1), (1, 1)], L=[(-1, 1), (1, -1)])[colour]
+            upper_left = (-.4, .4) if pot else (-1, 1)
+            return dict(R=[(-1, -1), (1, -1)], G=[(1, -1), (1, 1)], Y=[(-1, -1), (1, 1)], L=[upper_left, (1, -1)])[colour]
         a = math.radians(dict(R=0, Y=45, G=90, L=135)[colour])
         pair = [(math.cos(a), math.sin(a)), (-math.cos(a), -math.sin(a))]
         return pair if coloured else pair + [(0, 0)]
 
-    for heads in (1, 2):
+    for heads in (1,) if pot else (2,) if dwarf else (1, 2):
         icon = Icon(height(dwarf))
         icon.mast(64, centres[0], dwarf)
         for y in centres[:heads]:
-            if dwarf:
+            if pot:                    # the foot reaches the ground, in place of the post
+                icon = Icon(height(dwarf))
+                icon.polygon([(64 - 24 + u * 44, y - 22 + v * 42) for u, v in POT], BLACK)
+                icon.polygon([(46, y + 19), (81, y + 19), (84, 154), (43, 154)], BLACK)
+            elif dwarf:
                 icon.polygon([(40, y - 24), (88, y - 24), (88, y + 24), (40, y + 24)], BLACK)
             else:
                 icon.circle(64, y, 38, BLACK)
         yield f'{kind}_base_{heads}', icon, True
 
-    for (lower, tag), coloured, state in product(enumerate(('top', 'bottom')), (False, True), STATES):
+    for (lower, tag), coloured, state in product(enumerate(('top',) if pot else ('top', 'bottom')), (False, True), STATES):
         if state == 'O':
             continue
         icon = Icon(height(dwarf))
@@ -195,7 +206,7 @@ def main():
                 paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
 
     for dwarf in (False, True):
-        for name, icon, rim in (*colour_position(dwarf), *position_light(dwarf)):
+        for name, icon, rim in (*colour_position(dwarf), *position_light(dwarf), *(position_light(True, True) if dwarf else ())):
             icon.save(name, rim)
 
 
