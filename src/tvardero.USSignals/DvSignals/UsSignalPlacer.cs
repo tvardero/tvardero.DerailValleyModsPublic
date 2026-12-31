@@ -1,0 +1,175 @@
+using System.Collections;
+using System.Reflection;
+using System.Reflection.Emit;
+using Signals.Common;
+using tvardero.JetBrains.Annotations;
+using tvardero.USSignals.Placement;
+using UnityEngine;
+using UnityModManagerNet;
+
+namespace tvardero.USSignals.DvSignals;
+
+/// <summary>
+/// Our SignalPlacer for DV Signals. Its base class lives in an assembly that needs game files to compile against, so the subclass
+/// is emitted at run time and calls back into the static methods here. Worlds that use another pack go to the previous placer.
+/// </summary>
+[PublicAPI]
+public static class UsSignalPlacer
+{
+    private static SignalPack _pack = null!;
+    private static object _previous = null!;
+    private static UnityModManager.ModEntry.ModLogger _logger = null!;
+    private static object? _placer;
+    private static PropertyInfo? _current;
+
+    internal static void Install(SignalPack pack, UnityModManager.ModEntry.ModLogger logger)
+    {
+        _pack = pack;
+        _logger = logger;
+
+        var property = Reflect.Find("Signals.Game.SignalManager").GetProperty("Placer", Reflect.STATIC)!;
+        _placer ??= Activator.CreateInstance(Emit(property.PropertyType));
+        _previous = property.GetValue(null);
+        property.SetValue(null, _placer);
+        _current = property;
+    }
+
+    internal static void Uninstall()
+    {
+        if (_current != null && ReferenceEquals(_current.GetValue(null), _placer)) _current.SetValue(null, _previous);
+        _current = null;
+    }
+
+    /// <summary>Called by the emitted class in place of <c>CreateSignals</c>.</summary>
+    public static void CreateSignals(object pack, object registry)
+    {
+        if (ReferenceEquals(pack, _pack)) Place((IDictionary)registry);
+        else Forward(nameof(CreateSignals), pack, registry);
+    }
+
+    /// <summary>Called by the emitted class in place of <c>MergeSignals</c>. Our signals are never merged.</summary>
+    public static int MergeSignals(object pack, object registry) =>
+        ReferenceEquals(pack, _pack) ? 0 : (int)Forward(nameof(MergeSignals), pack, registry)!;
+
+    private static object? Forward(string method, object pack, object registry) =>
+        _previous.GetType().GetMethod(method)!.Invoke(_previous, [pack, registry]);
+
+    private static void Place(IDictionary registry)
+    {
+        try
+        {
+            var world = WorldTracks.Read();
+            var plan = SignalPlanner.Plan(world.Layout, out var noRoom);
+            var builder = new Builder(world, _pack);
+
+            foreach (var junction in plan.GroupBy(s => s.Switch)) builder.AddGroup(registry, junction.Key, junction);
+
+            _logger.Log($"Placed {plan.Count(s => !s.Dwarf)} mast and {plan.Count(s => s.Dwarf)} dwarf signals at "
+                        + $"{world.Junctions.Count} junctions. No room for {noRoom}.");
+        }
+        catch (Exception e)
+        {
+            _logger.LogException("Signal placement", e);
+        }
+    }
+
+    private static Type Emit(Type placer)
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("tvardero.USSignals.Placer"), AssemblyBuilderAccess.Run);
+        var type = assembly.DefineDynamicModule("Placer").DefineType("UsSignalPlacerImpl", TypeAttributes.Public, placer);
+
+        foreach (var name in new[] { nameof(CreateSignals), nameof(MergeSignals) })
+        {
+            var overridden = placer.GetMethod(name)!;
+            var method = type.DefineMethod(name, MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.HideBySig,
+                overridden.ReturnType, overridden.GetParameters().Select(p => p.ParameterType).ToArray());
+
+            var il = method.GetILGenerator();
+            il.Emit(OpCodes.Ldarg_1);
+            il.Emit(OpCodes.Ldarg_2);
+            il.Emit(OpCodes.Call, typeof(UsSignalPlacer).GetMethod(name)!);
+            il.Emit(OpCodes.Ret);
+            type.DefineMethodOverride(method, overridden);
+        }
+
+        return type.CreateType();
+    }
+
+    /// <summary>Turns planned signals into DV Signals' controllers and junction groups.</summary>
+    private sealed class Builder
+    {
+        private readonly WorldTracks _world;
+        private readonly SignalPack _pack;
+        private readonly Type _placer = Reflect.Find("Signals.Game.Generation.SignalPlacer");
+        private readonly Type _placement = Reflect.Find("Signals.Game.SignalPlacementInfo");
+        private readonly Type _direction = Reflect.Find("Signals.Game.Railway.TrackDirection");
+        private readonly Type _junctionController = Reflect.Find("Signals.Game.Controllers.JunctionSignalController");
+        private readonly Type _trackController = Reflect.Find("Signals.Game.Controllers.TrackSignalController");
+        private readonly Type _group = Reflect.Find("Signals.Game.JunctionSignalGroup");
+        private readonly MethodInfo _instantiate;
+
+        public Builder(WorldTracks world, SignalPack pack)
+        {
+            _world = world;
+            _pack = pack;
+            _instantiate = _placer.GetMethod("InstantiateFromDef", Reflect.STATIC)!;
+        }
+
+        public void AddGroup(IDictionary registry, int switchIndex, IEnumerable<PlannedSignal> signals)
+        {
+            var junction = _world.Junctions[switchIndex];
+            object? facing = null;
+            var trailing = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(_trackController));
+
+            foreach (var signal in signals)
+            {
+                var (instance, placement) = Instantiate(signal);
+
+                if (signal.Port == 0)
+                {
+                    facing = Create(_junctionController, instance, junction, null, placement);
+                    continue;
+                }
+
+                // The block of a trailing signal starts on the junction's own leg track.
+                var leg = _world.Tracks[_world.Layout.Switches[switchIndex].Ports[signal.Port].Track];
+                trailing.Add(Create(_trackController, instance, leg, Enum.Parse(_direction, "In"), placement));
+            }
+
+            var constructor = _group.GetConstructors().First(c => c.GetParameters() is [_, _, var last]
+                                                                 && last.ParameterType.IsInstanceOfType(trailing));
+            registry.Add(junction, constructor.Invoke([junction, facing, trailing]));
+        }
+
+        private (object Instance, object Placement) Instantiate(PlannedSignal signal)
+        {
+            var definition = signal.Dwarf ? _pack.ShuntingSignal! : signal.Routes == 2 ? _pack.DivergingSignal! : _pack.Signal;
+            var track = _world.Tracks[signal.Track];
+            var point = _world.Points[signal.Track].GetValue(signal.Point);
+            var forward = (Vector3)point.Get("forward")!;
+
+            var instance = _instantiate.Invoke(null,
+                [definition, point.Get("position"), signal.AwayIsForward ? forward : -forward, false, track]);
+            var placement = Activator.CreateInstance(_placement, track,
+                Enum.Parse(_direction, signal.AwayIsForward ? "Out" : "In"), signal.Point, Convert.ToDouble(point.Get("span")), false);
+
+            return (instance, placement);
+        }
+
+        private static object Create(Type type, params object?[] arguments)
+        {
+            var controller = type.GetConstructors().Single().Invoke(arguments);
+
+            // Everything is a main line signal to DV Signals, dwarfs too: blocks end at them.
+            SetKind(controller, "Type");
+            SetKind(controller, "PrefabType");
+            return controller;
+        }
+
+        private static void SetKind(object controller, string name)
+        {
+            var field = controller.GetType().GetField(name, Reflect.INSTANCE)!;
+            field.SetValue(controller, Enum.Parse(field.FieldType, "Mainline"));
+        }
+    }
+}

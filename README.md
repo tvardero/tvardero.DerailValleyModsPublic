@@ -6,8 +6,8 @@ Repository for Derail Valley mods I made for public.
 
 ### US Signals
 
-American style signals, placed and controlled by [DV Signals](https://github.com/WhistleWiz/dv-signals). Early version: route
-signalling only, no speed signalling yet.
+American style signals, controlled by [DV Signals](https://github.com/WhistleWiz/dv-signals). Early version: route signalling only,
+no speed signalling yet.
 
 1. Install [Unity Mod Manager](https://www.nexusmods.com/site/mods/21) for Derail Valley.
 2. Install DV Signals 1.1.3 and what it requires.
@@ -19,6 +19,16 @@ The mod selects itself as the Custom Pack of DV Signals, unless another pack is 
 The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals and one for dwarfs: multi-chamber,
 searchlight, colour position light (B&O) or semaphore. A third option picks the restricting aspect of the bottom head: lunar,
 flashing red, flashing yellow or solid yellow. B&O signals ignore it and always use their lunar lamps. Press Save to apply.
+
+Signals are placed by US practice, worked out from the track when a world loads:
+
+- Switches less than 200 m apart form one interlocking, with signals only on the tracks that enter it.
+- A yard or industry behind a single lead, with up to 8 switches, is hand-thrown. Only the lead is signalled.
+- Stub tracks have no signal, except departure and platform tracks of 40 m or more.
+- A yard with no track running straight through it from the main line only has departure signals.
+- Signals stand on the right, clear of the neighbouring track. Main line signals are masts, yard signals dwarfs. A dwarf also
+  stands in where a mast has no room.
+- There are no intermediate block signals yet.
 
 | Indication          | Top head (straight) | Bottom head (diverging) |
 |---------------------|---------------------|-------------------------|

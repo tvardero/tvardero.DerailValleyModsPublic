@@ -13,12 +13,7 @@ namespace tvardero.USSignals.DvSignals;
 /// </summary>
 internal sealed class DvSignalsBridge(string modId, UnityModManager.ModEntry.ModLogger logger)
 {
-    private const BindingFlags STATIC = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
-    private const BindingFlags INSTANCE = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-
     private SignalPack? _pack;
-    private PropertyInfo? _running;
-    private object? _promoted;
 
     public string Status { get; private set; } = "";
 
@@ -28,19 +23,20 @@ internal sealed class DvSignalsBridge(string modId, UnityModManager.ModEntry.Mod
 
         try
         {
-            var manager = Find("Signals.Game.SignalManager");
+            var manager = Reflect.Find("Signals.Game.SignalManager");
             var pack = build();
             Packs(manager)[modId] = pack;
             _pack = pack;
+            UsSignalPlacer.Install(pack, logger);
 
-            var mod = Find("Signals.Game.SignalsMod");
-            var settings = mod.GetProperty("Settings", STATIC)!.GetValue(null);
-            var custom = settings.GetType().GetField("CustomPack", INSTANCE)!;
+            var mod = Reflect.Find("Signals.Game.SignalsMod");
+            var settings = mod.GetProperty("Settings", Reflect.STATIC)!.GetValue(null);
+            var custom = settings.GetType().GetField("CustomPack", Reflect.INSTANCE)!;
 
             // Select our pack, unless the player already picked another one.
             var selected = custom.GetValue(settings) as string;
             if (string.IsNullOrEmpty(selected)) custom.SetValue(settings, selected = modId);
-            settings.GetType().GetMethod("RebuildKeys", INSTANCE)!.Invoke(settings, null);
+            settings.GetType().GetMethod("RebuildKeys", Reflect.INSTANCE)!.Invoke(settings, null);
 
             Status = selected == modId
                 ? "US signals are the selected pack in DV Signals."
@@ -57,65 +53,10 @@ internal sealed class DvSignalsBridge(string modId, UnityModManager.ModEntry.Mod
     public void Unregister()
     {
         if (_pack == null) return;
-        Packs(Find("Signals.Game.SignalManager")).Remove(modId);
+        UsSignalPlacer.Uninstall();
+        Packs(Reflect.Find("Signals.Game.SignalManager")).Remove(modId);
         _pack = null;
     }
 
-    /// <summary>
-    /// DV Signals places dwarfs in yards as shunting signals, which the signal before them looks past. Once a world's signals
-    /// are generated, this turns them into main line signals. Call every frame.
-    /// </summary>
-    public void PromoteDwarfs()
-    {
-        if (_pack == null) return;
-
-        try
-        {
-            _running ??= Find("Signals.Game.SignalManager").GetProperty("Running", STATIC)!;
-            if (!(bool)_running.GetValue(null)) return;
-
-            // Declared on the game's SingletonBehaviour base class.
-            var singleton = _running.DeclaringType!.BaseType!;
-            var instance = singleton.GetProperty("Instance", STATIC) is { } property
-                ? property.GetValue(null)
-                : singleton.GetField("Instance", STATIC)!.GetValue(null);
-            if (instance == null || ReferenceEquals(instance, _promoted)) return;
-            _promoted = instance;
-
-            var controllers = ((IEnumerable)instance.GetType().GetProperty("AllControllers", INSTANCE)!.GetValue(instance))
-                              .Cast<object>()
-                              .ToList();
-            var count = 0;
-
-            foreach (var controller in controllers)
-            {
-                var type = controller.GetType();
-                var kind = type.GetField("Type", INSTANCE)!;
-                if (kind.GetValue(controller).ToString() != "Shunting") continue;
-
-                var definition = (Component)type.GetProperty("Definition", INSTANCE)!.GetValue(controller);
-                if (definition.GetComponentInChildren<SignalVisual>(true) == null) continue; // another pack's
-
-                kind.SetValue(controller, Enum.Parse(kind.FieldType, "Mainline"));
-                count++;
-            }
-
-            // Blocks that ran past a dwarf now end at it.
-            foreach (var controller in controllers)
-                controller.GetType().GetMethod("FlagAllBlocksForUpdating", INSTANCE)!.Invoke(controller, null);
-
-            logger.Log($"{count} dwarf signals now count as main signals.");
-        }
-        catch (Exception e)
-        {
-            _pack = null; // not once per frame
-            logger.LogException("DV Signals dwarf signals", e);
-        }
-    }
-
-    private static IDictionary Packs(Type manager) => (IDictionary)manager.GetField("InstalledPacks", STATIC)!.GetValue(null);
-
-    private static Type Find(string name) =>
-        AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name)).FirstOrDefault(t => t != null)
-        ?? throw new TypeLoadException($"{name} not found. Is DV Signals installed and enabled?");
+    private static IDictionary Packs(Type manager) => (IDictionary)manager.GetField("InstalledPacks", Reflect.STATIC)!.GetValue(null);
 }

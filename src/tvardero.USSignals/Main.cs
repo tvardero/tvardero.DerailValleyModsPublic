@@ -20,7 +20,6 @@ public static class Main
         _bridge = new DvSignalsBridge(modEntry.Info.Id, modEntry.Logger);
 
         modEntry.OnToggle = OnToggle;
-        modEntry.OnUpdate = (_, _) => _bridge.PromoteDwarfs();
         modEntry.OnGUI = _ => _settings.Draw(_bridge.Status);
         modEntry.OnSaveGUI = entry =>
         {

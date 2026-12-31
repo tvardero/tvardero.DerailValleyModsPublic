@@ -33,7 +33,7 @@ internal static class PackBuilder
         pack.Author = info.Author;
         pack.Version = info.Version;
 
-        // The signal on the straight leg of a switch has one route. All others may lead over a diverging switch.
+        // UsSignalPlacer picks Signal, DivergingSignal or ShuntingSignal itself. The others fill in what a pack should have.
         pack.Signal = single;
         pack.DivergingSignal = twoRoutes;
         pack.LeftJunctionSignal = twoRoutes;
@@ -42,7 +42,7 @@ internal static class PackBuilder
         pack.ExitSignal = twoRoutes;
         pack.ExitPassengerSignal = twoRoutes;
         pack.ExitMainlineSignal = twoRoutes;
-        // DV Signals places dwarfs as its "shunting" signals. DvSignalsBridge makes them count as main signals afterwards.
+        // Dwarfs. UsSignalPlacer makes them main line signals, like masts.
         pack.ShuntingSignal = dwarf;
         return pack;
     }
