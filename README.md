@@ -28,19 +28,19 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
   - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `Restricting`. All but `Restricting` are
     required.
   - `none`: `Stop`, `Clear`, `Approach`. A diverging route shows plain clear or approach, and nothing shows restricting.
-  - `speed`: not available yet. The file is checked, but signals show `test`. Each set has a `matrix` instead of named rows,
-    and `Stop` and optionally `Restricting` next to it. The rows of the matrix are the speed at this signal (`Normal`,
-    `Limited`, `Medium`, `Slow`), the columns what the next signal calls for (`Clear`, `Limited`, `Medium`, `Slow`,
-    `Restricting`, `Stop`), and each cell holds what the heads show. Any row or cell may be left out, because not every type of
-    signal can show every combination: the set then has no aspect for it. What a signal does when it needs a missing one is
-    not decided yet.
+  - `speed`: not available yet. The file is checked, but signals show `test`. The names are an aspect matrix written flat:
+    the speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then what the next signal calls for
+    (`Clear`, `ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, or `Approach` when it is at stop),
+    such as `MediumApproachMedium`. Then there are `Restricting` and `Stop`. Only `Stop` is required, because not every type
+    of signal can show every combination: a set has no aspect for a name it leaves out. What a signal does when it needs a
+    missing one is not decided yet.
 
     ```json
     "controlPoint2": {
-      "matrix": {
-        "Normal": { "Clear": ["G", "R"], "Stop": ["Y", "R"] },
-        "Medium": { "Clear": ["R", "G"], "Stop": ["R", "Y"] }
-      },
+      "Clear": ["G", "R"],
+      "Approach": ["Y", "R"],
+      "MediumClear": ["R", "G"],
+      "MediumApproach": ["R", "Y"],
       "Restricting": ["R", "L"],
       "Stop": ["R", "R"]
     }

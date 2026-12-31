@@ -26,7 +26,6 @@ internal sealed class Rulebook
     private const string SIGNAL_TYPE = "signalType";
     private const string ADD_DISTANT_SIGNALS = "addDistantSignals";
     private const string ADD_ABS = "addAbs";
-    private const string MATRIX = "matrix";
     private const string DESCRIPTION = "description";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
@@ -36,10 +35,15 @@ internal sealed class Rulebook
     // Sets for intermediate and distant signals, whose rules are still to come. They are not read.
     private static readonly Regex Reserved = new("^(abs[1-9][0-9]*|distant)$");
 
-    // A speed set is a matrix: the speed at this signal by what the next one calls for. Its shape waits for the user's own matrix,
-    // so it is all described here and read by SpeedRows.
-    private static readonly string[] ThisSpeeds = ["Normal", "Limited", "Medium", "Slow"];
-    private static readonly string[] NextCalls = [CLEAR, "Limited", "Medium", "Slow", RESTRICTING, STOP];
+    // Names for speed signalling: the speed at this signal, then what the next one calls for, such as "MediumApproachMedium".
+    // Normal speed has no word of its own, a next signal at clear is just "Clear" and one at stop just "Approach".
+    private static readonly string[] SpeedAspects =
+    [
+        ..from here in new[] { "", "Limited", "Medium", "Slow" }
+        from next in new[] { CLEAR, "ApproachLimited", "ApproachMedium", "ApproachSlow", "ApproachRestricting", APPROACH }
+        select here + next,
+        RESTRICTING, STOP,
+    ];
 
     // A row has a head for each of the signal's, from the top.
     private readonly Dictionary<SignalType, Dictionary<string, HeadState[]>> _sets = [];
@@ -155,37 +159,21 @@ internal sealed class Rulebook
     {
         var rows = new Dictionary<string, HeadState[]>();
 
-        if (type == SignallingType.Speed)
+        var names = type switch
         {
-            OnlyKeys(set, MATRIX, RESTRICTING, STOP, DESCRIPTION);
-            SpeedRows(Object(set, MATRIX), heads, rows);
-            Read(set, RESTRICTING, false);
-            Read(set, STOP, true);
-            return rows;
-        }
-
-        var names = type == SignallingType.None ? [CLEAR, APPROACH, STOP] : Enum.GetNames(typeof(Indication));
+            SignallingType.None => [CLEAR, APPROACH, STOP],
+            SignallingType.Speed => SpeedAspects,
+            _ => Enum.GetNames(typeof(Indication)),
+        };
         OnlyKeys(set, [..names, DESCRIPTION]);
-        foreach (var name in names) Read(set, name, name != RESTRICTING);
+        // A signal cannot show every combination of speeds, so only stop is certain to be needed.
+        foreach (var name in names) Read(set, name, type == SignallingType.Speed ? name == STOP : name != RESTRICTING);
         return rows;
 
         void Read(JObject from, string name, bool required)
         {
             if (from[name] is { } token) rows[name] = Lights(token, heads);
             else if (required) throw Error(from, $"there is no {name}");
-        }
-    }
-
-    /// <summary>The cells of the matrix, under names such as "Medium/Stop". Any of them may be left out.</summary>
-    private static void SpeedRows(JObject matrix, int heads, Dictionary<string, HeadState[]> rows)
-    {
-        OnlyKeys(matrix, ThisSpeeds);
-        foreach (var speed in ThisSpeeds)
-        {
-            if (matrix[speed] == null) continue;
-            var row = Object(matrix, speed);
-            OnlyKeys(row, NextCalls);
-            foreach (var cell in row.Properties()) rows[$"{speed}/{cell.Name}"] = Lights(cell.Value, heads);
         }
     }
 
