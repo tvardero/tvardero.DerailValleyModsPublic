@@ -1,0 +1,60 @@
+# Reading signals
+
+US Signals uses route signalling: a signal says which way your route goes and what to expect, not how fast to run.
+
+A signal is for the trains that have it on their right. Point at it to see its picture, the name of its aspect and its id, such as
+`HB E1 east` (station or post, track, direction its trains run).
+
+## Indications
+
+| Indication | What to do |
+|---|---|
+| Stop | Do not pass. |
+| Clear | Proceed. The route is straight, and the next signal lets you continue. |
+| Approach | Proceed, prepared to stop at the next signal (it is at stop or restricting, or the track ends). |
+| Diverging clear | Proceed over a diverging leg of a switch. The next signal lets you continue. |
+| Diverging approach | Proceed over a diverging leg, prepared to stop at the next signal. |
+| Approach diverging | Proceed on the straight route. The next signal is set for a diverging route. |
+| Diverging approach diverging | Proceed over a diverging leg. The next signal is set for a diverging route too. |
+| Restricting | The track ahead is occupied. Proceed slowly and be able to stop short of whatever is there. |
+
+What each of them looks like depends on the style of the signal:
+
+| Signal style (mod options) | Page |
+|---|---|
+| Multi-chamber, searchlight, semaphore | [`test` rulebook](Rulebook-test.md) |
+| Colour position light (B&O) | [B&O signals](Rulebook-BnO.md) |
+| Position light (PRR), colour position light (PRR) | [PRR signals](Rulebook-PRR.md) |
+
+Mast and dwarf styles are chosen separately. Both kinds are main signals and follow the same rules.
+
+## Occupied track and restricting
+
+A signal in front of an occupied block shows stop. To pass it, reserve its route with the comms radio (signal reserving mode of
+DV Signals). It then shows restricting until the reservation runs out.
+
+Only signals at stations, and those in front of them, can show restricting. The others stay at stop while their block is
+occupied, reserved or not.
+
+## Other reasons for stop
+
+- The route is reserved by another signal.
+- A switch is lined into a spur. Spurs are not signalled.
+- A train stands on a track that crosses yours, between the signal and its switch.
+
+## Signal heads differ
+
+Each signal is built only for the routes it has. A signal with no diverging route usually has one head, and lenses that could
+never light are left out. A head that would only ever show red is left off.
+
+## Distant signals
+
+A distant signal has a D plate below its head. It stands on the open line before another signal and tells what that signal shows.
+A distant never shows stop and you may always pass it.
+
+| Indication | Expect at the next signal |
+|---|---|
+| Approach clear | A straight route, clear or approach. |
+| Approach diverging | A diverging route. |
+| Approach restricting | Restricting. |
+| Approach | Stop. Be prepared to stop. |
