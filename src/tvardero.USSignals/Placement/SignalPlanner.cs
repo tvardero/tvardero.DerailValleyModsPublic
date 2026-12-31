@@ -27,14 +27,14 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// Decides where signals stand, the way a US railroad would:
 /// <list type="bullet">
 /// <item>Switches close to each other form one interlocking. Signals stand on the tracks that enter it, not inside it.</item>
-/// <item>A yard has signals on its tracks and ladder only if it has a passenger platform, or has a through track and does not
-/// head into a dead end. A yards need the platform. Every other yard has one on each way out, before the mainline.</item>
+/// <item>A yard has signals on its tracks and ladder only if the mainline runs through it, as <see cref="StationMap" /> sorts it.
+/// Every other yard and every service area has none inside and none facing in, only one on each way out, at the last place
+/// before the mainline that all trains from a track pass.</item>
 /// <item>Numbered tracks of a signalled yard that join into one lead share a signal on it. Where a ladder runs straight into the
 /// mainline, and in yards that trains depart from, each track has its own.</item>
 /// <item>A signalled yard's through track and a long road through a station are signalled at both ends.</item>
 /// <item>A station that hangs off a junction by a single short line, and has no passenger platform of the game, has one signal
 /// out on that line and one into the station, and no others. One at the end of a branch line is signalled like any other.</item>
-/// <item>A service area has a signal where it is left, and none inside.</item>
 /// <item>A spur has no signals, not even at its exit, and neither has abandoned track.</item>
 /// <item>The buffer end of a track gets no signal.</item>
 /// <item>A signal stands to the right of its track, behind the point where it would foul the neighbouring one.</item>
@@ -58,9 +58,6 @@ internal sealed class SignalPlanner
     /// from those, so only a long lead takes the signals off the tracks.
     /// </summary>
     private const double DEPARTURE_LEAD_ROOM = 250.0;
-
-    /// <summary>A through track this close to a yard's numbered track is that yard's.</summary>
-    private const double BESIDE_YARD = 6.0;
 
     /// <summary>A road through a station at least this long between two switches is a run track, signalled at both ends.</summary>
     private const double RUN_TRACK_LENGTH = 300.0;
@@ -86,9 +83,6 @@ internal sealed class SignalPlanner
     private const double DWARF_CLEARANCE = 1.8;
     private const double CELL = 8.0;
 
-    /// <summary>A yard track with a number, for example "[Y]_[HB]_[B-04-O]".</summary>
-    private static readonly Regex NumberedTrack = new(@"^\[Y\]_\[(?<yard>\w+\]_\[\w+)-\d+-(?<use>\w+)\]");
-
     /// <summary>How far from its track the place of a rural platform may be.</summary>
     private const double PLATFORM_REACH = 15.0;
 
@@ -107,15 +101,6 @@ internal sealed class SignalPlanner
     private readonly Dictionary<(int X, int Z), List<(int Track, int Point)>> _grid = [];
     private readonly HashSet<int> _handThrown = [];
 
-    /// <summary>The yards whose tracks and ladder have signals.</summary>
-    private readonly HashSet<string> _signalled = [];
-
-    /// <summary>The yards beside each through track.</summary>
-    private readonly Dictionary<int, HashSet<string>> _throughYards = [];
-
-    /// <summary>The sides of switches on the tracks and ladders of the other yards.</summary>
-    private readonly HashSet<(int Switch, int Port)> _unsignalled = [];
-
     /// <summary>The two signals on the line of a station that hangs off a single one.</summary>
     private readonly Dictionary<(int Switch, int Port), string> _singleLine = [];
 
@@ -125,6 +110,7 @@ internal sealed class SignalPlanner
     /// <summary>The signals that trains leaving a platform or a yard track on the mainline come to first, which are masts.</summary>
     private readonly Dictionary<(int Switch, int Port), string> _mastExits = [];
     private StationMap _map = null!;
+    private static readonly Regex NumberedTrack = StationMap.NumberedTrack;
 
     private SignalPlanner(TrackLayout layout, double trainLength) => (_layout, _trainLength) = (layout, trainLength);
 
@@ -179,7 +165,7 @@ internal sealed class SignalPlanner
         BuildGrid();
         BuildLinks();
         FindHandThrown();
-        FindSignalledYards();
+        MarkOrdinary();
         FindSingleLineStations();
 
         var places = new List<(int Switch, int Port, string Rule)>();
@@ -190,7 +176,7 @@ internal sealed class SignalPlanner
             var (needed, why) = _singleLine.TryGetValue(pair.Key, out var line) ? (true, line)
                 : _behindSingleLine.Contains(pair.Key) ? (false, "in a station behind a single line")
                 : exits.TryGetValue(pair.Key, out var exit) ? (true, exit)
-                : _unsignalled.Contains(pair.Key) ? (false, "inside a yard with signals only on its ways out")
+                : IsClosed(pair.Value) ? (false, "inside a yard with signals only on its ways out")
                 : Judge(pair.Key.Switch, pair.Value);
             if (needed) places.Add((pair.Key.Switch, pair.Key.Port, why));
             else skipped.Add(new SkippedSignal(pair.Key.Switch, pair.Key.Port, pair.Value.Governs, why));
@@ -233,31 +219,22 @@ internal sealed class SignalPlanner
                                                    .Where(m => m.Success && m.Groups["use"].Value == "LP")
                                                    .Select(m => m.Groups["yard"].Value));
 
-        foreach (var pair in _links)
-        {
-            var yards = Yards(pair.Value).ToList();
-            if (yards.Count > 0 && !yards.Any(_signalled.Contains) && !IsService(pair.Value)) Unsignalled(pair.Key);
-        }
-
         // The key is the side of the switch a train leaves through, so the walk from it runs back along the track.
         foreach (var pair in _links)
         {
             var link = pair.Value;
-            var service = IsService(link);
-            var yards = Yards(link).ToList();
-            var signalled = yards.Any(_signalled.Contains);
-            // Without signals of its own, a yard's through track is just one more of its tracks.
-            if (!service && (yards.Count == 0 || (link.YardTrack == null && signalled))) continue;
+            if (IsClosed(link)) continue;
 
             // No signal where the only way on leads to more sidings.
-            if (!service && !ReachesMainline(pair.Key)) continue;
+            if (link.YardTrack == null || !ReachesMainline(pair.Key)) continue;
 
-            var yard = link.YardTrack == null ? "" : Yard(link.YardTrack);
-            var room = signalled && (passenger.Contains(yard) || (departures.Contains(yard) && link.To is { } far && ReachesMainline(far))) ? DEPARTURE_LEAD_ROOM : YARD_LEAD_ROOM;
+            var yard = Yard(link.YardTrack);
+            var room = passenger.Contains(yard) || (departures.Contains(yard) && link.To is { } far && ReachesMainline(far))
+                ? DEPARTURE_LEAD_ROOM
+                : YARD_LEAD_ROOM;
             var at = pair.Key;
             var best = at;
             var visited = new HashSet<(int, int)> { at };
-            var ladder = new List<(int Switch, int Port)> { at };
 
             // Follow the train on for as long as its way only joins others.
             while (at.Port != 0 && !JoinsRunningLine(at.Switch, 3 - at.Port) && _links[(at.Switch, 0)].To is { } next && visited.Add(next))
@@ -265,75 +242,121 @@ internal sealed class SignalPlanner
                 var onward = _links[next];
                 if (onward.Category == TrackCategory.Abandoned || onward.YardTrack != null) break;
                 if (onward.Through || (onward.Mainline && onward.Length >= LEAD_ROOM && (!onward.InStation || onward.Length >= RUN_TRACK_LENGTH || TracksBehind(at.Switch) < SHARED_LEAD_TRACKS))) break;
-                if (service && onward.Category != TrackCategory.Service) break;
 
                 at = next;
-                ladder.Add(at);
-                if ((service || onward.Length >= room) && Stand(onward, at.Port) != null) best = at;
+                if (onward.Length >= room && Stand(onward, at.Port) != null) best = at;
             }
 
-            if (!service && !signalled)
-            {
-                foreach (var side in ladder.Take(ladder.IndexOf(best) + 1)) Unsignalled(side);
-            }
-
-            var why = service ? "exit of a service area" : best == pair.Key ? "yard track exit" : "lead out of a yard";
-            exits[best] = why;
+            exits[best] = best == pair.Key ? "yard track exit" : "lead out of a yard";
             // The link of a numbered track starts at the switch its trains leave by.
-            if (link.YardTrack != null && MastFor(link) is { } mast && (!_mastExits.ContainsKey(best) || mast == PLATFORM_EXIT)) _mastExits[best] = mast;
+            if (MastFor(link) is { } mast && (!_mastExits.ContainsKey(best) || mast == PLATFORM_EXIT)) _mastExits[best] = mast;
         }
 
+        ClosedExits(exits);
         return exits;
     }
 
-    /// <summary>Keeps signals off a piece of a yard's track or ladder, facing either way.</summary>
-    private void Unsignalled((int Switch, int Port) side)
+    /// <summary>
+    /// The signals of the yards without the mainline and of the service areas. Trains from each track get one at the last place
+    /// that all their ways to the mainline pass. A signal that another one follows on every way is left out.
+    /// </summary>
+    private void ClosedExits(Dictionary<(int Switch, int Port), string> exits)
     {
-        _unsignalled.Add(side);
-        if (_links[side].To is { } other) _unsignalled.Add(other);
-    }
-
-    private static bool IsService(Link link) => link.Category == TrackCategory.Service && !link.Mainline;
-
-    private static string Yard(string numberedTrack) => NumberedTrack.Match(numberedTrack).Groups["yard"].Value;
-
-    /// <summary>The yards a link belongs to: that of its numbered track, or those beside its through track.</summary>
-    private IEnumerable<string> Yards(Link link) =>
-        link.YardTrack != null ? [Yard(link.YardTrack)] : link.Parts.SelectMany(part => _throughYards.TryGetValue(part.Track, out var yards) ? yards : []);
-
-    private void FindSignalledYards()
-    {
-        for (var t = 0; t < _layout.Tracks.Count; t++)
-        {
-            var track = _layout.Tracks[t];
-            if (!track.Name.StartsWith("[Y]") || !track.Name.Contains("[--]") || TrackLayout.Length(track) < StationMap.THROUGH_LENGTH) continue;
-
-            var yards = YardsBeside(track.Points[track.Points.Length / 2]);
-            if (yards.Count > 0) _throughYards[t] = yards;
-        }
-
-        foreach (var link in _links.Values)
-        {
-            if (link.Parts.Any(part => IsPlatform(part.Track))) _signalled.UnionWith(Yards(link));
-        }
-
-        // A yard that trains can run through: one of its tracks leads to the mainline from both ends. Never an A yard, which
-        // only platforms give track signals.
-        var through = new HashSet<string>(_throughYards.Values.SelectMany(yards => yards));
-        // A numbered track that the mainline runs over is a passthrough track too.
-        through.UnionWith(Enumerable.Range(0, _layout.Tracks.Count).Where(OnMainline).Select(t => Yard(_layout.Tracks[t].Name)));
+        var found = new Dictionary<(int Switch, int Port), string>();
         foreach (var pair in _links)
         {
-            if (pair.Value is { YardTrack: { } name, To: { } far } && through.Contains(Yard(name)) && !Yard(name).EndsWith("_[A") && ReachesMainline(pair.Key) && ReachesMainline(far))
+            var link = pair.Value;
+            if (!IsClosed(link) || (link.YardTrack == null && link.Category != TrackCategory.Service)) continue;
+
+            // Ways that run through another yard track count only if there are no others.
+            var past = false;
+            var reached = Reach(pair.Key, past, null, out var leaves);
+            if (!leaves) reached = Reach(pair.Key, past = true, null, out leaves);
+            if (!leaves) continue;
+
+            // The places that every way passes, nearest to the mainline first.
+            var spot = reached.AsEnumerable()
+                              .Reverse()
+                              .Where(side => side == pair.Key || !LeavesWithout(pair.Key, past, [side]))
+                              .Where(side => (_links[side].YardTrack != null || _links[side].Length >= YARD_LEAD_ROOM)
+                                             && Stand(_links[side], side.Port) != null)
+                              .Cast<(int Switch, int Port)?>()
+                              .FirstOrDefault() ?? pair.Key;
+
+            found[spot] = _links[spot].Category == TrackCategory.Service ? "exit of a service area"
+                : _links[spot].YardTrack != null ? "yard track exit"
+                : "lead out of a yard";
+        }
+
+        foreach (var side in found.Keys.OrderBy(side => side).ToList())
+        {
+            var others = new HashSet<(int Switch, int Port)>(found.Keys.Where(other => other != side && Stand(_links[other], other.Port) != null));
+            if (!LeavesWithout(side, false, others) && !LeavesWithout(side, true, others)) found.Remove(side);
+        }
+
+        foreach (var pair in found) exits[pair.Key] = pair.Value;
+    }
+
+    /// <summary>Whether trains on this side can get out of the closed yard without passing any of the places given.</summary>
+    private bool LeavesWithout((int Switch, int Port) from, bool past, HashSet<(int Switch, int Port)> without)
+    {
+        Reach(from, past, without, out var leaves);
+        return leaves;
+    }
+
+    /// <summary>
+    /// Where a train can go inside the closed yard from here, nearest first, and whether it can get from there to the mainline.
+    /// The first place never counts as one to avoid.
+    /// </summary>
+    private List<(int Switch, int Port)> Reach((int Switch, int Port) from, bool past, HashSet<(int Switch, int Port)>? without,
+                                               out bool leaves)
+    {
+        var reached = new List<(int Switch, int Port)> { from };
+        var seen = new HashSet<(int, int)> { from };
+        leaves = false;
+
+        for (var i = 0; i < reached.Count; i++)
+        {
+            var at = reached[i];
+            for (var exit = 0; exit < _layout.Switches[at.Switch].Ports.Length; exit++)
             {
-                _signalled.Add(Yard(name));
+                if ((at.Port == 0) == (exit == 0)) continue;
+
+                var onward = _links[(at.Switch, exit)];
+                if (onward.Category is TrackCategory.Spur or TrackCategory.Abandoned) continue;
+                if (!IsClosed(onward))
+                {
+                    leaves |= onward.Mainline || (onward.To is { } beyond && ReachesMainline(beyond));
+                }
+                else if ((past || onward.YardTrack == null) && onward.To is { } next && without?.Contains(next) != true && seen.Add(next))
+                {
+                    reached.Add(next);
+                }
             }
         }
 
+        return reached;
+    }
+
+    /// <summary>A link of a yard without the mainline or of a service area, which has no signals inside.</summary>
+    private bool IsClosed(Link link) =>
+        link.YardTrack != null
+            ? !_map.MainlineYards.Contains(Yard(link.YardTrack))
+            : !link.Mainline && link.Parts.Any(part => _map.Tracks[part.Track].Kind == TrackKind.Other)
+                             && link.Parts.All(part => _map.Tracks[part.Track].Kind != TrackKind.MainlineYard);
+
+    private static string Yard(string numberedTrack) => NumberedTrack.Match(numberedTrack).Groups["yard"].Value;
+
+    /// <summary>Without signals of its own, a yard's through track is just one more of its tracks.</summary>
+    private void MarkOrdinary()
+    {
         foreach (var link in _links.Values)
         {
-            var yards = Yards(link).ToList();
-            link.Ordinary = link.YardTrack == null && yards.Count > 0 && !yards.Any(_signalled.Contains);
+            // The passthrough track itself says whose it is, not the short pieces at its ends.
+            link.Ordinary = link.YardTrack == null
+                            && link.Parts.Any(part => _layout.Tracks[part.Track].Name.Contains("[--]")
+                                                      && TrackLayout.Length(_layout.Tracks[part.Track]) >= StationMap.THROUGH_LENGTH
+                                                      && _map.Tracks[part.Track].Kind == TrackKind.Other);
         }
     }
 
@@ -417,28 +440,9 @@ internal sealed class SignalPlanner
         if (link.Parts.Any(part => IsPlatform(part.Track))) return PLATFORM_EXIT;
 
         // Only in a yard with signals of its own: the others have just their ways out.
-        return link.Parts.Any(part => OnMainline(part.Track) && _signalled.Contains(Yard(_layout.Tracks[part.Track].Name)))
+        return link.Parts.Any(part => OnMainline(part.Track) && _map.MainlineYards.Contains(Yard(_layout.Tracks[part.Track].Name)))
             ? "exit from a yard track on the mainline"
             : null;
-    }
-
-    private HashSet<string> YardsBeside(Point3 p)
-    {
-        var yards = new HashSet<string>();
-        var (x, z) = Cell(p);
-        for (var i = x - 1; i <= x + 1; i++)
-        for (var j = z - 1; j <= z + 1; j++)
-        {
-            if (!_grid.TryGetValue((i, j), out var list)) continue;
-
-            foreach (var (track, point) in list)
-            {
-                if (NumberedTrack.Match(_layout.Tracks[track].Name) is { Success: true } m
-                    && TrackLayout.Distance(p, _layout.Tracks[track].Points[point]) < BESIDE_YARD) yards.Add(m.Groups["yard"].Value);
-            }
-        }
-
-        return yards;
     }
 
     /// <summary>How many numbered tracks join into one at this switch.</summary>
@@ -741,9 +745,11 @@ internal sealed class SignalPlanner
     /// <summary>The first place next to the track, going away from the switch, that is clear of all other tracks.</summary>
     private Spot? Stand(Link link, int port, bool runTrack = false, string? mastBecause = null)
     {
-        var dwarf = Find(link, port, TRACK_CLEARANCE, DWARF_CLEARANCE, true)
-                    ?? Find(link, port, TIGHT_CLEARANCE, DWARF_CLEARANCE, true)
-                    ?? Find(link, port, SQUEEZED_CLEARANCE, DWARF_CLEARANCE, true);
+        // No signal faces into a closed yard, so one on its lead may stand past the middle.
+        var whole = link.YardTrack == null && IsClosed(link);
+        var dwarf = Find(link, port, TRACK_CLEARANCE, DWARF_CLEARANCE, true, whole)
+                    ?? Find(link, port, TIGHT_CLEARANCE, DWARF_CLEARANCE, true, whole)
+                    ?? Find(link, port, SQUEEZED_CLEARANCE, DWARF_CLEARANCE, true, whole);
         // A numbered track, a lead and a siding are not passthrough, so they get dwarfs.
         var mainline = link.Mainline && link.YardTrack == null;
         if (!mainline && !link.Through && !runTrack && mastBecause == null) return dwarf is { } off ? off with { Reason = "not a passthrough track or the mainline" } : null;

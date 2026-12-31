@@ -31,6 +31,8 @@ internal sealed class TrackInfo
     /// <summary>The open line, or the way through a station and to its passenger platforms.</summary>
     public bool Mainline;
 
+    public TrackKind Kind;
+
     public bool InStation => Category is TrackCategory.Station or TrackCategory.Yard or TrackCategory.ExtraYard or TrackCategory.Service;
 
     public bool OpenLine => Category is TrackCategory.Mainline or TrackCategory.Post;
@@ -113,6 +115,7 @@ internal sealed partial class StationMap
         map.Categorise();
         map.FindPosts();
         map.FindMainline(platforms ?? []);
+        map.FindKinds(platforms ?? []);
         return map;
     }
 
