@@ -128,9 +128,6 @@ def head(p,lenses,z,S,cols,tag,y_back):
         def outline(r,y): return [(r*cos(pi*i/m),y,z+hs+r*sin(pi*i/m)) for i in range(m+1)]+[(r*cos(pi+pi*i/m),y,z-hs+r*sin(pi+pi*i/m)) for i in range(m+1)]
         if p.q==0: p.loft([outline(R-.012,yf-.001),outline(R,yf-.001),outline(R,yf-.012),outline(R-.006,yf-.012),outline(R-.006,yf-.005)],BLACK)
         else: p.loft([outline(R,yf-.001),outline(R,yf-.008)],BLACK)
-        rr=R-.033
-        for x,dz in((-rr,hs),(rr,hs),(-rr,-hs),(rr,-hs),(0,hs+rr),(0,-hs-rr),(-rr*.7,hs+rr*.7),(rr*.7,hs+rr*.7),(-rr*.7,-hs-rr*.7),(rr*.7,-hs-rr*.7)):
-            screw(p,(x,yf-.005,z+dz),(0,-1,0)); screw(p,(x,yf-.001,z+dz),(0,1,0))
         yf-=.006
     elif p.q==0:                                   # dwarf: the front is bare, screw its corners
         for i in range(n):
