@@ -2,45 +2,47 @@
   "signalType": "route",
   "addDistantSignals": false,
   "addAbs": false,
-  "controlPoint1": {
-    "Stop": ["R"],
-    "Clear": ["G"],
-    "Approach": ["Y"],
-    "DivergingClear": ["G"],
-    "DivergingApproach": ["Y"],
-    "Restricting": ["L"]
-  },
-  "controlPoint2": {
-    "Stop": ["R", "R"],
-    "Clear": ["G", "R"],
-    "Approach": ["Y", "R"],
-    "DivergingClear": ["R", "G"],
-    "DivergingApproach": ["R", "Y"],
-    "Restricting": ["R", "L"]
-  },
-  "controlPoint3": {
-    "description": "Stand-in: no signal has three heads yet. The two head aspects with a red third head.",
-    "Stop": ["R", "R", "R"],
-    "Clear": ["G", "R", "R"],
-    "Approach": ["Y", "R", "R"],
-    "DivergingClear": ["R", "G", "R"],
-    "DivergingApproach": ["R", "Y", "R"],
-    "Restricting": ["R", "R", "L"]
-  },
-  "dwarf1": {
-    "Stop": ["R"],
-    "Clear": ["G"],
-    "Approach": ["Y"],
-    "DivergingClear": ["G"],
-    "DivergingApproach": ["Y"],
-    "Restricting": ["L"]
-  },
-  "dwarf2": {
-    "Stop": ["R", "R"],
-    "Clear": ["G", "R"],
-    "Approach": ["Y", "R"],
-    "DivergingClear": ["R", "G"],
-    "DivergingApproach": ["R", "Y"],
-    "Restricting": ["R", "L"]
+  "controlPoint": {
+    "mast1": {
+      "Stop": ["R"],
+      "Clear": ["G"],
+      "Approach": ["Y"],
+      "DivergingClear": ["G"],
+      "DivergingApproach": ["Y"],
+      "Restricting": ["L"]
+    },
+    "mast2": {
+      "Stop": ["R", "R"],
+      "Clear": ["G", "R"],
+      "Approach": ["Y", "R"],
+      "DivergingClear": ["R", "G"],
+      "DivergingApproach": ["R", "Y"],
+      "Restricting": ["R", "L"]
+    },
+    "mast3": {
+      "description": "Stand-in: no signal has three heads yet. The two head aspects with a red third head.",
+      "Stop": ["R", "R", "R"],
+      "Clear": ["G", "R", "R"],
+      "Approach": ["Y", "R", "R"],
+      "DivergingClear": ["R", "G", "R"],
+      "DivergingApproach": ["R", "Y", "R"],
+      "Restricting": ["R", "R", "L"]
+    },
+    "dwarf1": {
+      "Stop": ["R"],
+      "Clear": ["G"],
+      "Approach": ["Y"],
+      "DivergingClear": ["G"],
+      "DivergingApproach": ["Y"],
+      "Restricting": ["L"]
+    },
+    "dwarf2": {
+      "Stop": ["R", "R"],
+      "Clear": ["G", "R"],
+      "Approach": ["Y", "R"],
+      "DivergingClear": ["R", "G"],
+      "DivergingApproach": ["R", "Y"],
+      "Restricting": ["R", "L"]
+    }
   }
 }

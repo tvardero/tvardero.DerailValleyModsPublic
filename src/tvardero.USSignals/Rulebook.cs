@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -32,8 +31,11 @@ internal sealed class Rulebook
     private const string STOP = "Stop";
     private const string RESTRICTING = "Restricting";
 
-    // Sets for intermediate and distant signals, whose rules are still to come. They are not read.
-    private static readonly Regex Reserved = new("^(abs[1-9][0-9]*|distant)$");
+    // The sets are grouped by the role of the signal. Intermediate and distant signals have rules still to come, so their
+    // groups are not read.
+    private const string CONTROL_POINT = "controlPoint";
+    private const string ABS = "abs";
+    private const string DISTANT = "distant";
 
     // Names for speed signalling: the speed at this signal, then what the next one calls for, such as "MediumApproachMedium".
     // Normal speed has no word of its own, a next signal at clear is just "Clear" and one at stop just "Approach".
@@ -72,22 +74,21 @@ internal sealed class Rulebook
         rulebook.AddDistantSignals = Flag(root, ADD_DISTANT_SIGNALS);
         rulebook.AddAbs = Flag(root, ADD_ABS);
 
+        OnlyKeys(root, SIGNAL_TYPE, ADD_DISTANT_SIGNALS, ADD_ABS, DESCRIPTION, CONTROL_POINT, ABS, DISTANT);
+
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
-        foreach (var property in root.Properties())
-            if (property.Name is not (SIGNAL_TYPE or ADD_DISTANT_SIGNALS or ADD_ABS or DESCRIPTION) && !types.Any(t => t.Key() == property.Name)
-                && !Reserved.IsMatch(property.Name))
-                throw Error(property, $"unknown name, expected one of: {SIGNAL_TYPE}, {ADD_DISTANT_SIGNALS}, {ADD_ABS}, {DESCRIPTION}, "
-                                      + $"{string.Join(", ", types.Select(t => t.Key()))}, abs1, abs2..., distant");
+        var sets = Object(root, CONTROL_POINT);
+        OnlyKeys(sets, [..types.Select(t => t.Key()), DESCRIPTION]);
 
         foreach (var type in types)
         {
-            if (root[type.Key()] == null)
+            if (sets[type.Key()] == null)
             {
-                if (SignalTypes.InUse.Contains(type)) throw Error(root, $"there is no \"{type.Key()}\"");
+                if (SignalTypes.InUse.Contains(type)) throw Error(sets, $"there is no \"{type.Key()}\"");
                 continue;
             }
 
-            rulebook._sets[type] = Set(Object(root, type.Key()), type.Heads(), rulebook.Type);
+            rulebook._sets[type] = Set(Object(sets, type.Key()), type.Heads(), rulebook.Type);
         }
 
         return rulebook;
