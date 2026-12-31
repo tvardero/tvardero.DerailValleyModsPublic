@@ -370,15 +370,12 @@ def anchor(name,z,y):
 
 YF=-.056                                   # front face of a board mounted on the post
 def build_yardlimit():
-    a=math.radians(48); L,w=1.0,.24; vz=1.55
-    def arm(k):                            # quad from the vertex outwards
-        d=Vector((k*sin(a),cos(a))); n=Vector((-k*cos(a),sin(a)))*(w/2); o=Vector((0,vz))
-        return [tuple(o+n),tuple(o+d*L+n),tuple(o+d*L-n),tuple(o-n)],o+d*(L*.56)
+    """A small white board that says YARD LIMIT in black."""
+    w,h,z=.4,.25,1.35
     for q in(0,1,2):
-        p=Part(q); post(p,vz+.12)
-        for k,word in((-1,'YARD'),(1,'LIMIT')):
-            pts,c=arm(k); y=YF+(0 if k<0 else .001); plate(p,pts,y,YEL)
-            if q<2: lettering(p,word,.19,c.x,c.y,-k*a+k*pi/2,y-.002)
+        p=Part(q); post(p,z); plate(p,[(-w,z-h),(w,z-h),(w,z+h),(-w,z+h)],YF,WHT)
+        if q<2:
+            lettering(p,'YARD',.21,0,z+.105,0,YF-.002); lettering(p,'LIMIT',.21,0,z-.105,0,YF-.002)
         p.finish(f'Body_LOD{q}',sign_mats())
 def build_endoftrack():
     h=.3; z=1.0; n=4; c=2*h/n
