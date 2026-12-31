@@ -442,7 +442,14 @@ def build_searchlight_dwarf(n):
     low=ped+SL_DWARF_BG; zs=[low+i*P for i in range(n)][::-1]
     for q in(0,1,2):
         p=Part(q); foundation(p,.24); p.box(-.14,.14,-.14,.14,0,.02,STEEL)
-        p.cyl((0,0,.01),(0,0,ped+.04),.075,STEEL,r2=.065)
+        p.cyl((0,0,.01),(0,0,low-case),.075,STEEL,r2=.065)                     # up to the lowest case
+        # A post behind the heads, with an arm under each case, clear of the rear covers.
+        post=yb+.08; seg={0:16,1:8,2:6}[q]
+        p.box(-.07,.07,.14,post+.06,0,.02,STEEL)                               # its foot
+        p.cyl((0,post,.01),(0,post,zs[0]-case+.008),.042,STEEL,seg=seg)
+        for z in zs:
+            p.box(-.05,.05,0,post,z-case-.022,z-case+.008,STEEL,.006)
+            if q==0: p.box(-.075,.075,-.02,.08,z-case-.006,z-case+.022,STEEL,.006)   # saddle the case sits in
         m={0:16,1:8,2:4}[q]; R=SL_DWARF_BG                                     # one plate behind all lamps
         out=[(R*cos(pi*i/m),zs[0]+R*sin(pi*i/m)) for i in range(m+1)]+[(R*cos(pi+pi*i/m),zs[-1]+R*sin(pi+pi*i/m)) for i in range(m+1)]
         if n==1: out=out[:m]+out[m+1:-1]
