@@ -45,6 +45,15 @@ internal sealed class Rulebook
         RESTRICTING, STOP,
     ];
 
+    // The aspects a set may leave out, each with the nearest more restrictive one. A signal that can show one of them moves up
+    // to a bigger set that has it, and if none has, shows the other.
+    private static readonly Dictionary<Indication, Indication> Optional = new()
+    {
+        [Indication.ApproachDiverging] = Indication.Approach,
+        [Indication.DivergingApproachDiverging] = Indication.DivergingApproach,
+        [Indication.Restricting] = Indication.Stop,
+    };
+
     // A row has a head for each of the signal's, from the top.
     private readonly Dictionary<SignalType, Dictionary<string, HeadState[]>> _sets = [];
 
@@ -92,16 +101,22 @@ internal sealed class Rulebook
     }
 
     /// <summary>
-    /// The set a signal follows. It is its own type's, unless the signal can show restricting and that set has no row for it:
-    /// then the next bigger set that has one.
+    /// The set a signal follows. It is its own type's, unless the signal can show an aspect that set has no row for: then the
+    /// next bigger set that has one.
     /// </summary>
-    /// <returns>Null if the signal needs restricting and no set from its type up has it.</returns>
-    public SignalType? SetFor(SignalType type, bool restricting)
-    {
-        if (!restricting) return type;
+    /// <param name="type">The type decided for the signal.</param>
+    /// <param name="possible">What the signal can ever show.</param>
+    public SignalType SetFor(SignalType type, IEnumerable<Indication> possible) =>
+        // Without a signalling type, none of the optional aspects is ever shown.
+        Type == SignallingType.None
+            ? type
+            : possible.Where(Optional.ContainsKey).Select(indication => Having(type, indication) ?? type).Append(type).Max();
 
+    /// <summary>The first set from a type up that has the aspect.</summary>
+    private SignalType? Having(SignalType type, Indication indication)
+    {
         for (SignalType? candidate = type; candidate is { } set; candidate = set.Bigger())
-            if (_sets.TryGetValue(set, out var rows) && rows.ContainsKey(RESTRICTING))
+            if (_sets.TryGetValue(set, out var rows) && rows.ContainsKey(indication.ToString()))
                 return set;
 
         return null;
@@ -111,28 +126,34 @@ internal sealed class Rulebook
     public HeadState[] Show(SignalType set, Indication indication)
     {
         // Without a signalling type there is only whether to go on.
-        var name = Type != SignallingType.None
-            ? indication.ToString()
-            : indication switch
+        if (Type == SignallingType.None)
+            return _sets[set][indication switch
             {
                 Indication.DivergingClear => CLEAR,
                 Indication.DivergingApproach => APPROACH,
+                // The next signal is not at stop, so these are clear.
+                Indication.ApproachDiverging or Indication.DivergingApproachDiverging => CLEAR,
                 Indication.Restricting => STOP,
                 _ => indication.ToString(),
-            };
-        return _sets[set][name];
+            }];
+
+        return _sets[set].TryGetValue(indication.ToString(), out var heads) ? heads : Show(set, Optional[indication]);
     }
 
     /// <summary>What a player should know about a rulebook that loads, or null.</summary>
     public string? Warning()
     {
         if (!Usable) return $"Speed signalling is not available yet, so signals show \"{Rulebooks.DEFAULT}\".";
-        if (!HasRestricting) return null;
+        if (Type == SignallingType.None) return null;
 
-        var without = SignalTypes.InUse.Where(type => SetFor(type, true) == null).Select(type => type.Key()).ToArray();
-        return without.Length == 0
+        var missing = Optional.Keys
+            .Select(indication => (indication, types: SignalTypes.InUse.Where(type => Having(type, indication) == null).ToArray()))
+            .Where(m => m.types.Length > 0)
+            .Select(m => $"{m.indication} for {string.Join(", ", m.types.Select(type => type.Key()))}")
+            .ToArray();
+        return missing.Length == 0
             ? null
-            : $"There is no Restricting for {string.Join(", ", without)}, so those signals stay at stop instead.";
+            : $"There is no {string.Join("; no ", missing)}. Those signals show something more restrictive instead.";
     }
 
     private static SignallingType ReadType(JObject root)
@@ -159,7 +180,7 @@ internal sealed class Rulebook
         };
         OnlyKeys(set, [..names, DESCRIPTION]);
         // A signal cannot show every combination of speeds, so only stop is certain to be needed.
-        foreach (var name in names) Read(set, name, type == SignallingType.Speed ? name == STOP : name != RESTRICTING);
+        foreach (var name in names) Read(set, name, type == SignallingType.Speed ? name == STOP : !Optional.Keys.Any(o => o.ToString() == name));
         return rows;
 
         void Read(JObject from, string name, bool required)

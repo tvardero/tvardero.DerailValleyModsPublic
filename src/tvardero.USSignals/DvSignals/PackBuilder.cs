@@ -14,6 +14,7 @@ internal static class PackBuilder
 
     private static readonly string[] Stops = ["STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
     private static readonly string[] NextStops = [..Stops, "RESTRICTING"];
+    private static readonly string[] NextDiverging = ["DIVERGING_CLEAR", "DIVERGING_APPROACH", "DIVERGING_APPROACH_DIVERGING"];
 
     // The signals that never show restricting. A pack has no place for them.
     private static (SignalControllerDefinition Single, SignalControllerDefinition TwoRoutes, SignalControllerDefinition Dwarf) _stopping;
@@ -103,6 +104,9 @@ internal static class PackBuilder
         {
             aspects.Add(Aspect<CombinationAspectDefinition>(signal, "DIVERGING_APPROACH", Indication.DivergingApproach, a =>
                 a.Conditions = [Diverging(a.gameObject), NextStop(a.gameObject)]));
+            aspects.Add(Aspect<CombinationAspectDefinition>(signal, "DIVERGING_APPROACH_DIVERGING",
+                Indication.DivergingApproachDiverging,
+                a => a.Conditions = [Diverging(a.gameObject), NextSetDiverging(a.gameObject)]));
         }
 
         var approach = NextStop(Child(signal.definition.gameObject, "APPROACH"));
@@ -115,6 +119,12 @@ internal static class PackBuilder
             aspects.Add(Aspect<JunctionPathAspectDefinition>(signal, "DIVERGING_CLEAR", Indication.DivergingClear,
                 a => a.PathMode = JunctionPathAspectDefinition.JunctionPathMode.AnyDiverging));
         }
+
+        // After the diverging aspects, so that a diverging route here is not taken for a straight one.
+        var approachDiverging = NextSetDiverging(Child(signal.definition.gameObject, "APPROACH_DIVERGING"));
+        approachDiverging.Id = "APPROACH_DIVERGING";
+        Mark(signal.visual, approachDiverging, Indication.ApproachDiverging);
+        aspects.Add(approachDiverging);
 
         aspects.Add(Aspect<AlwaysActiveAspectDefinition>(signal, "CLEAR", Indication.Clear));
         return aspects;
@@ -140,6 +150,14 @@ internal static class PackBuilder
         var diverging = Child(parent, "Diverging").AddComponent<JunctionPathAspectDefinition>();
         diverging.PathMode = JunctionPathAspectDefinition.JunctionPathMode.AnyDiverging;
         return diverging;
+    }
+
+    /// <summary>The next signal shows a diverging route.</summary>
+    private static AspectBaseDefinition NextSetDiverging(GameObject parent)
+    {
+        var next = Child(parent, "NextDiverging").AddComponent<IsNextAspectAnyAspectDefinition>();
+        next.NextIds = NextDiverging;
+        return next;
     }
 
     /// <summary>The next mast or dwarf does not let a train pass at speed, or the track ends.</summary>

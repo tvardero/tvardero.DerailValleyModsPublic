@@ -13,17 +13,21 @@
       "Stop": ["R", "R"],
       "Clear": ["G", "R"],
       "Approach": ["Y", "R"],
+      "ApproachDiverging": ["Y", "G"],
       "DivergingClear": ["R", "G"],
       "DivergingApproach": ["R", "Y"],
+      "DivergingApproachDiverging": ["Y", "Y"],
       "Restricting": ["R", "L"]
     },
     "mast3": {
-      "description": "Stand-in: no signal has three heads yet. The two head aspects with a red third head.",
+      "description": "Stand-in: no signal has three heads yet. Mostly the two head aspects with a red third head.",
       "Stop": ["R", "R", "R"],
       "Clear": ["G", "R", "R"],
       "Approach": ["Y", "R", "R"],
+      "ApproachDiverging": ["Y", "G", "R"],
       "DivergingClear": ["R", "G", "R"],
       "DivergingApproach": ["R", "Y", "R"],
+      "DivergingApproachDiverging": ["R", "G", "G"],
       "Restricting": ["R", "R", "L"]
     },
     "dwarf1": {
@@ -38,8 +42,10 @@
       "Stop": ["R", "R"],
       "Clear": ["G", "R"],
       "Approach": ["Y", "R"],
+      "ApproachDiverging": ["Y", "G"],
       "DivergingClear": ["R", "G"],
       "DivergingApproach": ["R", "Y"],
+      "DivergingApproachDiverging": ["Y", "Y"],
       "Restricting": ["R", "L"]
     }
   }

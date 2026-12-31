@@ -21,8 +21,14 @@ internal enum RouteReach
     /// <summary>Not a route: the signal can show restricting.</summary>
     Restricting = 16,
 
+    /// <summary>A route with no diverging leg that ends at a signal which has a diverging route.</summary>
+    StraightToDiverging = 32,
+
+    /// <summary>A route over a diverging leg that ends at such a signal.</summary>
+    DivergingToDiverging = 64,
+
     AnyStraight = Straight | StraightToSignal,
-    All = AnyStraight | Diverging | DivergingToSignal | Restricting,
+    All = AnyStraight | Diverging | DivergingToSignal | Restricting | StraightToDiverging | DivergingToDiverging,
 }
 
 /// <summary>
@@ -35,24 +41,45 @@ internal static class SignalReach
     public static RouteReach[] Of(TrackLayout layout, SignalPlan plan)
     {
         var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
-        return plan.Signals.Select(signal =>
-        {
-            var reach = RouteReach.None;
-            Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], ref reach);
+        var next = plan.Signals.Select(_ => new HashSet<(bool Diverging, (int, int) Signal)>()).ToArray();
+        var reaches = plan.Signals.Select((signal, i) =>
+                          {
+                              var reach = RouteReach.None;
+                              Follow(layout, signalled, (signal.Switch, signal.Port), false, [], [], next[i], ref reach);
 
-            var restricting = SignalNames.Station(layout, plan, signal) != null ? RouteReach.Restricting : RouteReach.None;
+                              // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
+                              if (OneRoute(signal)) reach = (RouteReach)(((int)reach | ((int)reach >> 2)) & (int)RouteReach.AnyStraight);
 
-            // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
-            if (!signal.Dwarf && signal.Routes == 1)
-                reach = (RouteReach)(((int)reach | ((int)reach >> 2)) & (int)RouteReach.AnyStraight);
+                              return reach;
+                          })
+                          .ToArray();
 
-            return reach | restricting;
-        }).ToArray();
+        // Which of the next signals can show a diverging route is known only now that every signal has its routes.
+        var diverging = new HashSet<(int, int)>(plan.Signals
+            .Where((_, i) => (reaches[i] & (RouteReach.Diverging | RouteReach.DivergingToSignal)) != 0)
+            .Select(s => (s.Switch, s.Port)));
+
+        return plan.Signals.Select((signal, i) =>
+                   {
+                       var reach = reaches[i];
+                       foreach (var (turned, at) in next[i])
+                       {
+                           if (!diverging.Contains(at)) continue;
+                           reach |= turned && !OneRoute(signal) ? RouteReach.DivergingToDiverging : RouteReach.StraightToDiverging;
+                       }
+
+                       if (SignalNames.Station(layout, plan, signal) != null) reach |= RouteReach.Restricting;
+                       return reach;
+                   })
+                   .ToArray();
     }
+
+    private static bool OneRoute(PlannedSignal signal) => !signal.Dwarf && signal.Routes == 1;
 
     /// <summary>A train moves towards a switch and arrives through one of its sides.</summary>
     private static void Follow(TrackLayout layout, HashSet<(int, int)> signalled, (int Switch, int Port) at, bool diverging,
-                               HashSet<(int, int, bool)> seen, HashSet<(int, int, bool)> path, ref RouteReach reach)
+                               HashSet<(int, int, bool)> seen, HashSet<(int, int, bool)> path,
+                               HashSet<(bool, (int, int))> ends, ref RouteReach reach)
     {
         var key = (at.Switch, at.Port, diverging);
 
@@ -72,8 +99,12 @@ internal static class SignalReach
             var next = End(layout, ports[exit]);
 
             if (next.Switch < 0) reach |= Kind(turned, false);
-            else if (signalled.Contains((next.Switch, next.Port))) reach |= Kind(turned, true);
-            else Follow(layout, signalled, (next.Switch, next.Port), turned, seen, path, ref reach);
+            else if (signalled.Contains((next.Switch, next.Port)))
+            {
+                reach |= Kind(turned, true);
+                ends.Add((turned, (next.Switch, next.Port)));
+            }
+            else Follow(layout, signalled, (next.Switch, next.Port), turned, seen, path, ends, ref reach);
         }
 
         path.Remove(key);

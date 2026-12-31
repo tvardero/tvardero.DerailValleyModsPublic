@@ -25,8 +25,9 @@ To make your own, copy `Rulebooks/test.json` in the mod's folder under another n
 the options. A rulebook cannot add aspect names or heads. B&O signals do not use it.
 
 - `signalType` says which aspect names the file has:
-  - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `Restricting`. All but `Restricting` are
-    required.
+  - `route`: `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `ApproachDiverging`,
+    `DivergingApproachDiverging`, `Restricting`. `ApproachDiverging`, `DivergingApproachDiverging` and `Restricting` are optional,
+    the others required.
   - `none`: `Stop`, `Clear`, `Approach`. A diverging route shows plain clear or approach, and nothing shows restricting.
   - `speed`: not available yet. The file is checked, but signals show `test`. The names are an aspect matrix written flat:
     the speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then what the next signal calls for
@@ -57,9 +58,10 @@ the options. A rulebook cannot add aspect names or heads. B&O signals do not use
   off, `FR`, `FY`, `FG`, `FL` flashing.
 - A `description` text is allowed in the file and in a set.
 
-A signal's type is decided from its routes before the rulebook is looked at. If the signal can show restricting and its set has
-no `Restricting` row, it follows the next bigger set that has one, and gets that many heads: `mast1`, `mast2`, `mast3`, or
-`dwarf1`, `dwarf2`. If none has one, it stays at stop instead, and the options say so.
+A signal's type is decided from its routes before the rulebook is looked at. If it can show an optional aspect that its set
+has no row for, it follows the next bigger set that has one, and gets that many heads: `mast1`, `mast2`, `mast3`, or
+`dwarf1`, `dwarf2`. If none has one, it shows the nearest more restrictive aspect instead (`Approach`, `DivergingApproach` or
+`Stop`), and the options say so.
 Each head gets a lens, or semaphore roundel, for every colour it can then show. A semaphore arm also has the red one it rests
 at, and shows off as level with the lamp out. A file with an error is not used: the options and the log say where the error is,
 and signals show `test`.
@@ -101,13 +103,17 @@ The `test` rulebook:
 | Approach            | yellow              | red                     |
 | Diverging clear     | red                 | green                   |
 | Diverging approach  | red                 | yellow                  |
+| Approach diverging  | yellow              | green                   |
+| Diverging approach diverging | yellow     | yellow                  |
 | Restricting         | red                 | lunar                   |
 | Stop                | red                 | red                     |
 
 Masts and dwarfs follow the same rules. A station signal into an occupied block stays at stop until you reserve its route with the comms
 radio (signal reserving mode of DV Signals). It then shows restricting until the reservation runs out.
 
-A signal with one head shows restricting on it.
+Approach diverging and diverging approach diverging tell that the next signal is set for a diverging route. `test` has no
+one head lights for them, so such a signal gets two heads. B&O shows approach for them. A signal with one head shows
+restricting on it.
 
 The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
 got none with the reason, to `SignalDump.json` in the mod's folder. Pointing at a signal shows its name, the same one as in that file.

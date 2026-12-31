@@ -11,6 +11,12 @@ internal enum Indication
     DivergingClear,
     DivergingApproach,
     Restricting,
+
+    /// <summary>The next signal is set for a diverging route, and the route at this one is straight.</summary>
+    ApproachDiverging,
+
+    /// <summary>The next signal is set for a diverging route, and so is this one.</summary>
+    DivergingApproachDiverging,
 }
 
 internal static class Indications
@@ -24,6 +30,8 @@ internal static class Indications
         Indication.Clear => (reach & RouteReach.StraightToSignal) != 0,
         Indication.DivergingApproach => (reach & RouteReach.Diverging) != 0,
         Indication.DivergingClear => (reach & RouteReach.DivergingToSignal) != 0,
+        Indication.ApproachDiverging => (reach & RouteReach.StraightToDiverging) != 0,
+        Indication.DivergingApproachDiverging => (reach & RouteReach.DivergingToDiverging) != 0,
         Indication.Restricting => (reach & RouteReach.Restricting) != 0,
         _ => true, // any signal can be a stop
     };
@@ -39,8 +47,8 @@ internal static class Indications
         if (reach.Possible(indication)) return indication;
         var lower = indication switch
         {
-            Indication.Clear => Indication.Approach,
-            Indication.DivergingClear => Indication.DivergingApproach,
+            Indication.Clear or Indication.ApproachDiverging => Indication.Approach,
+            Indication.DivergingClear or Indication.DivergingApproachDiverging => Indication.DivergingApproach,
             _ => Indication.Stop,
         };
         return reach.Fit(lower);

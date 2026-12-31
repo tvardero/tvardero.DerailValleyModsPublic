@@ -18,6 +18,15 @@ internal static class HudIcons
     /// <param name="heads">What each head of the signal shows, from the top.</param>
     public static Sprite Get(HeadStyle style, bool dwarf, Indication indication, string markers, params HeadState[] heads)
     {
+        // B&O draws a diverging next signal as approach.
+        if (style == HeadStyle.ColourPosition)
+            indication = indication switch
+            {
+                Indication.ApproachDiverging => Indication.Approach,
+                Indication.DivergingApproachDiverging => Indication.DivergingApproach,
+                _ => indication,
+            };
+
         var name = style == HeadStyle.ColourPosition
             ? $"cpl_{(dwarf ? "dwarf" : "mast")}{markers}_{indication}"
             : $"{(style == HeadStyle.Semaphore ? "semaphore" : "lights")}_{(dwarf ? "dwarf" : "mast")}_"

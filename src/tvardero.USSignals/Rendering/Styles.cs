@@ -38,19 +38,14 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, RouteReach reach, ModelLibrary models,
                                      GameGlare glare, Transform root)
     {
-        // First the type, then the rulebook's set for it, which may be a bigger one for the sake of restricting. Each head gets a
+        // First the type, then the rulebook's set for it, which may be a bigger one for an aspect its own lacks. Each head gets a
         // chamber for everything it can then show. B&O signals do not follow rulebooks.
         var type = SignalTypes.Decide(reach, dwarf);
-        if (style != HeadStyle.ColourPosition)
-        {
-            var restricting = rulebook.HasRestricting && reach.Possible(Indication.Restricting);
-            if (rulebook.SetFor(type, restricting) is { } set) type = set;
-            else restricting = false;
-            if (!restricting) reach &= ~RouteReach.Restricting;
-        }
+        var possible = reach.PossibleOnes().ToArray();
+        if (style != HeadStyle.ColourPosition) type = rulebook.SetFor(type, possible);
 
         var heads = type.Heads();
-        var states = reach.PossibleOnes().Select(i => rulebook.Show(type, i)).ToArray();
+        var states = possible.Select(i => rulebook.Show(type, i)).ToArray();
         var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
 
         SignalStyle created = style switch
@@ -375,7 +370,8 @@ internal sealed class ColourPositionStyle : SignalStyle
         var pair = Indication switch
         {
             Indication.Clear or Indication.DivergingClear => 'G',
-            Indication.Approach or Indication.DivergingApproach => 'Y',
+            // B&O has no lamps of its own yet for a next signal that diverges, so it shows approach.
+            Indication.Approach or Indication.DivergingApproach or Indication.ApproachDiverging or Indication.DivergingApproachDiverging => 'Y',
             Indication.Restricting => 'L',
             _ => 'R',
         };
@@ -383,8 +379,9 @@ internal sealed class ColourPositionStyle : SignalStyle
         foreach (var (name, lamp) in _main) lamp.Wanted = name == pair;
         Select(_target);
 
-        if (_markerTop != null) _markerTop.On = Indication is Indication.Clear or Indication.Approach;
-        if (_markerBottom != null) _markerBottom.On = Indication is Indication.DivergingClear or Indication.DivergingApproach;
+        if (_markerTop != null) _markerTop.On = Indication is Indication.Clear or Indication.Approach or Indication.ApproachDiverging;
+        if (_markerBottom != null) _markerBottom.On = Indication is Indication.DivergingClear or Indication.DivergingApproach
+                or Indication.DivergingApproachDiverging;
 
         base.Tick(deltaTime, settings, eye);
     }

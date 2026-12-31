@@ -52,7 +52,7 @@ internal sealed class SignalVisual : MonoBehaviour
         get
         {
             var reach = DivergingRoutes.Patched ? _reach : RouteReach.All & (_reach | ~RouteReach.Restricting);
-            return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting) : reach;
+            return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting | RouteReach.StraightToDiverging) : reach;
         }
     }
 
