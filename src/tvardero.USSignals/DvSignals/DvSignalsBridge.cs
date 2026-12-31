@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Reflection;
 using Signals.Common;
+using tvardero.USSignals.Rendering;
+using UnityEngine;
 using UnityModManagerNet;
 
 namespace tvardero.USSignals.DvSignals;
@@ -15,6 +17,8 @@ internal sealed class DvSignalsBridge(string modId, UnityModManager.ModEntry.Mod
     private const BindingFlags INSTANCE = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 
     private SignalPack? _pack;
+    private PropertyInfo? _running;
+    private object? _promoted;
 
     public string Status { get; private set; } = "";
 
@@ -55,6 +59,58 @@ internal sealed class DvSignalsBridge(string modId, UnityModManager.ModEntry.Mod
         if (_pack == null) return;
         Packs(Find("Signals.Game.SignalManager")).Remove(modId);
         _pack = null;
+    }
+
+    /// <summary>
+    /// DV Signals places dwarfs in yards as shunting signals, which the signal before them looks past. Once a world's signals
+    /// are generated, this turns them into main line signals. Call every frame.
+    /// </summary>
+    public void PromoteDwarfs()
+    {
+        if (_pack == null) return;
+
+        try
+        {
+            _running ??= Find("Signals.Game.SignalManager").GetProperty("Running", STATIC)!;
+            if (!(bool)_running.GetValue(null)) return;
+
+            // Declared on the game's SingletonBehaviour base class.
+            var singleton = _running.DeclaringType!.BaseType!;
+            var instance = singleton.GetProperty("Instance", STATIC) is { } property
+                ? property.GetValue(null)
+                : singleton.GetField("Instance", STATIC)!.GetValue(null);
+            if (instance == null || ReferenceEquals(instance, _promoted)) return;
+            _promoted = instance;
+
+            var controllers = ((IEnumerable)instance.GetType().GetProperty("AllControllers", INSTANCE)!.GetValue(instance))
+                              .Cast<object>()
+                              .ToList();
+            var count = 0;
+
+            foreach (var controller in controllers)
+            {
+                var type = controller.GetType();
+                var kind = type.GetField("Type", INSTANCE)!;
+                if (kind.GetValue(controller).ToString() != "Shunting") continue;
+
+                var definition = (Component)type.GetProperty("Definition", INSTANCE)!.GetValue(controller);
+                if (definition.GetComponentInChildren<SignalVisual>(true) == null) continue; // another pack's
+
+                kind.SetValue(controller, Enum.Parse(kind.FieldType, "Mainline"));
+                count++;
+            }
+
+            // Blocks that ran past a dwarf now end at it.
+            foreach (var controller in controllers)
+                controller.GetType().GetMethod("FlagAllBlocksForUpdating", INSTANCE)!.Invoke(controller, null);
+
+            logger.Log($"{count} dwarf signals now count as main signals.");
+        }
+        catch (Exception e)
+        {
+            _pack = null; // not once per frame
+            logger.LogException("DV Signals dwarf signals", e);
+        }
     }
 
     private static IDictionary Packs(Type manager) => (IDictionary)manager.GetField("InstalledPacks", STATIC)!.GetValue(null);

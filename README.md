@@ -25,8 +25,11 @@ searchlight, colour position light (B&O) or semaphore. Press Save to apply.
 | Approach            | yellow              | red                     |
 | Diverging clear     | red                 | green                   |
 | Diverging approach  | red                 | yellow                  |
-| Restricting (dwarf) | red                 | flashing red            |
+| Restricting         | red                 | flashing red            |
 | Stop                | red                 | red                     |
+
+Masts and dwarfs follow the same rules. Restricting is for a route into an occupied yard or station track, stop for an occupied
+main line track.
 
 ## Contributing
 

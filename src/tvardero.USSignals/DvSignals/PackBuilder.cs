@@ -12,10 +12,8 @@ internal static class PackBuilder
     private const float TRACK_OFFSET = -2f; // negative is the right side of the track
     private const int LASER_POINTER_LAYER = 15; // the comms radio looks for signals here
 
-    private static readonly string[] MainStops = ["STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
-
-    private static readonly string[] NextStops =
-        ["STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED", "STOP_AGAINST", "STOP_SHUNTING_DISALLOWED", "RESTRICTING"];
+    private static readonly string[] Stops = ["STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
+    private static readonly string[] NextStops = [..Stops, "RESTRICTING"];
 
     public static SignalPack Build(UnityModManager.ModInfo info)
     {
@@ -24,9 +22,9 @@ internal static class PackBuilder
         holder.SetActive(false);
         Object.DontDestroyOnLoad(holder);
 
-        var single = Mast(holder.transform, 1);
-        var twoRoutes = Mast(holder.transform, 2);
-        var dwarf = Dwarf(holder.transform);
+        var single = Controller(holder.transform, false, 1);
+        var twoRoutes = Controller(holder.transform, false, 2);
+        var dwarf = Controller(holder.transform, true, 2);
 
         var pack = ScriptableObject.CreateInstance<SignalPack>();
         pack.name = info.Id;
@@ -44,16 +42,21 @@ internal static class PackBuilder
         pack.ExitSignal = twoRoutes;
         pack.ExitPassengerSignal = twoRoutes;
         pack.ExitMainlineSignal = twoRoutes;
+        // DV Signals places dwarfs as its "shunting" signals. DvSignalsBridge makes them count as main signals afterwards.
         pack.ShuntingSignal = dwarf;
         return pack;
     }
 
-    private static SignalControllerDefinition Mast(Transform holder, int routes)
+    /// <summary>
+    /// Masts and dwarfs are the same signal in a bigger or smaller body, with one set of rules for trains and yard moves alike.
+    /// </summary>
+    private static SignalControllerDefinition Controller(Transform holder, bool dwarf, int routes)
     {
-        var controller = Controller(holder, $"US mast {routes}");
-        var signal = Signal(controller, false, routes);
+        var controller = Child(holder.gameObject, dwarf ? "US dwarf" : $"US mast {routes}").AddComponent<SignalControllerDefinition>();
+        controller.Offset = TRACK_OFFSET;
+        var signal = Signal(controller, dwarf, routes);
 
-        var stops = new AspectBaseDefinition[]
+        var rules = new AspectBaseDefinition[]
         {
             Aspect<TrackReservedAspectDefinition>(signal, "STOP_RESERVED", Indication.Stop),
             Aspect<SpecialRequireReservationAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop),
@@ -69,31 +72,8 @@ internal static class PackBuilder
                 a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack),
         };
 
-        signal.definition.Aspects = [..stops, ..RouteAspects(signal, routes)];
+        signal.definition.Aspects = [..rules, ..RouteAspects(signal, routes)];
         controller.Signals = [signal.definition];
-        return controller;
-    }
-
-    private static SignalControllerDefinition Dwarf(Transform holder)
-    {
-        var controller = Controller(holder, "US dwarf");
-        var signal = Signal(controller, true, 2);
-
-        var first = new AspectBaseDefinition[]
-        {
-            Aspect<TrackReservedAspectDefinition>(signal, "STOP_RESERVED", Indication.Stop),
-            Aspect<SpecialRequireReservationAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop),
-            Aspect<MatchingPathAspectDefinition>(signal, "STOP_AGAINST", Indication.Stop, a => a.Invert = true),
-            Aspect<ShuntingAllowedAspectDefinition>(signal, "STOP_SHUNTING_DISALLOWED", Indication.Stop, a => a.Invert = true),
-            // Yard moves may enter an occupied track, at restricted speed.
-            Aspect<TrainDetectedAspectDefinition>(signal, "RESTRICTING", Indication.Restricting,
-                a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack),
-        };
-        foreach (var stop in first.Take(4)) stop.DisallowPassing = true;
-        first[4].DisallowPassing = false;
-
-        signal.definition.Aspects = [..first, ..RouteAspects(signal, 2)];
-        controller.ShuntingSignals = [signal.definition];
         return controller;
     }
 
@@ -134,16 +114,13 @@ internal static class PackBuilder
     {
         var any = Child(parent, "NextStop");
 
-        var main = Child(any, "Main").AddComponent<IsNextAspectAnyAspectDefinition>();
-        main.NextIds = NextStops;
-        var shunting = Child(any, "Shunting").AddComponent<IsNextAspectAnyAspectDefinition>();
-        shunting.NextIds = NextStops;
-        shunting.Shunting = true;
+        var next = Child(any, "Next").AddComponent<IsNextAspectAnyAspectDefinition>();
+        next.NextIds = NextStops;
         var deadEnd = Child(any, "DeadEnd").AddComponent<IsDeadEndAspectDefinition>();
 
         var combination = any.AddComponent<CombinationAspectDefinition>();
         combination.Any = true;
-        combination.Conditions = [main, shunting, deadEnd];
+        combination.Conditions = [next, deadEnd];
         return combination;
     }
 
@@ -153,7 +130,7 @@ internal static class PackBuilder
     {
         var aspect = Child(signal.definition.gameObject, id).AddComponent<T>();
         aspect.Id = id;
-        aspect.DisallowPassing = MainStops.Contains(id);
+        aspect.DisallowPassing = Stops.Contains(id);
         configure?.Invoke(aspect);
         Mark(signal.visual, aspect, indication);
         return aspect;
@@ -172,13 +149,6 @@ internal static class PackBuilder
         var changer = aspect.gameObject.AddComponent<ObjectChanger>();
         changer.EnableObjects = [marker];
         aspect.Changer = changer;
-    }
-
-    private static SignalControllerDefinition Controller(Transform holder, string name)
-    {
-        var controller = Child(holder.gameObject, name).AddComponent<SignalControllerDefinition>();
-        controller.Offset = TRACK_OFFSET;
-        return controller;
     }
 
     private static (SignalDefinition definition, SignalVisual visual) Signal(SignalControllerDefinition controller, bool dwarf,
