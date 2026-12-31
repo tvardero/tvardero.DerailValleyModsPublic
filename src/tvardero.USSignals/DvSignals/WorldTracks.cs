@@ -21,12 +21,18 @@ internal sealed class WorldTracks
     private readonly Dictionary<object, int> _trackIndex = [];
     private readonly Dictionary<object, int> _junctionIndex = [];
 
-    /// <summary>Reads every junction and every track connected to one.</summary>
+    /// <summary>Reads every junction and every track.</summary>
     public static WorldTracks Read()
     {
         var world = new WorldTracks();
 
         foreach (var junction in (IEnumerable)Reflect.GetStatic(Reflect.Find("RailTrackRegistryBase"), "Junctions")!) world.AddJunction(junction);
+
+        // The station map wants every track, also those that no junction leads to.
+        foreach (var track in UnityEngine.Object.FindObjectsOfType(Reflect.Find("RailTrack")))
+        {
+            if (track.Get("GetKinkedPointSet")?.Get("points") is Array { Length: > 1 }) world.AddTrack(track);
+        }
 
         // Both lists grow while the tracks are followed.
         for (var i = 0; i < world.Tracks.Count; i++)

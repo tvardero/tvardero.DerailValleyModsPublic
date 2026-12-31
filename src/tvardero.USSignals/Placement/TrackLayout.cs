@@ -39,4 +39,17 @@ internal sealed class TrackLayout
 {
     public readonly List<Track> Tracks = [];
     public readonly List<Switch> Switches = [];
+
+    public static double Distance(Point3 a, Point3 b)
+    {
+        var (x, y, z) = (a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+        return Math.Sqrt(x * x + y * y + z * z);
+    }
+
+    public static double Length(Track track)
+    {
+        var length = 0.0;
+        for (var i = 1; i < track.Points.Length; i++) length += Distance(track.Points[i - 1], track.Points[i]);
+        return length;
+    }
 }

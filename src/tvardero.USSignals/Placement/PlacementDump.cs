@@ -59,6 +59,21 @@ internal static class PlacementDump
                 .Append($"\"reason\": {Quote(skipped.Reason)}}}");
         }
 
+        json.Append("\n],\n\"tracks\": [\n");
+
+        for (var i = 0; i < layout.Tracks.Count; i++)
+        {
+            var track = layout.Tracks[i];
+            var info = plan.Map.Tracks[i];
+            var middle = track.Points[track.Points.Length / 2];
+
+            json.Append(i == 0 ? "" : ",\n").Append('{')
+                .Append($"\"name\": {Quote(track.Name)}, \"category\": {Quote(info.Category.ToString())}, ")
+                .Append($"\"station\": {Quote(info.Station)}, \"yard\": {Quote(info.Yard)}, \"post\": {info.Post}, ")
+                .Append($"\"mainline\": {(info.Mainline ? "true" : "false")}, ")
+                .Append($"\"x\": {Number(middle.X)}, \"z\": {Number(middle.Z)}}}");
+        }
+
         return json.Append("\n]\n}\n").ToString();
     }
 
