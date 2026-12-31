@@ -2,18 +2,21 @@ using UnityEngine;
 
 namespace tvardero.USSignals.Rendering;
 
-/// <summary>One lamp: the glowing lens, and the light it casts on the head, the hood and the track.</summary>
+/// <summary>One lamp: the glowing lens, its glare, and the light it casts on the head, the hood and the track.</summary>
 internal sealed class SignalLamp
 {
     private const string EMISSION_COLOR = "_EmissionColor";
+    private const string TINT_COLOR = "_TintColor";
 
     private readonly MeshRenderer _lens;
     private readonly Color _color;
     private readonly Light _glow;
     private readonly Light _spot;
+    private readonly Renderer? _glare;
     private readonly MaterialPropertyBlock _properties = new();
+    private readonly MaterialPropertyBlock _tint = new();
 
-    public SignalLamp(MeshRenderer lens, Lamp lamp)
+    public SignalLamp(MeshRenderer lens, Lamp lamp, GameGlare glare)
     {
         _lens = lens;
         _color = lamp switch
@@ -25,6 +28,13 @@ internal sealed class SignalLamp
 
         // The lens mesh is offset from its object's origin, so take the position from its bounds. +Z is the lit face.
         var center = lens.GetComponent<MeshFilter>().sharedMesh.bounds.center;
+
+        _glare = glare.Create(lens.transform);
+        if (_glare != null)
+        {
+            _glare.transform.localPosition = center + Vector3.forward * 0.02f;
+            _tint.SetColor(TINT_COLOR, _color);
+        }
 
         // Short range light just in front of the lens, under the hood.
         _glow = AddLight("Glow", center + Vector3.forward * 0.08f);
@@ -41,6 +51,13 @@ internal sealed class SignalLamp
     {
         _properties.SetColor(EMISSION_COLOR, lit ? _color * settings.LensBrightness : Color.black);
         _lens.SetPropertyBlock(_properties);
+
+        if (_glare != null)
+        {
+            _glare.enabled = lit && settings.GlareSize > 0f;
+            _glare.transform.localScale = Vector3.one * settings.GlareSize;
+            _glare.SetPropertyBlock(_tint);
+        }
 
         var cast = lit && settings.Spotlights && settings.LightIntensity > 0f;
         _glow.enabled = cast;

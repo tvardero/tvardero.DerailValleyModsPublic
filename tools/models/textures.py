@@ -31,3 +31,11 @@ y,x=np.mgrid[0:N,0:N]/(N-1)*2-1; r=np.hypot(x,y); saw=(r*14)%1
 save('SignalLens_Albedo',np.repeat((.72+.28*saw)[...,None],3,2))
 s=.35*np.where(r>1/14,1,0); v=np.dstack([x/np.maximum(r,1e-6)*s*(1-saw*.4),-y/np.maximum(r,1e-6)*s*(1-saw*.4),np.ones_like(r)])
 v/=np.linalg.norm(v,axis=2,keepdims=True); save('SignalLens_Normal',v*.5+.5)
+
+# Fresnel signal lens: concentric prisms around a plain centre. Lens UVs are planar, centre (.5,.5), radius .5.
+y,x=(np.mgrid[0:N,0:N]+.5)/N*2-1; r=np.hypot(x,y)
+RINGS,CENTRE=9,.28
+s=np.clip((r-CENTRE)/(.96-CENTRE),0,1)*RINGS
+ridge=np.where((r>CENTRE)&(r<.96),(s%1)**1.5,0)          # sawtooth profile of each prism
+save('LensFresnel_Albedo',np.repeat((.72+.28*np.where((r>CENTRE)&(r<.96),ridge,.9))[...,None],3,2))
+normal('LensFresnel_Normal',ridge,2.0)

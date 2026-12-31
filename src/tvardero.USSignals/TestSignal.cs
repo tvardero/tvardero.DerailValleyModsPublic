@@ -5,16 +5,20 @@ using UnityModManagerNet;
 
 namespace tvardero.USSignals;
 
-/// <summary>One manually placed three head mast signal, used to check how the models look in game.</summary>
+/// <summary>A manually placed three head mast and a two head dwarf near it, used to check how the models look in game.</summary>
 internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.ModLogger logger)
 {
+    private readonly GameGlare _glare = new(logger);
+
     private const float SEARCH_INTERVAL = 2f;
     private const float FLASH_HALF_PERIOD = 0.5f;
 
     private static readonly string[] Mounts = ["Mount_Top", "Mount_Middle", "Mount_Bottom"];
 
     private readonly List<SignalLamp[]> _lamps = [];
+    private readonly List<SignalLamp[]> _dwarfLamps = [];
     private GameObject? _root;
+    private GameObject? _dwarf;
     private Component? _curve;
     private MethodInfo? _getPointAt;
     private string? _trackName;
@@ -26,8 +30,11 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
     public void Remove()
     {
         if (_root != null) Object.Destroy(_root);
+        if (_dwarf != null) Object.Destroy(_dwarf);
         _root = null;
+        _dwarf = null;
         _lamps.Clear();
+        _dwarfLamps.Clear();
         _failed = false;
     }
 
@@ -100,6 +107,7 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
     {
         _root = new GameObject("US Signals test signal");
         _root.transform.SetParent(_curve!.transform, false); // moves with the world origin shift
+        BuildDwarf();
 
         var mounts = models.Spawn("Mast_3Head", _root.transform).Mounts;
         _lamps.Clear();
@@ -110,9 +118,28 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
             head.Root.transform.localPosition = mounts[mount];
             _lamps.Add(
             [
-                new SignalLamp(head.Renderers["Lens_1"], Lamp.Green),
-                new SignalLamp(head.Renderers["Lens_2"], Lamp.Yellow),
-                new SignalLamp(head.Renderers["Lens_3"], Lamp.Red),
+                new SignalLamp(head.Renderers["Lens_1"], Lamp.Green, _glare),
+                new SignalLamp(head.Renderers["Lens_2"], Lamp.Yellow, _glare),
+                new SignalLamp(head.Renderers["Lens_3"], Lamp.Red, _glare),
+            ]);
+        }
+    }
+
+    private void BuildDwarf()
+    {
+        _dwarf = new GameObject("US Signals test dwarf");
+        _dwarf.transform.SetParent(_curve!.transform, false);
+
+        var lenses = models.Spawn("Dwarf2_GYR_GYR", _dwarf.transform).Renderers;
+        _dwarfLamps.Clear();
+
+        foreach (var head in new[] { "Top", "Bottom" })
+        {
+            _dwarfLamps.Add(
+            [
+                new SignalLamp(lenses[$"Lens_{head}_Green"], Lamp.Green, _glare),
+                new SignalLamp(lenses[$"Lens_{head}_Yellow"], Lamp.Yellow, _glare),
+                new SignalLamp(lenses[$"Lens_{head}_Red"], Lamp.Red, _glare),
             ]);
         }
     }
@@ -133,36 +160,54 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
             previous = next;
         }
 
-        var fraction = Mathf.Clamp01(settings.DistanceFromWestEnd / Mathf.Max(length, 1f));
-        var t = westIsFirst ? fraction : 1f - fraction;
+        var position = PlaceBeside(_root!, settings.DistanceFromWestEnd, settings.RightOffset);
 
-        var eastward = PointAt(t + 0.005f) - PointAt(t - 0.005f);
-        if (!westIsFirst) eastward = -eastward;
-        eastward.y = 0f;
-
-        var travel = (settings.Westbound ? -eastward : eastward).normalized;
-        var right = Vector3.Cross(Vector3.up, travel);
-        var position = PointAt(t) + right * settings.RightOffset + Vector3.up * settings.HeightOffset;
-
-        // The lit face (+Z) looks at the approaching train.
-        _root!.transform.SetPositionAndRotation(position, Quaternion.LookRotation(-travel, Vector3.up));
+        // "Before" the mast is towards where the approaching train comes from.
+        var dwarfDistance = settings.DistanceFromWestEnd + (settings.Westbound ? settings.DwarfAhead : -settings.DwarfAhead);
+        _dwarf!.SetActive(settings.ShowDwarf);
+        PlaceBeside(_dwarf, dwarfDistance, settings.DwarfRightOffset);
 
         var camera = Camera.main;
         Status = camera == null
             ? "Signal placed."
             : $"Signal placed, {Vector3.Distance(camera.transform.position, position):0} m from you.";
+        return;
+
+        Vector3 PlaceBeside(GameObject signal, float distanceFromWestEnd, float rightOffset)
+        {
+            var fraction = Mathf.Clamp01(distanceFromWestEnd / Mathf.Max(length, 1f));
+            var t = westIsFirst ? fraction : 1f - fraction;
+
+            var eastward = PointAt(t + 0.005f) - PointAt(t - 0.005f);
+            if (!westIsFirst) eastward = -eastward;
+            eastward.y = 0f;
+
+            var travel = (settings.Westbound ? -eastward : eastward).normalized;
+            var right = Vector3.Cross(Vector3.up, travel);
+            var point = PointAt(t) + right * rightOffset + Vector3.up * settings.HeightOffset;
+
+            // The lit face (+Z) looks at the approaching train.
+            signal.transform.SetPositionAndRotation(point, Quaternion.LookRotation(-travel, Vector3.up));
+            return point;
+        }
     }
 
     private void Light(Settings settings)
     {
-        var flashOn = Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
-        var heads = settings.Aspect.Heads();
+        Light(_lamps, settings.Aspect.Heads(), settings);
+        // The dwarf's top and bottom heads show what the mast's middle and bottom heads would.
+        Light(_dwarfLamps, settings.DwarfAspect.Heads().Skip(1).ToArray(), settings);
+    }
 
-        for (var head = 0; head < _lamps.Count; head++)
-        for (var lamp = 0; lamp < _lamps[head].Length; lamp++)
+    private static void Light(List<SignalLamp[]> lamps, HeadState[] heads, Settings settings)
+    {
+        var flashOn = Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
+
+        for (var head = 0; head < lamps.Count; head++)
+        for (var lamp = 0; lamp < lamps[head].Length; lamp++)
         {
             var on = heads[head].Lamp == (Lamp)lamp && (!heads[head].Flashing || flashOn);
-            _lamps[head][lamp].Set(on, settings);
+            lamps[head][lamp].Set(on, settings);
         }
     }
 }

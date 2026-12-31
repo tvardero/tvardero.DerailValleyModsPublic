@@ -8,6 +8,9 @@ public class Settings : UnityModManager.ModSettings
 {
     private const string DEFAULT_TRACK = "[Y]_[HB]_[F-01-LP]";
 
+    // A dwarf has a Medium and a Slow head only.
+    private static readonly Aspect[] DwarfAspects = [Aspect.Stop, Aspect.Medium, Aspect.Slow, Aspect.Dark];
+
     private static readonly string[] Tracks = ["F-01-LP", "F-02-LP", "F-03-SP", "F-04-SP"];
 
     public bool ShowSignal = true;
@@ -17,7 +20,12 @@ public class Settings : UnityModManager.ModSettings
     public float RightOffset = 2.5f;
     public float HeightOffset;
     public Aspect Aspect = Aspect.Stop;
+    public bool ShowDwarf = true;
+    public float DwarfAhead = 8f;
+    public float DwarfRightOffset = 2f;
+    public Aspect DwarfAspect = Aspect.Stop;
     public float LensBrightness = 1f;
+    public float GlareSize = 1f;
     public bool Spotlights = true;
     public float LightIntensity = 1f;
 
@@ -40,7 +48,16 @@ public class Settings : UnityModManager.ModSettings
         GUILayout.Label("Aspect");
         Aspect = (Aspect)GUILayout.SelectionGrid((int)Aspect, Enum.GetNames(typeof(Aspect)), 4);
 
+        ShowDwarf = GUILayout.Toggle(ShowDwarf, "Show test dwarf");
+        DwarfAhead = Slider("Dwarf distance before the mast, m", DwarfAhead, -30f, 30f);
+        DwarfRightOffset = Slider("Dwarf offset to the right of the track, m", DwarfRightOffset, -6f, 6f);
+
+        GUILayout.Label("Dwarf aspect");
+        var dwarfAspect = Math.Max(0, Array.IndexOf(DwarfAspects, DwarfAspect));
+        DwarfAspect = DwarfAspects[GUILayout.SelectionGrid(dwarfAspect, DwarfAspects.Select(a => a.ToString()).ToArray(), DwarfAspects.Length)];
+
         LensBrightness = Slider("Lens brightness", LensBrightness, 0.1f, 2f);
+        GlareSize = Slider("Glare size, 0 to turn off", GlareSize, 0f, 4f);
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
         LightIntensity = Slider("Cast light strength", LightIntensity, 0f, 3f);
 
@@ -53,7 +70,12 @@ public class Settings : UnityModManager.ModSettings
             RightOffset = 2.5f;
             HeightOffset = 0f;
             Aspect = Aspect.Stop;
+            ShowDwarf = true;
+            DwarfAhead = 8f;
+            DwarfRightOffset = 2f;
+            DwarfAspect = Aspect.Stop;
             LensBrightness = 1f;
+            GlareSize = 1f;
             Spotlights = true;
             LightIntensity = 1f;
         }

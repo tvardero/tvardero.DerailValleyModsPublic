@@ -71,3 +71,4 @@ def export(name, build_model, arg):
 
 export('Mast_3Head', build.build_mast, 3)
 export('Head_3Light', build.build_head, 'GYR')
+export('Dwarf2_GYR_GYR', build.build_dwarf, ['GYR', 'GYR'])

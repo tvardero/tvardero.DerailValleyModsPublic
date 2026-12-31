@@ -52,6 +52,12 @@ internal sealed class ModelLibrary(string modPath)
                 _ => new Color(0.21f, 0.004f, 0.004f),
             };
             material.SetFloat("_Glossiness", 0.85f);
+            // Fresnel rings: relief, and the same rings in the glow so that they show on a lit lens.
+            material.SetTexture("_BumpMap", LoadTexture("LensFresnel_Normal", true));
+            material.EnableKeyword("_NORMALMAP");
+            var rings = LoadTexture("LensFresnel_Albedo", false);
+            material.mainTexture = rings;
+            material.SetTexture("_EmissionMap", rings);
             material.EnableKeyword("_EMISSION");
             material.SetColor(EMISSION_COLOR, Color.black);
         }
