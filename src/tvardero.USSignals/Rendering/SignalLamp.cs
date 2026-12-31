@@ -49,7 +49,7 @@ internal sealed class SignalLamp
 
     public void Set(bool lit, Settings settings)
     {
-        _properties.SetColor(EMISSION_COLOR, lit ? _color * settings.LensBrightness : Color.black);
+        _properties.SetColor(EMISSION_COLOR, lit ? _color * settings.LensIntensity : Color.black);
         _lens.SetPropertyBlock(_properties);
 
         if (_glare != null)

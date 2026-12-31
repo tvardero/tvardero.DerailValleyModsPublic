@@ -18,13 +18,13 @@ public class Settings : UnityModManager.ModSettings
     public bool Westbound = true;
     public float DistanceFromWestEnd = 40f;
     public float MastRightOffset = 2f;
-    public float SignalHeight = -0.2f;
+    public float HeightAdjust;
     public Aspect Aspect = Aspect.Stop;
     public bool ShowDwarf = true;
     public float DwarfAhead = 8f;
     public float DwarfRightOffset = 2f;
     public Aspect DwarfAspect = Aspect.Stop;
-    public float LensBrightness = 1f;
+    public float LensIntensity = 0.5f;
     public float GlareSize = 1f;
     public bool Spotlights = true;
     public float CastStrength = 0.025f;
@@ -44,7 +44,7 @@ public class Settings : UnityModManager.ModSettings
         Westbound = GUILayout.Toggle(Westbound, "Signal is for westbound trains");
         DistanceFromWestEnd = Slider("Distance from west end, m", DistanceFromWestEnd, 0f, 430f);
         MastRightOffset = Slider("Offset to the right of the track, m", MastRightOffset, -6f, 6f);
-        SignalHeight = Slider("Height offset, m", SignalHeight, -1.5f, 1.5f);
+        HeightAdjust = Slider("Height offset, m", HeightAdjust, -1.5f, 1.5f);
 
         GUILayout.Label("Aspect");
         Aspect = (Aspect)GUILayout.SelectionGrid((int)Aspect, Enum.GetNames(typeof(Aspect)), 4);
@@ -57,7 +57,7 @@ public class Settings : UnityModManager.ModSettings
         var dwarfAspect = Math.Max(0, Array.IndexOf(DwarfAspects, DwarfAspect));
         DwarfAspect = DwarfAspects[GUILayout.SelectionGrid(dwarfAspect, DwarfAspects.Select(a => a.ToString()).ToArray(), DwarfAspects.Length)];
 
-        LensBrightness = Slider("Lens brightness", LensBrightness, 0.1f, 2f);
+        LensIntensity = Slider("Lens brightness", LensIntensity, 0.1f, 2f);
         GlareSize = Slider("Glare size, 0 to turn off", GlareSize, 0f, 4f);
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
         CastStrength = Snap(Slider("Lamp strength", CastStrength, 0f, 0.1f, "0.000"), 0.005f);
@@ -70,13 +70,13 @@ public class Settings : UnityModManager.ModSettings
             Westbound = true;
             DistanceFromWestEnd = 40f;
             MastRightOffset = 2f;
-            SignalHeight = -0.2f;
+            HeightAdjust = 0f;
             Aspect = Aspect.Stop;
             ShowDwarf = true;
             DwarfAhead = 8f;
             DwarfRightOffset = 2f;
             DwarfAspect = Aspect.Stop;
-            LensBrightness = 1f;
+            LensIntensity = 0.5f;
             GlareSize = 1f;
             Spotlights = true;
             CastStrength = 0.025f;

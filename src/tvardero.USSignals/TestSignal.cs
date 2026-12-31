@@ -184,7 +184,7 @@ internal sealed class TestSignal(ModelLibrary models, UnityModManager.ModEntry.M
 
             var travel = (settings.Westbound ? -eastward : eastward).normalized;
             var right = Vector3.Cross(Vector3.up, travel);
-            var point = PointAt(t) + right * rightOffset + Vector3.up * settings.SignalHeight;
+            var point = PointAt(t) + right * rightOffset + Vector3.up * settings.HeightAdjust;
 
             // The lit face (+Z) looks at the approaching train.
             signal.transform.SetPositionAndRotation(point, Quaternion.LookRotation(-travel, Vector3.up));

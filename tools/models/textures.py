@@ -36,6 +36,6 @@ v/=np.linalg.norm(v,axis=2,keepdims=True); save('SignalLens_Normal',v*.5+.5)
 y,x=(np.mgrid[0:N,0:N]+.5)/N*2-1; r=np.hypot(x,y)
 RINGS,CENTRE=9,.28
 s=np.clip((r-CENTRE)/(.96-CENTRE),0,1)*RINGS
-ridge=np.where((r>CENTRE)&(r<.96),.5-.5*np.cos(2*np.pi*s),0)  # smooth profile, sharp steps alias in game
-save('LensFresnel_Albedo',np.repeat((.88+.12*np.where((r>CENTRE)&(r<.96),ridge,.9))[...,None],3,2))
-normal('LensFresnel_Normal',ridge,4.0)
+ridge=np.where((r>CENTRE)&(r<.96),(s%1)**1.5,0)          # sawtooth profile of each prism
+save('LensFresnel_Albedo',np.repeat((.72+.28*np.where((r>CENTRE)&(r<.96),ridge,.9))[...,None],3,2))
+normal('LensFresnel_Normal',ridge,2.0)

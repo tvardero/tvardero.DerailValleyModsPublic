@@ -10,7 +10,7 @@ HI=dict(lens=8.375*IN/2, pitch=11*IN, w=11*IN, d=8*IN, bg=12*IN, hood=14*IN)    
 DW=dict(lens=6.375*IN/2, pitch=10*IN, w=9*IN,  d=8*IN, bg=0,     hood=6.5*IN)     # dwarf unit 10x9x8 in
 MAST_R=5.563*IN/2                 # 5 in pipe
 LENS_SCALE=.7                     # multi-chamber lenses and bezels; hoods and backgrounds keep their size
-HEAD_Z=[15*.3048, 10*.3048]       # one head: centre 15 ft over rail. Several: lowest 10 ft
+HEAD_Z=[15*.3048-.2, 10*.3048-.2] # one head: centre 15 ft over rail. Several: lowest 10 ft. Both 20 cm shorter from in game feedback
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
 FOUND_TOP,FOUND_BOT=0,-2.0        # 2 m, entirely below the origin, for unknown terrain
