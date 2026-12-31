@@ -13,7 +13,7 @@ HEAD_Z=[15*.3048-.2, 10*.3048-.2] # one head: centre 15 ft over rail. Several: l
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
 MAST_OVER=.75                     # mast above the top head centre, so the pointed cap shows
-SEMA_Z=6.5                        # upper semaphore arm pivot
+SEMA_Z=7.2                        # upper semaphore arm pivot
 SEMA_STEP=2.0                     # between the two arm pivots
 FOUND_TOP,FOUND_BOT=0,-2.0        # 2 m, entirely below the origin, for unknown terrain
 # ------------------------------------------------------------------------
@@ -589,6 +589,9 @@ def casting(p,aspects,rs,rr,x0,w,k):
     for i,(x,z) in enumerate(centres):
         ring(p,x,z,-.038-.0004*i,rr,rr+.022*k,.014)                       # raised bezel
         flat(p,circle(x,z,rr,n),-.014,GLASS0+i)
+        back=p.bm.faces.new([p.bm.verts.new((bx,-.012,bz)) for bx,bz in circle(x,z,rr,n)])   # the glass also shows from behind
+        back.material_index=GLASS0+i; back.tag=True; back.normal_update()
+        if back.normal.y<0: back.normal_flip()
         for j in range(3):
             a=math.radians(angles[aspects[i]]+120*j); bx,bz=x+(rr+.036*k)*cos(a),z+(rr+.036*k)*sin(a)
             # The roundels sit close together: no bolt where it would stick over a neighbouring lens or its frame.

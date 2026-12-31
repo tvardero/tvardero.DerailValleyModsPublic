@@ -182,8 +182,8 @@ internal static class PackBuilder
 
         var collider = signal.AddComponent<BoxCollider>();
         collider.isTrigger = true;
-        collider.center = new Vector3(0f, dwarf ? 1f : 4.6f, 0f);
-        collider.size = dwarf ? new Vector3(0.8f, 2f, 0.6f) : new Vector3(1.4f, 4.4f, 0.8f);
+        collider.center = new Vector3(0f, dwarf ? 1f : 4.9f, 0f);
+        collider.size = dwarf ? new Vector3(0.8f, 2f, 0.6f) : new Vector3(1.4f, 5.4f, 0.8f);
 
         var visual = signal.AddComponent<SignalVisual>();
         visual.Dwarf = dwarf;
