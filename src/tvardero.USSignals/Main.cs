@@ -17,7 +17,7 @@ public static class Main
     {
         _settings = UnityModManager.ModSettings.Load<Settings>(modEntry);
         SignalVisual.Setup(_settings, new ModelLibrary(modEntry.Path), modEntry.Logger);
-        _bridge = new DvSignalsBridge(modEntry.Info.Id, modEntry.Logger);
+        _bridge = new DvSignalsBridge(modEntry.Info.Id, _settings, modEntry.Logger);
 
         modEntry.OnToggle = OnToggle;
         modEntry.OnGUI = _ => _settings.Draw(_bridge.Status);

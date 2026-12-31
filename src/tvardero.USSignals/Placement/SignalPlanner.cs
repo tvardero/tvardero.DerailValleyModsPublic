@@ -23,9 +23,6 @@ internal sealed class SignalPlanner
 {
     public const double SIGNAL_OFFSET = 2.0;
 
-    /// <summary>Track between two switches shorter than this is part of the interlocking.</summary>
-    private const double INTERLOCKING_TRACK = 200.0;
-
     /// <summary>A numbered yard track holds cars from this length on.</summary>
     private const double YARD_TRACK = 60.0;
 
@@ -41,6 +38,7 @@ internal sealed class SignalPlanner
     private const double CELL = 8.0;
 
     private readonly TrackLayout _layout;
+    private readonly double _trainLength;
     private readonly Dictionary<(int Switch, int Port), Link> _links = [];
     private readonly Dictionary<(int X, int Z), List<(int Track, int Point)>> _grid = [];
     private readonly HashSet<int> _handThrown = [];
@@ -49,11 +47,14 @@ internal sealed class SignalPlanner
     /// <summary>Places that should have a signal, but have no room for one.</summary>
     public int NoRoom { get; private set; }
 
-    private SignalPlanner(TrackLayout layout) => _layout = layout;
+    private SignalPlanner(TrackLayout layout, double trainLength) => (_layout, _trainLength) = (layout, trainLength);
 
-    public static List<PlannedSignal> Plan(TrackLayout layout, out int noRoom)
+    /// <param name="layout">The railway.</param>
+    /// <param name="trainLength">Track between two switches shorter than this is part of the interlocking.</param>
+    /// <param name="noRoom">Places that should have a signal, but have no room for one.</param>
+    public static List<PlannedSignal> Plan(TrackLayout layout, double trainLength, out int noRoom)
     {
-        var planner = new SignalPlanner(layout);
+        var planner = new SignalPlanner(layout, trainLength);
         var signals = planner.Run();
         noRoom = planner.NoRoom;
         return signals;
@@ -108,7 +109,7 @@ internal sealed class SignalPlanner
         // The way out of a hand-thrown yard.
         if (_handThrown.Contains(to.Switch)) return link.Length >= DEPARTURE_STUB;
 
-        if (!link.Numbered) return link.Length >= INTERLOCKING_TRACK;
+        if (!link.Numbered) return link.Length >= _trainLength;
 
         // A yard set apart from the running tracks only needs signals where trains are made up to depart.
         return link.Length >= YARD_TRACK && (link.Departure || _mainYards.Contains(link.Area));

@@ -17,14 +17,16 @@ namespace tvardero.USSignals.DvSignals;
 public static class UsSignalPlacer
 {
     private static SignalPack _pack = null!;
+    private static Settings _settings = null!;
     private static object _previous = null!;
     private static UnityModManager.ModEntry.ModLogger _logger = null!;
     private static object? _placer;
     private static PropertyInfo? _current;
 
-    internal static void Install(SignalPack pack, UnityModManager.ModEntry.ModLogger logger)
+    internal static void Install(SignalPack pack, Settings settings, UnityModManager.ModEntry.ModLogger logger)
     {
         _pack = pack;
+        _settings = settings;
         _logger = logger;
 
         var property = Reflect.Find("Signals.Game.SignalManager").GetProperty("Placer", Reflect.STATIC)!;
@@ -59,7 +61,7 @@ public static class UsSignalPlacer
         try
         {
             var world = WorldTracks.Read();
-            var plan = SignalPlanner.Plan(world.Layout, out var noRoom);
+            var plan = SignalPlanner.Plan(world.Layout, _settings.TrainLength, out var noRoom);
             var builder = new Builder(world, _pack);
 
             foreach (var junction in plan.GroupBy(s => s.Switch)) builder.AddGroup(registry, junction.Key, junction);

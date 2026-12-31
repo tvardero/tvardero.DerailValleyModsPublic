@@ -22,7 +22,7 @@ flashing red, flashing yellow or solid yellow. B&O signals ignore it and always 
 
 Signals are placed by US practice, worked out from the track when a world loads:
 
-- Switches less than 200 m apart form one interlocking, with signals only on the tracks that enter it.
+- Switches closer together than a train length (an option, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
 - A yard or industry behind a single lead, with up to 8 switches, is hand-thrown. Only the lead is signalled.
 - Stub tracks have no signal, except departure and platform tracks of 40 m or more.
 - A yard with no track running straight through it from the main line only has departure signals.
