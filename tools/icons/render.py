@@ -112,7 +112,7 @@ def semaphore():
     for kind, count_most in (('mast', 3), ('dwarf', 2)):
         dwarf = kind == 'dwarf'
         # The radius of a lamp, which is also the width of an arm, and where the heads are.
-        r, top, pitch = (23, 60, 72) if dwarf else (26, 60, 71)
+        r, top, pitch = (23, 60, 58) if dwarf else (26, 60, 71)
 
         def mast(count):
             lowest = top + (count - 1) * pitch
@@ -215,10 +215,10 @@ def position_light(dwarf, pot=False, three=False):
     """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way, so that a
     PRR rulebook can give any head any light. The one head dwarf, the pot, has a shape of its own."""
     kind = 'prr_pot' if pot else 'prr_dwarf' if dwarf else 'prr_mast3' if three else 'prr_mast'
-    # The pot stands on its own foot.
+    # The pot sits right above the ground.
     centres = (30,) if pot else (40, 92) if dwarf else (50, 128, 206) if three else (50, 128)
     tags = ('top',) if pot else ('top', 'middle', 'bottom') if three else ('top', 'bottom')
-    size = 88 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
+    size = 68 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
@@ -234,11 +234,10 @@ def position_light(dwarf, pot=False, three=False):
         icon = Icon(size)
         icon.mast(64, centres[0], dwarf)
         for y in centres[:heads]:
-            if pot:                    # the foot reaches the ground, in place of the post
+            if pot:                    # a shape of its own, on the shortest of poles
                 icon = Icon(size)
                 icon.polygon([(64 - 24 + u * 44, y - 22 + v * 42) for u, v in POT], BLACK)
-                icon.polygon([(46, y + 19), (81, y + 19), (84, y + 40), (43, y + 40)], BLACK)
-                icon.line((64, y + 38), (64, size - 12), 9, BLACK)
+                icon.line((64, y + 19), (64, size - 12), 9, BLACK)
                 icon.ground(64, size - 6, dwarf)
             elif dwarf:                # one backboard behind both sets of lamps
                 icon.polygon([(40, centres[0] - 24), (88, centres[0] - 24), (88, y + 24), (40, y + 24)], BLACK)
