@@ -20,16 +20,26 @@ internal static class HudIcons
     /// <param name="heads">What each head of the signal shows, from the top.</param>
     public static Sprite Get(HeadStyle style, bool dwarf, params HeadState[] heads)
     {
-        var semaphore = style == HeadStyle.Semaphore;
-        var look = semaphore ? "semaphore" : "lights";
-        var mast = dwarf ? "dwarf" : "mast";
-        // Three arms sit closer together than two.
-        var kind = semaphore && !dwarf && heads.Length == 3 ? "mast3" : mast;
-        // A dark arm is still an arm, but a dark light is part of the signal as built.
-        var shown = heads.Select((head, i) => (head, name: $"{look}_{kind}_{i}_{Code(head)}"))
-                         .Where(h => semaphore || h.head.Colour != HeadColour.Off)
-                         .Select(h => h.name);
-        return Layered($"{look}_{mast}_base_{heads.Length}", shown.ToList());
+        var kind = dwarf ? "dwarf" : "mast";
+        List<string> shown;
+        if (style == HeadStyle.Semaphore)
+        {
+            // All arms first, so that none lies over a lamp. A flashing head has the arm of a steady one.
+            var arms = heads.Select((head, i) => $"semaphore_{kind}_arm_{i}_{Code(head with { Flashing = false })}");
+            var lamps = heads.Select((head, i) => $"semaphore_{kind}_lamp_{i}_{Code(head)}");
+            shown = arms.Concat(lamps).ToList();
+        }
+        else
+        {
+            // A dark light is part of the signal as built.
+            shown = heads.Select((head, i) => (head, name: $"lights_{kind}_{i}_{Code(head)}"))
+                         .Where(h => h.head.Colour != HeadColour.Off)
+                         .Select(h => h.name)
+                         .ToList();
+        }
+
+        var look = style == HeadStyle.Semaphore ? "semaphore" : "lights";
+        return Layered($"{look}_{kind}_base_{heads.Length}", shown);
     }
 
     /// <summary>
@@ -71,10 +81,10 @@ internal static class HudIcons
     public static Sprite WithDistantPlate(Sprite image)
     {
         // Rows are counted from the bottom: the foot ends below CUT, and the plate takes PLATE rows, the lowest of which may not
-        // be under LOWEST.
-        const int cut = 28;
+        // be under LOWEST. The foot of a semaphore is a flat one, and lower.
+        var cut = image.name.StartsWith(PREFIX + "semaphore", StringComparison.Ordinal) ? 19 : 28;
         const int plateRows = 47;
-        const int lowest = 24;
+        var lowest = cut - 4;
 
         var name = image.name.Substring(PREFIX.Length) + "+plate_d";
         if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
@@ -92,11 +102,9 @@ internal static class HudIcons
         while (head > cut + 2 && opaque[head - 1] > 20) head--;
 
         var lift = Math.Max(0, lowest + plateRows - head);
-        // The mast of a semaphore stands left of the middle.
-        var aside = image.name.StartsWith(PREFIX + "semaphore", StringComparison.Ordinal) ? -18 : 0;
         // The piece of post to add is the barest row of it, dark in its middle.
         var post = Enumerable.Range(cut + 2, height - cut - 2)
-                             .Where(row => pixels[row * width + width / 2 + aside] is { a: > 128, r: < 60 } && opaque[row] >= 12)
+                             .Where(row => pixels[row * width + width / 2] is { a: > 128, r: < 60 } && opaque[row] >= 12)
                              .OrderBy(row => Enumerable.Range(0, width).Sum(x => pixels[row * width + x].a))
                              .First();
         var taller = new Color32[width * (height + lift)];
@@ -108,23 +116,20 @@ internal static class HudIcons
         texture.SetPixels32(taller);
         // The plate is as wide as the pictures.
         var plate = Load("plate_d");
-        Draw(texture, plate, head + lift - plateRows, aside);
+        Draw(texture, plate, head + lift - plateRows);
         UnityEngine.Object.Destroy(plate);
         texture.Apply();
         return Make(name, texture);
     }
 
     /// <summary>Draws one picture over a part of another of the same width, without applying it.</summary>
-    private static void Draw(Texture2D onto, Texture2D layer, int row, int column)
+    private static void Draw(Texture2D onto, Texture2D layer, int row)
     {
         var pixels = onto.GetPixels32();
         var above = layer.GetPixels32();
         for (var i = 0; i < above.Length; i++)
         {
-            var x = i % layer.width + column;
-            if (x < 0 || x >= onto.width) continue;
-
-            var at = (row + i / layer.width) * onto.width + x;
+            var at = row * onto.width + i;
             var under = pixels[at];
             var alpha = above[i].a / 255f;
             var blended = Color32.Lerp(under, above[i], alpha);

@@ -11,7 +11,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'tvardero.USSignals', 'Assets', 'Icons')
 S = 4                                    # drawn this much larger, then scaled down for smooth edges
 W = 128
-BLACK, WHITE, GREY, RED = (16, 16, 18), (245, 245, 240), (95, 98, 104), (215, 30, 25)
+BLACK, WHITE, RED = (16, 16, 18), (245, 245, 240), (215, 30, 25)
 COLOURS = {'R': (250, 20, 10), 'Y': (255, 196, 20), 'G': (40, 215, 130), 'L': (236, 246, 255), 'O': (70, 74, 80)}
 STATES = ['R', 'Y', 'G', 'L', 'O', 'FR', 'FY', 'FG', 'FL']   # O is off
 
@@ -101,38 +101,57 @@ def lights():
 
 
 def semaphore():
-    """Arm to the driver's right: level for red, half raised for yellow, upright for green, dropped for lunar."""
-    for kind, counts in (('mast', (1, 2)), ('mast3', (3,)), ('dwarf', (1, 2))):
+    """As on rulebook charts: the round lamps of the other styles on the mast, and behind each a red arm to the driver's right,
+    level for red, half raised for yellow, upright for green, dropped for lunar. The arms and the lamps are layers of their own,
+    so that no arm lies over a lamp."""
+    length = 56
+    for kind, count_most in (('mast', 3), ('dwarf', 2)):
         dwarf = kind == 'dwarf'
-        post, top, pitch, length = (48, 54, 84, 40) if dwarf else (46, 72, 84 if kind == 'mast3' else 108, 60)
+        # The radius of a lamp, which is also the width of an arm, and where the heads are.
+        r, top, pitch = (23, 60, 72) if dwarf else (26, 60, 71)
 
         def mast(count):
-            # The dwarf leaves room below its lowest arm for the lamp and a dropped arm.
-            icon = Icon(top + (count - 1) * pitch + 50 if dwarf else 300 if kind == 'mast3' else 256)
-            icon.mast(post, top - 17, dwarf)          # ends just above the top arm, as on the model
+            lowest = top + (count - 1) * pitch
+            # A dwarf stands right below its lowest lamp; the room under its foot is for a dropped arm.
+            icon = Icon(lowest + 62 if dwarf else 256)
+            foot = lowest + r + 3 if dwarf else icon.height - 14
+            half = 20 if dwarf else 24
+            icon.line((64, top), (64, foot + 2), 9, BLACK)
+            icon.polygon([(64 - half, foot), (64 + half, foot), (64 + half, foot + 8), (64 - half, foot + 8)], BLACK)
+            for i in range(count):
+                icon.lamp(64, top + i * pitch, r, 'O')
             return icon
 
-        for count in counts:
-            yield f"semaphore_{'dwarf' if dwarf else 'mast'}_base_{count}", mast(count), {}
+        for count in range(1, count_most + 1):
+            yield f'semaphore_{kind}_base_{count}', mast(count), {}
 
-        for i, state in product(range(max(counts)), STATES):
-            icon = Icon(300)
+        for i, state in product(range(count_most), STATES):
             y = top + i * pitch
-            angle = math.radians(dict(R=0, Y=45, G=90, L=-45, O=0)[state[-1]])
-            u, v = (math.cos(angle), -math.sin(angle)), (math.sin(angle), math.cos(angle))
+            if not state.startswith('F'):
+                angle = math.radians(dict(R=0, Y=45, G=90, L=-45, O=0)[state])
+                u, v = (math.cos(angle), -math.sin(angle)), (math.sin(angle), math.cos(angle))
+                icon = Icon(300)
 
-            def at(along, across):
-                return post + u[0] * along + v[0] * across, y + u[1] * along + v[1] * across
+                def strip(a, b, near, far, colour):
+                    icon.polygon([(64 + u[0] * along + v[0] * across, y + u[1] * along + v[1] * across)
+                                  for along, across in ((a, near), (b, near), (b, far), (a, far))], colour)
 
-            def strip(a, b, half, colour):
-                icon.polygon([at(a, -half), at(b, -half), at(b, half), at(a, half)], colour)
+                # The arm hangs to one side of its pivot, which is at the middle of the lamp, clear of the mast.
+                strip(0, length + 3, 3, r + 3, BLACK)
+                strip(0, length, 6, r, RED)
+                strip(length * .68, length * .82, 6, r, WHITE)
+                yield f'semaphore_{kind}_arm_{i}_{state}', icon, {}
 
-            strip(-4, length + 3, 13, BLACK)
-            strip(3, length, 10, RED)
-            strip(length * .6, length * .76, 10, WHITE)
-            icon.lamp(post - 14, y + 14, 14, state)
-            icon.circle(post, y, 5, GREY, BLACK, 2)
-            yield f'semaphore_{kind}_{i}_{state}', icon, dict(under=mast(max(counts)))
+            icon = Icon(300)
+            if state.startswith('F'):   # only the rays have a rim: the lamp is within the one below
+                icon.rays(64, y, r)
+                rim = icon.image.getchannel('A').filter(ImageFilter.MaxFilter(6 * S + 1))
+                behind = Image.new('RGBA', icon.image.size, WHITE + (0,))
+                behind.putalpha(rim.point(lambda a: a * 230 // 255))
+                icon.image = Image.alpha_composite(behind, icon.image)
+                icon.draw = ImageDraw.Draw(icon.image)
+            icon.circle(64, y, r, COLOURS[state[-1]], BLACK, 5)
+            yield f'semaphore_{kind}_lamp_{i}_{state}', icon, dict(rim=False)
 
 
 def colour_position(dwarf):
