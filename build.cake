@@ -29,6 +29,7 @@ Task("PackMod")
     var binPath = $"{projectPath}/bin/{configuration}/net48";
     CopyFileToDirectory($"{binPath}/{projectName}.dll", distPath);
     CopyFileToDirectory($"{binPath}/tvardero.JetBrains.Annotations.dll", distPath);
+    CopyFileToDirectory($"{binPath}/nfd.dll", distPath);
     CopyFileToDirectory($"./src/{multiplayerName}/bin/{configuration}/net48/{multiplayerName}.dll", distPath);
 
     var info = System.IO.File.ReadAllText($"{distPath}/Info.json");

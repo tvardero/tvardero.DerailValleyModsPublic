@@ -11,6 +11,10 @@ No build or programming is needed. A rulebook cannot add aspect names or heads.
 4. Edit the rows.
 5. Restart the game, then select the rulebook in the mod's options (Ctrl+F10) and press Save.
 
+To add a file that is somewhere else, press Add in the options and pick it. It is checked, copied into the folder and can be
+selected without a restart. Open folder there shows the folder. Under Proton on Linux both are Wine's own windows, where `Z:`
+is the root of your disk.
+
 ## Example
 
 A small but complete rulebook. `//` comments are allowed.

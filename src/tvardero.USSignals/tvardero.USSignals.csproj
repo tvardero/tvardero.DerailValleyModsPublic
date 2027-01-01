@@ -17,6 +17,12 @@
         </PackageReference>
     </ItemGroup>
 
+    <!-- The file picker: nativefiledialog, as built for Windows (which is what the game is, under Proton too). Only the DLL is used. -->
+    <ItemGroup>
+        <PackageReference Include="NativeFileDialogSharp" ExcludeAssets="all" PrivateAssets="all" GeneratePathProperty="true"/>
+        <None Include="$(PkgNativeFileDialogSharp)/runtimes/win-x64/native/nfd.dll" Link="nfd.dll" CopyToOutputDirectory="PreserveNewest" Visible="false"/>
+    </ItemGroup>
+
     <!-- DV Signals' definitions assembly, from its GitHub release (MIT). Only used to compile: the game loads it from the DV Signals mod. -->
     <PropertyGroup>
         <DVSignalsVersion>1.1.3</DVSignalsVersion>

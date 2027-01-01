@@ -25,19 +25,88 @@ internal static class Rulebooks
 
     private static readonly Dictionary<SignallingType, Rulebook> Prr = [];
 
+    /// <summary>Where the rulebook files are.</summary>
+    public static string Folder { get; private set; } = "";
+
+    private static UnityModManager.ModEntry.ModLogger _logger = null!;
+
     public static void Load(string modPath, UnityModManager.ModEntry.ModLogger logger)
     {
         // Built in too, so that there is always a rulebook to fall back to. A file with the same "name" replaces it.
         using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream($"{DEFAULT}.json")!)
         using (var reader = new StreamReader(stream))
-            Loaded[DEFAULT] = _builtIn = Rulebook.Parse(reader.ReadToEnd());
+            _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
-        var folder = Path.Combine(modPath, "Rulebooks");
+        var folder = Folder = Path.Combine(modPath, "Rulebooks");
+        _logger = logger;
         foreach (var type in new[] { SignallingType.Route, SignallingType.None }) 
         {
             LoadCpl(Path.Combine(folder, "BnOStyleHeads"), type, logger);
             LoadPrr(Path.Combine(folder, "PRRStyleHeads"), type, logger);
         }
+
+        ReadFolder();
+    }
+
+    /// <summary>
+    /// Copies a file into the rulebooks folder, so that it can be chosen without a restart. One with an error is left out, and
+    /// so is one that would replace another rulebook.
+    /// </summary>
+    /// <returns>What happened, for the player.</returns>
+    public static string Add(string file)
+    {
+        try
+        {
+            if (!Path.GetExtension(file).Equals(".json", StringComparison.OrdinalIgnoreCase)) return "A rulebook is a .json file.";
+
+            var name = Rulebook.Parse(File.ReadAllText(file)).Name;
+            Directory.CreateDirectory(Folder);
+            var target = Path.GetFullPath(Path.Combine(Folder, Path.GetFileName(file)));
+
+            if (!Path.GetFullPath(file).Equals(target, StringComparison.OrdinalIgnoreCase))
+            {
+                if (File.Exists(target) && NameIn(target) is { } old && !old.Equals(name, StringComparison.OrdinalIgnoreCase))
+                    return $"Not added: {Path.GetFileName(target)} is already there with the rulebook \"{old}\". Rename your file.";
+
+                var other = Directory.GetFiles(Folder, "*.json")
+                    .FirstOrDefault(f => !Path.GetFullPath(f).Equals(target, StringComparison.OrdinalIgnoreCase) &&
+                                         name.Equals(NameIn(f), StringComparison.OrdinalIgnoreCase));
+                if (other != null) return $"Not added: {Path.GetFileName(other)} already has the name \"{name}\".";
+
+                File.Copy(file, target, true);
+            }
+
+            ReadFolder();
+            _logger.Log($"Rulebook {name} added from {file}.");
+            return $"Added \"{name}\".";
+        }
+        catch (Exception e)
+        {
+            _logger.Error($"Rulebook {file} is not added. {e.Message}");
+            return $"Not added: {e.Message}";
+        }
+    }
+
+    /// <summary>The name of the rulebook in a file, or null if it cannot be used.</summary>
+    private static string? NameIn(string file)
+    {
+        try
+        {
+            return Rulebook.Parse(File.ReadAllText(file)).Name;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Reads the rulebooks to choose from, again if they were read before.</summary>
+    private static void ReadFolder()
+    {
+        var (folder, logger) = (Folder, _logger);
+        Loaded.Clear();
+        Broken.Clear();
+        Loaded[DEFAULT] = _builtIn;
 
         // The mod's own file first, so that a copy of it which kept the name is the one reported.
         var files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
@@ -124,7 +193,7 @@ internal static class Rulebooks
         return Loaded.TryGetValue(name, out var rulebook)
             ? rulebook.Warning()
             : $"You do not have the rulebook \"{name}\", so signals show \"{DEFAULT}\". " +
-              "Put its file in the mod's Rulebooks folder and restart the game.";
+              "Add its file with the Add button.";
     }
 
     /// <summary>The named rulebook, or the default one if we do not have it or cannot use it yet.</summary>

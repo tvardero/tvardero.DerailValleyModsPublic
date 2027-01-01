@@ -72,6 +72,8 @@ public class Settings : UnityModManager.ModSettings
         Saved?.Invoke();
     }
 
+    private readonly RulebookButtons _rulebookButtons = new();
+
     private bool _debug;
     private string _dumpResult = "";
 
@@ -83,6 +85,9 @@ public class Settings : UnityModManager.ModSettings
         var shared = Shared;
         GUI.enabled = !following;
         RulebookDropdown(shared);
+        GUI.enabled = true;
+        _rulebookButtons.Draw();
+        GUI.enabled = !following;
         var mast = (HeadStyle)Dropdown("Mast signal style", (int)shared.MastStyle, StyleNames);
         var dwarf = (HeadStyle)Dropdown("Dwarf signal style", (int)shared.DwarfStyle, StyleNames);
         if (!following) (MastStyle, DwarfStyle) = (mast, dwarf);
