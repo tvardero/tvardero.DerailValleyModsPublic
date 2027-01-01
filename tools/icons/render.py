@@ -76,7 +76,7 @@ def lights():
         dwarf = kind == 'dwarf'
         r, top, pitch = (23, 36, 43) if dwarf else (26, 36, 49)
         lowest = top + (count - 1) * pitch
-        icon = Icon(lowest + r + 18 if dwarf else 300 if count == 3 else 256)
+        icon = Icon(lowest + r + 18 if dwarf else 256)
         icon.mast(64, top, dwarf)
         for i in range(count):
             icon.lamp(64, top + i * pitch, r, 'O')
