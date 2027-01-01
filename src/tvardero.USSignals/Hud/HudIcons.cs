@@ -57,6 +57,46 @@ internal static class HudIcons
         return Layered($"{kind}_base_{heads.Length}", lit.ToList());
     }
 
+    /// <summary>The picture of a distant: the same signal with the D plate on its mast, above the foot.</summary>
+    public static Sprite WithDistantPlate(Sprite image)
+    {
+        const int aboveBottom = 24;
+        var name = image.name.Substring(PREFIX.Length) + "+plate_d";
+        if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
+
+        var texture = new Texture2D(image.texture.width, image.texture.height, TextureFormat.RGBA32, false);
+        texture.SetPixels32(image.texture.GetPixels32());
+        // The plate is as wide as the pictures, and rows are counted from the bottom.
+        var plate = Load("plate_d");
+        // The mast of a semaphore stands left of the middle.
+        var aside = image.name.StartsWith(PREFIX + "semaphore", StringComparison.Ordinal) ? -18 : 0;
+        Draw(texture, plate, aboveBottom, aside);
+        UnityEngine.Object.Destroy(plate);
+        texture.Apply();
+        return Make(name, texture);
+    }
+
+    /// <summary>Draws one picture over a part of another of the same width, without applying it.</summary>
+    private static void Draw(Texture2D onto, Texture2D layer, int row, int column)
+    {
+        var pixels = onto.GetPixels32();
+        var above = layer.GetPixels32();
+        for (var i = 0; i < above.Length; i++)
+        {
+            var x = i % layer.width + column;
+            if (x < 0 || x >= onto.width) continue;
+
+            var at = (row + i / layer.width) * onto.width + x;
+            var under = pixels[at];
+            var alpha = above[i].a / 255f;
+            var blended = Color32.Lerp(under, above[i], alpha);
+            blended.a = (byte)Math.Max(under.a, above[i].a);
+            pixels[at] = blended;
+        }
+
+        onto.SetPixels32(pixels);
+    }
+
     private static Sprite Layered(string built, List<string> lit)
     {
         var name = string.Join("+", lit.Prepend(built));

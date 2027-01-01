@@ -98,6 +98,7 @@ internal sealed class SignalVisual : MonoBehaviour
                 continue;
             visual.Build();
             visual.RefreshHighlight();
+            visual.RefreshHover();
         }
     }
 
@@ -226,7 +227,8 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>DV Signals reads the image of the current aspect when the player points at the signal.</summary>
     private void SetHoverImages(SignalStyle style)
     {
-        Sprite Image(Indication indication) => style.HoverImage(indication);
+        // As on the model, a D plate tells a distant apart.
+        Sprite Image(Indication indication) => Distant ? HudIcons.WithDistantPlate(style.HoverImage(indication)) : style.HoverImage(indication);
 
         GetComponent<SignalDefinition>().OffStateHUDSprite = Image(Indication.Stop);
 
@@ -278,6 +280,7 @@ internal sealed class SignalVisual : MonoBehaviour
             _style.Reserved = !_style.Reserved;
             _style.Show(_indication);
             SetHoverImages(_style);
+            RefreshHover();
         }
 
         // Camera.main searches the scene, so ask once per frame for all signals.
@@ -308,6 +311,15 @@ internal sealed class SignalVisual : MonoBehaviour
         _snap = false;
 
         UpdateRust(distance);
+    }
+
+    /// <summary>
+    /// DV Signals keeps showing the old image until the signal updates, which a distant only does when its home signal changes.
+    /// </summary>
+    private void RefreshHover()
+    {
+        var signal = GetSignal();
+        signal?.GetType().GetMethod("UpdateHoverDisplay", Reflect.INSTANCE)?.Invoke(signal, null);
     }
 
     /// <summary>Whether the player has reserved the route through this signal.</summary>

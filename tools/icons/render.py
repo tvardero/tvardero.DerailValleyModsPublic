@@ -197,11 +197,22 @@ def position_light(dwarf, pot=False, three=False):
         yield f"{kind}_{'colour' if coloured else 'position'}_{tag}_{state}", icon, False
 
 
+def plate_d():
+    """The D plate of a distant, which Hud/HudIcons.cs puts on the mast of its picture."""
+    icon = Icon(48)
+    icon.circle(64, 24, 21, COLOURS['Y'], BLACK, 4)
+    icon.polygon([(57, 13), (65, 13), (71, 17), (74, 24), (71, 31), (65, 35), (57, 35)], BLACK)
+    icon.polygon([(62, 18), (65, 18), (68, 20), (69, 24), (68, 28), (65, 30), (62, 30)], COLOURS['Y'])
+    return icon
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.endswith('.png'):
             os.remove(os.path.join(OUT, f))
+
+    plate_d().save('plate_d')
 
     for style, paint in (('lights', lights), ('semaphore', semaphore)):
         for kind, count in (('mast', 1), ('mast', 2), ('mast', 3), ('dwarf', 1), ('dwarf', 2)):
