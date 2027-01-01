@@ -383,7 +383,7 @@ def build_yardlimit():
     """An A5 sheet on its side: white with a black border, rounded corners and YARD LIMIT in black."""
     w,h,r,edge,z=.105,.074,.012,.007,1.35
     for q in(0,1,2):
-        p=Part(q); post(p,z+h-.012); n={0:6,1:3,2:2}[q]
+        p=Part(q); post(p,z+h+.02); n={0:6,1:3,2:2}[q]
         clamps(p,.038,YF+.012,(z-.04,z+.04))
         plate(p,rounded(w,h,r,z,n),YF,BLACK); flat(p,rounded(w-edge,h-edge,r-edge,z,n),YF-.001,WHT)
         if q<2:
