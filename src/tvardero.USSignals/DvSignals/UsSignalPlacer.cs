@@ -178,12 +178,6 @@ public static class UsSignalPlacer
         return false;
     }
 
-    /// <summary>
-    /// From a buffer stop's foremost part to the middle of a track end sign's post. The post's clamps reach 2.6 cm back
-    /// from its middle, which leaves a gap of 6 cm.
-    /// </summary>
-    private const double BEFORE_BUFFER_STOP = 0.09;
-
     /// <summary>The signals stand without the signs, so a failure here is only logged.</summary>
     private static void PlaceSigns(WorldTracks world, SignalPlan plan)
     {
@@ -195,18 +189,11 @@ public static class UsSignalPlacer
             var atStops = 0;
             foreach (var sign in signs.Signs)
             {
-                var placed = sign;
-                if (sign.FromEnd != null && stops.Front(sign.FromEnd) is { } front
-                    && SignPlanner.OnTrack(sign.FromEnd, front + BEFORE_BUFFER_STOP) is var (position, away))
-                {
-                    placed = sign with { Position = position, Facing = away };
-                    atStops++;
-                }
-
-                SignView.Build(placed, ((Component)world.Tracks[sign.Track]).transform, SignalVisual.Models);
+                var built = SignView.Build(sign, ((Component)world.Tracks[sign.Track]).transform, SignalVisual.Models);
+                if (sign.FromEnd != null && built.AddComponent<TrackEndSign>().Setup(sign.FromEnd, sign.Where, stops, _logger)) atStops++;
             }
 
-            _logger.Log($"The game has {stops.Count} buffer stops, {atStops} of them behind a track end sign.");
+            _logger.Log($"The game has {stops.Count} buffer stops, {atStops} track end signs have something to stand in front of.");
 
             _logger.Log($"Placed {signs.Signs.Count(s => s.Kind == SignKind.YardLimit)} yard limit and "
                         + $"{signs.Signs.Count(s => s.Kind == SignKind.TrackEnd)} track end signs. No room for {signs.NoRoom}.");
