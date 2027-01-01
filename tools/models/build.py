@@ -565,9 +565,14 @@ def build_cpl_dwarf(colours,top,bottom):
         cpl_lamps(p,L,z,yf,.18,.05,.07,colours)
         if top:
             dwarf_speed(p,L,z+R+.09,yf,'T',top,False)
-            half=DWARF_DX+.09 if len(top)>1 else .09
-            p.box(-half,half,yf+.02,yf+.08,z+R-.005,z+R+.012,BLACK)
-        if bottom: dwarf_speed(p,L,zb,yf-.012,'B',bottom,True)
+            xs=[DWARF_DX*('LMR'.index(k)-1) for k in top]       # the shelf only reaches under the lamps that are there
+            p.box(min(xs)-.09,max(xs)+.09,yf+.02,yf+.09,z+R-.012,z+R+.015,BLACK,.006)
+            p.box(-.055,.055,yf+.02,.07,z+.15,z+R+.05,BLACK,.012)  # neck from the target casing to the lamps
+        if bottom:
+            dwarf_speed(p,L,zb,yf-.012,'B',bottom,True)
+            p.box(-.055,.055,yf+.02,.07,zb+.06,z-.15,BLACK,.012)   # the same neck downwards
+            xs=[DWARF_DX*('LMR'.index(k)-1) for k in bottom]
+            if max(xs+[0])>min(xs+[0]): p.box(min(xs+[0]),max(xs+[0]),-.005,.045,zb-.03,zb+.03,BLACK,.006)
         p.finish(f'Body_LOD{q}')
     for n,(c,at,r) in L.items(): lens(n,c,at,r)
 
