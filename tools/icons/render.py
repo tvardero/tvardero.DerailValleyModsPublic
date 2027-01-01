@@ -42,12 +42,16 @@ class Icon:
             self.rays(x, y, r)
         self.circle(x, y, r, COLOURS[state[-1]], BLACK, 5)
 
+    def ground(self, x, bottom, dwarf):
+        """The flat line a signal stands on, as on rulebook charts."""
+        half = 20 if dwarf else 24
+        self.polygon([(x - half, bottom - 8), (x + half, bottom - 8), (x + half, bottom), (x - half, bottom)], BLACK)
+
     def mast(self, x, top, dwarf):
-        """A dwarf has no pole to speak of: its height puts the foot right below the lowest thing on it."""
+        """A dwarf has no pole to speak of: its height puts the ground right below the lowest thing on it."""
         bottom = self.height - 6
-        half, foot = (20, 14) if dwarf else (24, 20)
-        self.line((x, top), (x, bottom - 8), 9, BLACK)
-        self.polygon([(x - half, bottom), (x - 5, bottom - foot), (x + 5, bottom - foot), (x + half, bottom)], BLACK)
+        self.line((x, top), (x, bottom - 6), 9, BLACK)
+        self.ground(x, bottom, dwarf)
 
     def save(self, name, rim=True, under=None):
         """Without a rim the picture is a layer to put on another one. A layer with a rim of its own is told what it goes on,
@@ -114,10 +118,9 @@ def semaphore():
             lowest = top + (count - 1) * pitch
             # A dwarf stands right below its lowest lamp; the room under its foot is for a dropped arm.
             icon = Icon(lowest + 52 if dwarf else 256)
-            foot = lowest + r + 3 if dwarf else icon.height - 14
-            half = 20 if dwarf else 24
-            icon.line((64, top), (64, foot + 2), 9, BLACK)
-            icon.polygon([(64 - half, foot), (64 + half, foot), (64 + half, foot + 8), (64 - half, foot + 8)], BLACK)
+            bottom = lowest + r + 11 if dwarf else icon.height - 6
+            icon.line((64, top), (64, bottom - 6), 9, BLACK)
+            icon.ground(64, bottom, dwarf)
             for i in range(count):
                 icon.lamp(64, top + i * pitch, r, 'O')
             return icon
@@ -215,7 +218,7 @@ def position_light(dwarf, pot=False, three=False):
     # The pot stands on its own foot.
     centres = (30,) if pot else (40, 92) if dwarf else (50, 128, 206) if three else (50, 128)
     tags = ('top',) if pot else ('top', 'middle', 'bottom') if three else ('top', 'bottom')
-    size = 76 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
+    size = 84 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
@@ -235,6 +238,7 @@ def position_light(dwarf, pot=False, three=False):
                 icon = Icon(size)
                 icon.polygon([(64 - 24 + u * 44, y - 22 + v * 42) for u, v in POT], BLACK)
                 icon.polygon([(46, y + 19), (81, y + 19), (84, y + 40), (43, y + 40)], BLACK)
+                icon.ground(64, size - 6, dwarf)
             elif dwarf:                # one backboard behind both sets of lamps
                 icon.polygon([(40, centres[0] - 24), (88, centres[0] - 24), (88, y + 24), (40, y + 24)], BLACK)
             else:

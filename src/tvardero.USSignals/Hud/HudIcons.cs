@@ -80,11 +80,11 @@ internal static class HudIcons
     /// </summary>
     public static Sprite WithDistantPlate(Sprite image)
     {
-        // Rows are counted from the bottom: the foot ends below CUT, and the plate takes PLATE rows, the lowest of which may not
-        // be under LOWEST. The foot of a semaphore is a flat one, and lower.
-        var cut = image.name.StartsWith(PREFIX + "semaphore", StringComparison.Ordinal) ? 19 : 28;
+        // Rows are counted from the bottom: the ground line ends below CUT, and the plate takes PLATE rows, the lowest of which
+        // may not be under LOWEST.
+        const int cut = 19;
         const int plateRows = 47;
-        var lowest = cut - 4;
+        const int lowest = 15;
 
         var name = image.name.Substring(PREFIX.Length) + "+plate_d";
         if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
