@@ -456,8 +456,6 @@ internal sealed class PositionLightStyle : SignalStyle
     private readonly bool _isDwarf;
     private readonly bool _coloured;
 
-    /// <summary>Whether this dwarf or mast has one set of lamps only.</summary>
-    private readonly bool _oneHead;
     private readonly List<(string Place, SignalLamp Lamp)[]> _heads = [];
 
     public override float ExtraTrackDistance => _isDwarf ? 0f : 0.2f;
@@ -470,7 +468,6 @@ internal sealed class PositionLightStyle : SignalStyle
     {
         _isDwarf = dwarf;
         _coloured = coloured;
-        _oneHead = shown.Length == 1;
 
         SpawnedModel? body = dwarf ? Spawn($"PRR_Dwarf{shown.Length}") : null;
         var mounts = dwarf ? [] : SpawnMast(shown.Length);
@@ -515,12 +512,12 @@ internal sealed class PositionLightStyle : SignalStyle
 
     /// <summary>
     /// Position light lamps are amber on masts and white on dwarfs. The only colour on a colour position light dwarf is the red of
-    /// the two head one.
+    /// stop.
     /// </summary>
     private Color LampColour(HeadColour colour)
     {
         if (!_isDwarf) return _coloured ? LampColours.Of(colour) : LampColours.Yellow;
-        return _coloured && !_oneHead && colour == HeadColour.Red ? LampColours.Red : LampColours.Lunar;
+        return _coloured && colour == HeadColour.Red ? LampColours.Red : LampColours.Lunar;
     }
 
     private SignalLamp AddLamp(Vector3 position, string place)

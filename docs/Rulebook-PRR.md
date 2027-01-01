@@ -1,7 +1,7 @@
 # PRR signals
 
 PRR signals show lines of lamps: level, "/", upright or "\\". The mod has them in two forms. Position light lamps are all amber
-on masts and white on dwarfs. Colour position light masts colour each line, and their two head dwarf shows stop in red; the small one head dwarf is all white. What the
+on masts and white on dwarfs. Colour position light masts colour each line, and their dwarfs show stop in red, with all other lamps white. What the
 indications mean is in [Reading signals](Reading-signals.md).
 
 A lower head is off where it would be at stop: only the top head shows stop. Where two pictures are shown, they are the two head and the

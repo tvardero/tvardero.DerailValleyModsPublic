@@ -218,7 +218,7 @@ def position_light(dwarf, pot=False, three=False):
     # The pot stands on its own foot.
     centres = (30,) if pot else (40, 92) if dwarf else (50, 128, 206) if three else (50, 128)
     tags = ('top',) if pot else ('top', 'middle', 'bottom') if three else ('top', 'bottom')
-    size = 84 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
+    size = 88 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
@@ -238,6 +238,7 @@ def position_light(dwarf, pot=False, three=False):
                 icon = Icon(size)
                 icon.polygon([(64 - 24 + u * 44, y - 22 + v * 42) for u, v in POT], BLACK)
                 icon.polygon([(46, y + 19), (81, y + 19), (84, y + 40), (43, y + 40)], BLACK)
+                icon.line((64, y + 38), (64, size - 12), 9, BLACK)
                 icon.ground(64, size - 6, dwarf)
             elif dwarf:                # one backboard behind both sets of lamps
                 icon.polygon([(40, centres[0] - 24), (88, centres[0] - 24), (88, y + 24), (40, y + 24)], BLACK)
@@ -251,7 +252,7 @@ def position_light(dwarf, pot=False, three=False):
         icon = Icon(size)
         colour = state[-1]
         if dwarf:
-            fill = COLOURS['R' if coloured and colour == 'R' and not pot else 'L']
+            fill = COLOURS['R' if coloured and colour == 'R' else 'L']
         else:
             fill = COLOURS[colour] if coloured else COLOURS['Y']
         spread = 11 if dwarf else 21
