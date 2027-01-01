@@ -23,6 +23,11 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>Where a plate below the lowest head goes on the mast, if there is a mast.</summary>
     protected Vector3? MarkerMount;
 
+    private SpawnedModel? _mast;
+
+    /// <summary>Where the heads are on the mast, from the top.</summary>
+    private Vector3[] _headMounts = [];
+
     /// <summary>Which set of the rulebook the signal follows.</summary>
     private SignalType _type;
 
@@ -125,6 +130,53 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         if (_reach.HasFlag(RouteReach.Distant) && MarkerMount is { } mount) Spawn("Marker_D", mount);
     }
 
+    /// <summary>
+    /// Takes the mast away and hangs the heads, at half their height, from a bracket that reaches into the wall beside them.
+    /// Signals without a mast are dwarfs, which stay on the ground.
+    /// </summary>
+    /// <param name="reach">How far the bracket goes towards the wall.</param>
+    /// <returns>The height of the middle of the heads, or null for a dwarf.</returns>
+    public float? MountOnWall(float reach)
+    {
+        if (_mast == null) return null;
+
+        foreach (var part in _mast.Parts) Parts.Remove(part);
+        _mast.Root.SetActive(false);
+        _mast.Root.transform.SetParent(null);
+        UnityEngine.Object.Destroy(_mast.Root);
+        _mast = null;
+
+        var top = _headMounts.Max(m => m.y);
+        var bottom = _headMounts.Min(m => m.y);
+        var middle = (top + bottom) / 2f;
+        var drop = middle / 2f;
+        // What hangs below the heads, such as a distant's plate, needs the pipe too.
+        var low = _reach.HasFlag(RouteReach.Distant) && MarkerMount is { } marker ? Math.Min(marker.y, bottom) : bottom;
+
+        // Behind the heads, whose backs are at the mast's axis. +X is towards the track.
+        const float THICKNESS = 0.12f;
+        const float BEHIND = -0.1f;
+        AddSteel(new Vector3(0f, (top + low) / 2f, BEHIND), new Vector3(THICKNESS, top - low + THICKNESS, THICKNESS));
+        foreach (var height in new[] { top, bottom }.Distinct())
+            AddSteel(new Vector3(-reach / 2f, height, BEHIND), new Vector3(reach, THICKNESS, THICKNESS));
+
+        Root.localPosition += Vector3.down * drop;
+        return middle - drop;
+    }
+
+    private void AddSteel(Vector3 position, Vector3 size)
+    {
+        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = "Bracket";
+        UnityEngine.Object.Destroy(box.GetComponent<Collider>());
+        box.transform.SetParent(Root, false);
+        box.transform.localPosition = position;
+        box.transform.localScale = size;
+        var renderer = box.GetComponent<MeshRenderer>();
+        renderer.sharedMaterial = Models.GetMaterial("SignalSteel");
+        Parts.Add(new SpawnedPart(box.name, "SignalSteel", -1, renderer));
+    }
+
     /// <summary>The colours a head has lamps for, from the top of a head. Every head has at least the red one.</summary>
     private static string Letters(IEnumerable<HeadColour> used)
     {
@@ -210,7 +262,15 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         var mast = Spawn($"{kind}_{heads}Head");
         MarkerMount = mast.Mounts["Mount_Marker"];
         string[] places = heads switch { 1 => ["Top"], 2 => ["Top", "Bottom"], _ => ["Top", "Middle", "Bottom"] };
-        return places.Select(place => mast.Mounts["Mount_" + place]).ToArray();
+        _mast = mast;
+        return _headMounts = places.Select(place => mast.Mounts["Mount_" + place]).ToArray();
+    }
+
+    /// <summary>For styles that hang things on a mast themselves.</summary>
+    protected void StandsOn(SpawnedModel mast, Vector3[] heads)
+    {
+        _mast = mast;
+        _headMounts = heads;
     }
 
     /// <summary>Lights the <see cref="SignalLamp.Wanted" /> lamps of a group, after the others have mostly gone dark.</summary>
@@ -569,6 +629,10 @@ internal sealed class ColourPositionStyle : SignalStyle
             _bottom = bottom.Length > 0 ? Bars.First(b => bottom.All(b.Contains)) : "";
             AddBar(mast, "Mount_Bar_Top", 'T', _top);
             AddBar(mast, "Mount_Bar_Bottom", 'B', _bottom);
+            List<Vector3> carried = [mast.Mounts["Mount_Top"]];
+            if (_top.Length > 0) carried.Add(mast.Mounts["Mount_Bar_Top"]);
+            if (_bottom.Length > 0) carried.Add(mast.Mounts["Mount_Bar_Bottom"]);
+            StandsOn(mast, carried.ToArray());
         }
 
         _target = _main.Select(m => m.Lamp).ToArray();
