@@ -4,6 +4,7 @@ using System.Reflection.Emit;
 using Signals.Common;
 using tvardero.JetBrains.Annotations;
 using tvardero.USSignals.Hud;
+using tvardero.USSignals.Patches;
 using tvardero.USSignals.Placement;
 using tvardero.USSignals.Rendering;
 using UnityEngine;
@@ -144,9 +145,9 @@ public static class UsSignalPlacer
             var plan = SignalPlanner.Plan(world.Layout, variables, platforms);
             builder = new Builder(world, _pack);
 
-            SpurStop.Tracks.Clear();
+            SpurStopPatch.Tracks.Clear();
             for (var t = 0; t < world.Tracks.Count; t++)
-                if (plan.Map.Tracks[t].Category == TrackCategory.Spur) SpurStop.Tracks.Add(world.Tracks[t]);
+                if (plan.Map.Tracks[t].Category == TrackCategory.Spur) SpurStopPatch.Tracks.Add(world.Tracks[t]);
 
             // The plan is sorted by switch, so the controllers come out in its order.
             var reach = SignalReach.Of(world.Layout, plan);

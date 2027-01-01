@@ -1,15 +1,16 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using tvardero.USSignals.DvSignals;
 using UnityModManagerNet;
 
-namespace tvardero.USSignals.DvSignals;
+namespace tvardero.USSignals.Patches;
 
 /// <summary>
 /// A signal whose switches are lined into a spur shows stop, reserved or not. DV Signals has no aspect that asks where the track
 /// leads, so this answers for an aspect of ours with the id <see cref="ID" />: a combination of nothing, which is never met
 /// without the patch.
 /// </summary>
-internal sealed class SpurStop(string id, UnityModManager.ModEntry.ModLogger logger)
+internal sealed class SpurStopPatch(string id, UnityModManager.ModEntry.ModLogger logger)
 {
     public const string ID = "STOP_SPUR";
 
@@ -26,7 +27,7 @@ internal sealed class SpurStop(string id, UnityModManager.ModEntry.ModLogger log
         try
         {
             var method = Reflect.Find("Signals.Game.Aspects.CombinationAspect").GetMethod("MeetsConditions")!;
-            _harmony.Patch(method, postfix: new HarmonyMethod(typeof(SpurStop), nameof(Postfix)));
+            _harmony.Patch(method, postfix: new HarmonyMethod(typeof(SpurStopPatch), nameof(Postfix)));
         }
         catch (Exception e)
         {

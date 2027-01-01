@@ -4,6 +4,7 @@ using Signals.Common;
 using Signals.Common.Aspects;
 using tvardero.USSignals.DvSignals;
 using tvardero.USSignals.Hud;
+using tvardero.USSignals.Patches;
 using tvardero.USSignals.Placement;
 using UnityEngine;
 using UnityModManagerNet;
@@ -66,7 +67,7 @@ internal sealed class SignalVisual : MonoBehaviour
         {
             if (Distant) return _reach;
 
-            var reach = DivergingRoutes.Patched ? _reach : RouteReach.All & (_reach | ~RouteReach.Restricting);
+            var reach = DivergingRoutesPatch.Patched ? _reach : RouteReach.All & (_reach | ~RouteReach.Restricting);
             return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting | RouteReach.StraightToDiverging) : reach;
         }
     }

@@ -1,16 +1,17 @@
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using tvardero.USSignals.DvSignals;
 using tvardero.USSignals.Placement;
 using UnityModManagerNet;
 
-namespace tvardero.USSignals.DvSignals;
+namespace tvardero.USSignals.Patches;
 
 /// <summary>
 /// DV Signals takes a switch leg for the straight one only if its track is named exactly "[track through]", which the Double
 /// Track mod's numbered names are not. This changes those comparisons to <see cref="Turnout.IsThrough" />, for every pack.
 /// </summary>
-internal sealed class DivergingRoutes(string id, UnityModManager.ModEntry.ModLogger logger)
+internal sealed class DivergingRoutesPatch(string id, UnityModManager.ModEntry.ModLogger logger)
 {
     private readonly Harmony _harmony = new(id);
 
@@ -32,7 +33,7 @@ internal sealed class DivergingRoutes(string id, UnityModManager.ModEntry.ModLog
                 aspect.GetMethods(Reflect.STATIC).Single(m => m.Name.Contains("g__CheckTrack")),
             ];
 
-            var transpiler = new HarmonyMethod(typeof(DivergingRoutes), nameof(CompareStart));
+            var transpiler = new HarmonyMethod(typeof(DivergingRoutesPatch), nameof(CompareStart));
             foreach (var method in methods) _harmony.Patch(method, transpiler: transpiler);
             Patched = true;
         }
@@ -68,7 +69,7 @@ internal sealed class DivergingRoutes(string id, UnityModManager.ModEntry.ModLog
             };
             if (with == null) continue;
 
-            code[i].operand = AccessTools.Method(typeof(DivergingRoutes), with);
+            code[i].operand = AccessTools.Method(typeof(DivergingRoutesPatch), with);
             replaced++;
         }
 

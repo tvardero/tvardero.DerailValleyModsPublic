@@ -2,21 +2,16 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using UnityEngine;
+using tvardero.USSignals.DvSignals;
 using UnityModManagerNet;
 
-namespace tvardero.USSignals.DvSignals;
-
-/// <summary>The tracks that cross a signal's own between it and its switch.</summary>
-internal sealed class CrossingGuard : MonoBehaviour
-{
-    public object[] Tracks = [];
-}
+namespace tvardero.USSignals.Patches;
 
 /// <summary>
 /// A signal shows stop while a train is on a track that crosses its own before its switch. The block of DV Signals starts beyond
-/// the switch, so it does not see those. Answers for an aspect of ours with the id <see cref="ID" />, as <see cref="SpurStop" />.
+/// the switch, so it does not see those. Answers for an aspect of ours with the id <see cref="ID" />, as <see cref="SpurStopPatch" />.
 /// </summary>
-internal sealed class CrossingStop(string id, UnityModManager.ModEntry.ModLogger logger)
+internal sealed class CrossingStopPatch(string id, UnityModManager.ModEntry.ModLogger logger)
 {
     public const string ID = "STOP_CROSSING";
 
@@ -33,7 +28,7 @@ internal sealed class CrossingStop(string id, UnityModManager.ModEntry.ModLogger
         {
             _hasBogies = Reflect.Find("Signals.Game.Extensions").GetMethod("HasBogies", Reflect.STATIC)!;
             var method = Reflect.Find("Signals.Game.Aspects.CombinationAspect").GetMethod("MeetsConditions")!;
-            _harmony.Patch(method, postfix: new HarmonyMethod(typeof(CrossingStop), nameof(Postfix)));
+            _harmony.Patch(method, postfix: new HarmonyMethod(typeof(CrossingStopPatch), nameof(Postfix)));
         }
         catch (Exception e)
         {

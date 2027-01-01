@@ -34,6 +34,11 @@ your code for you in your pull request (expect new commits).
 
 `.editorconfig` is not provided in this repository, auto-formatting is done using JetBrains products.
 
+## Harmony patches
+
+Put patches in the `Patches/` folder of the mod's project (namespace `<project>.Patches`). Patch files and classes end in `Patch`, for example
+`DivergingRoutesPatch.cs`.
+
 ## JetBrains Annotations
 
 Unity Editor ships its own older version of `JetBrains.Annotations` package inside their own assemblies. That package version is missing new

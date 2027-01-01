@@ -1,5 +1,6 @@
 using Signals.Common;
 using Signals.Common.Aspects;
+using tvardero.USSignals.Patches;
 using tvardero.USSignals.Rendering;
 using UnityEngine;
 using UnityModManagerNet;
@@ -15,7 +16,7 @@ internal static class PackBuilder
     private const float TRACK_OFFSET = -TrackDistance; // negative is the right side of the track
     private const int LASER_POINTER_LAYER = 15; // the comms radio looks for signals here
 
-    private static readonly string[] Stops = [SpurStop.ID, CrossingStop.ID, "STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
+    private static readonly string[] Stops = [SpurStopPatch.ID, CrossingStopPatch.ID, "STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
     private static readonly string[] NextStops = [..Stops, "RESTRICTING"];
     private static readonly string[] NextDiverging = ["DIVERGING_CLEAR", "DIVERGING_APPROACH", "DIVERGING_APPROACH_DIVERGING"];
 
@@ -86,15 +87,15 @@ internal static class PackBuilder
             Aspect<SpecialMatchingPathAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop, a => a.Invert = true),
         };
 
-        // Never met until CrossingStop answers for it.
-        rules.Insert(0, Aspect<CombinationAspectDefinition>(signal, CrossingStop.ID, Indication.Stop, a =>
+        // Never met until CrossingStopPatch answers for it.
+        rules.Insert(0, Aspect<CombinationAspectDefinition>(signal, CrossingStopPatch.ID, Indication.Stop, a =>
         {
             a.Any = true;
             a.Conditions = [];
         }));
 
-        // Never met until SpurStop answers for it.
-        rules.Insert(0, Aspect<CombinationAspectDefinition>(signal, SpurStop.ID, Indication.Stop, a =>
+        // Never met until SpurStopPatch answers for it.
+        rules.Insert(0, Aspect<CombinationAspectDefinition>(signal, SpurStopPatch.ID, Indication.Stop, a =>
         {
             a.Any = true;
             a.Conditions = [];

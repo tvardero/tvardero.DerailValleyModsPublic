@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using Signals.Common;
+using tvardero.USSignals.Patches;
 using tvardero.USSignals.Rendering;
 using UnityEngine;
 using UnityModManagerNet;
@@ -13,9 +14,9 @@ namespace tvardero.USSignals.DvSignals;
 /// </summary>
 internal sealed class DvSignalsBridge(string modId, Settings options, UnityModManager.ModEntry.ModLogger logger)
 {
-    private readonly DivergingRoutes _diverging = new(modId, logger);
-    private readonly SpurStop _spurs = new(modId, logger);
-    private readonly CrossingStop _crossings = new(modId, logger);
+    private readonly DivergingRoutesPatch _diverging = new(modId, logger);
+    private readonly SpurStopPatch _spurs = new(modId, logger);
+    private readonly CrossingStopPatch _crossings = new(modId, logger);
     private SignalPack? _pack;
 
     /// <summary>DV Signals' settings and their field with the selected pack.</summary>
