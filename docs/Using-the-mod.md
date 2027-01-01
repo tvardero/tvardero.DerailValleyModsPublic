@@ -9,7 +9,7 @@ while it is on and selected. The signals of a loaded world stay until the save i
 
 ## Options
 
-The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals and one for dwarfs: multi-chamber,
+The mod's entry in the Unity Mod Manager window (Ctrl+F10) has a head style for mast signals, dwarfs, distants and intermediate signals (the last two are always masts): multi-chamber,
 searchlight, colour position light (B&O), semaphore, position light (PRR) or colour position light (PRR). Press Save to apply.
 
 The options also select the [rulebook](Adding-a-rulebook.md), add one from a file and open the rulebooks folder.

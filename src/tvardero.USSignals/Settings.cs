@@ -18,8 +18,8 @@ public enum HeadStyle
 /// <summary>The settings that are the host's to choose in multiplayer. Everyone in the game uses the host's.</summary>
 /// <param name="Platforms">The Passenger Jobs platforms signals are placed with. Read at placement, so empty as our own.</param>
 /// <param name="Placed">The placement variables of the host's signals, as JSON. Empty as our own.</param>
-public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, string Rulebook, string Platforms,
-                                    string Placed);
+public record struct SharedSettings(HeadStyle MastStyle, HeadStyle DwarfStyle, HeadStyle DistantStyle, HeadStyle AbsStyle,
+                                    string Rulebook, string Platforms, string Placed);
 
 /// <summary>Settings shown in the mod's entry in Unity Mod Manager.</summary>
 public class Settings : UnityModManager.ModSettings
@@ -29,13 +29,15 @@ public class Settings : UnityModManager.ModSettings
 
     public HeadStyle MastStyle = HeadStyle.MultiChamber;
     public HeadStyle DwarfStyle = HeadStyle.MultiChamber;
+    public HeadStyle DistantStyle = HeadStyle.MultiChamber;
+    public HeadStyle AbsStyle = HeadStyle.MultiChamber;
     public string Rulebook = Rulebooks.DEFAULT;
     public bool Spotlights = true;
 
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
-    private SharedSettings Own => new(MastStyle, DwarfStyle, Rulebook, "", "");
+    private SharedSettings Own => new(MastStyle, DwarfStyle, DistantStyle, AbsStyle, Rulebook, "", "");
 
     /// <summary>The settings in effect.</summary>
     public SharedSettings Shared => _host ?? Own;
@@ -90,7 +92,9 @@ public class Settings : UnityModManager.ModSettings
         GUI.enabled = !following;
         var mast = (HeadStyle)Dropdown("Mast signal style", (int)shared.MastStyle, StyleNames);
         var dwarf = (HeadStyle)Dropdown("Dwarf signal style", (int)shared.DwarfStyle, StyleNames);
-        if (!following) (MastStyle, DwarfStyle) = (mast, dwarf);
+        var distant = (HeadStyle)Dropdown("Distant signal style", (int)shared.DistantStyle, StyleNames);
+        var abs = (HeadStyle)Dropdown("Intermediate (ABS) signal style", (int)shared.AbsStyle, StyleNames);
+        if (!following) (MastStyle, DwarfStyle, DistantStyle, AbsStyle) = (mast, dwarf, distant, abs);
         GUI.enabled = true;
 
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
@@ -114,7 +118,8 @@ public class Settings : UnityModManager.ModSettings
         var selected = Array.FindIndex(names, n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
 
         var warning = Rulebooks.Problem(name);
-        if (warning == null && (HasOwnAspects(shared.MastStyle) || HasOwnAspects(shared.DwarfStyle)))
+        HeadStyle[] styles = [shared.MastStyle, shared.DwarfStyle, shared.DistantStyle, shared.AbsStyle];
+        if (warning == null && styles.Any(HasOwnAspects))
             warning = "B&O and PRR signals have their own aspects and ignore the rulebook's.";
 
         var choice = Dropdown("Rulebook", selected, names, warning);

@@ -82,7 +82,11 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>The models of the mod's folder, for everything drawn beside the track.</summary>
     public static ModelLibrary Models => _models;
 
-    private HeadStyle SelectedStyle => Dwarf ? _settings.Shared.DwarfStyle : _settings.Shared.MastStyle;
+    private HeadStyle SelectedStyle =>
+        Distant ? _settings.Shared.DistantStyle
+        : (_reach & RouteReach.Intermediate) != 0 ? _settings.Shared.AbsStyle
+        : Dwarf ? _settings.Shared.DwarfStyle
+        : _settings.Shared.MastStyle;
 
     public static void Setup(Settings settings, ModelLibrary models, UnityModManager.ModEntry.ModLogger logger)
     {

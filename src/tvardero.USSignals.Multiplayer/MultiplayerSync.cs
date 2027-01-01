@@ -33,6 +33,8 @@ public sealed class SettingsPacket : IPacket
 {
     public int MastStyle { get; set; }
     public int DwarfStyle { get; set; }
+    public int DistantStyle { get; set; }
+    public int AbsStyle { get; set; }
     public string Rulebook { get; set; } = "";
     public string Platforms { get; set; } = "";
 
@@ -43,11 +45,14 @@ public sealed class SettingsPacket : IPacket
     {
         MastStyle = (int)settings.MastStyle,
         DwarfStyle = (int)settings.DwarfStyle,
+        DistantStyle = (int)settings.DistantStyle,
+        AbsStyle = (int)settings.AbsStyle,
         Rulebook = settings.Rulebook,
         Platforms = settings.Platforms,
         Placed = settings.Placed,
     };
 
     internal SharedSettings Read() =>
-        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, Rulebook, Platforms, Placed);
+        new((HeadStyle)MastStyle, (HeadStyle)DwarfStyle, (HeadStyle)DistantStyle, (HeadStyle)AbsStyle, Rulebook, Platforms,
+            Placed);
 }
