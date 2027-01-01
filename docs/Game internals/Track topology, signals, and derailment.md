@@ -1,3 +1,5 @@
+> **Disclaimer:** these are unofficial notes, not made or endorsed by the developers of Derail Valley or the authors of DV Signals. They come from reading decompiled game code and the DV Signals source, and may contain mistakes. No game or mod version was recorded, so an update may have made parts of them outdated.
+
 Findings from decompiling the base game (`Assembly-CSharp.dll`, `DV.RailTrack.dll`, `DV.PointSet.dll`, via `ilspycmd`) and reading the `dv-signals` mod source, while figuring out how signaling and track occupancy work. Base-game findings are from decompiled source (ground truth); the rest is mod code (`Signals.Game`/`Signals.Common`) layered on top.
 
 ## Track geometry and topology (base game)
