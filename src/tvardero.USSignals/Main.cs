@@ -24,7 +24,11 @@ public static class Main
         _bridge = new DvSignalsBridge(modEntry.Info.Id, _settings, modEntry.Logger);
 
         modEntry.OnToggle = OnToggle;
-        modEntry.OnUpdate = (_, _) => _bridge.Sync();
+        modEntry.OnUpdate = (_, _) =>
+        {
+            _bridge.Sync();
+            SignalShowcase.Sync(_settings);
+        };
         modEntry.OnGUI = _ => _settings.Draw(_bridge.Status, () => UsSignalPlacer.Dump(modEntry.Path));
         modEntry.OnSaveGUI = entry =>
         {
@@ -62,7 +66,12 @@ public static class Main
     {
         // Signals already in the world stay until the save is loaded again.
         if (enabled) _bridge.Register(() => PackBuilder.Build(modEntry.Info));
-        else _bridge.Unregister();
+        else
+        {
+            _bridge.Unregister();
+            SignalShowcase.Remove();
+        }
+
         return true;
     }
 }

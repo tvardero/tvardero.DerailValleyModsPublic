@@ -68,8 +68,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     /// <param name="onWall">Whether a mast hangs on a tunnel wall, which takes dwarf units. It shows what a mast shows.</param>
     /// <param name="reach">The routes the signal can ever have. It is built without what it then never shows.</param>
+    /// <param name="model">The rulebook's model to build, in place of the one that fits the reach. B&amp;O has no such models.</param>
     public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, bool onWall, RouteReach reach, ModelLibrary models,
-                                     GameGlare glare, Transform root)
+                                     GameGlare glare, Transform root, SignalType? model = null)
     {
         var hung = onWall && !dwarf;
         // B&O signals have their own aspects, and always the one head.
@@ -85,16 +86,15 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         }
 
         // PRR signals have their own aspects too, written as a rulebook.
-        var prr = style is HeadStyle.PositionLight or HeadStyle.ColourPositionPrr;
-        if (prr) rulebook = Rulebooks.PositionLight(rulebook);
+        var group = GroupOf(reach);
+        rulebook = BookOf(style, group, rulebook);
 
         // The rulebook picks the model from what a signal here can show. Each of its heads gets a chamber for everything it can
         // then show.
         var possible = reach.PossibleOnes().ToArray();
         var distant = reach.HasFlag(RouteReach.Distant);
-        var group = GroupOf(reach);
-        if (group == SignalGroup.Intermediate) rulebook = Rulebooks.Intermediates(rulebook);
-        var choice = group switch
+        if (model is { } forced) possible = possible.Where(i => rulebook.Has(forced, i, group)).ToArray();
+        var choice = model is { } asked ? new ModelChoice(asked) : group switch
         {
             SignalGroup.Distant => rulebook.ChooseDistant(possible),
             SignalGroup.Intermediate => rulebook.ChooseIntermediate(possible),
@@ -140,6 +140,13 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         if (hung) created.Hang();
         created.MarkDistant();
         return created;
+    }
+
+    /// <summary>The rulebook that a signal of a style and group follows. PRR signals have their own.</summary>
+    public static Rulebook BookOf(HeadStyle style, SignalGroup group, Rulebook rulebook)
+    {
+        if (style is HeadStyle.PositionLight or HeadStyle.ColourPositionPrr) rulebook = Rulebooks.PositionLight(rulebook);
+        return group == SignalGroup.Intermediate ? Rulebooks.Intermediates(rulebook) : rulebook;
     }
 
     /// <summary>Which of a rulebook's groups a signal with this reach is in.</summary>

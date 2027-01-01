@@ -286,6 +286,21 @@ internal sealed class Rulebook
         return kept;
     }
 
+    /// <summary>The models of a group, in the order of the file.</summary>
+    public IEnumerable<SignalType> Models(SignalGroup group) => Of(group).Select(m => m.Type);
+
+    /// <summary>Whether a model has a row of its own for an indication.</summary>
+    public bool Has(SignalType type, Indication indication, SignalGroup group) =>
+        Of(group).First(m => m.Type == type).Rows.ContainsKey(RowName(Type, indication, group == SignalGroup.Distant));
+
+    private List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> Of(SignalGroup group) =>
+        group switch
+        {
+            SignalGroup.Distant => _distants,
+            SignalGroup.Intermediate => _intermediates,
+            _ => _models,
+        };
+
     /// <summary>What each head of a model shows, from the top.</summary>
     public HeadState[] Show(SignalType type, Indication indication, SignalGroup group = SignalGroup.ControlPoint) =>
         Find(type, indication, group, out var row).Rows[row];
@@ -297,13 +312,7 @@ internal sealed class Rulebook
     private (SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs) Find(
         SignalType type, Indication indication, SignalGroup group, out string row)
     {
-        var models = group switch
-        {
-            SignalGroup.Distant => _distants,
-            SignalGroup.Intermediate => _intermediates,
-            _ => _models,
-        };
-        var model = models.First(m => m.Type == type);
+        var model = Of(group).First(m => m.Type == type);
         row = RowName(Type, indication, group == SignalGroup.Distant);
         // The rows a model may be without.
         if (!model.Rows.ContainsKey(row) && indication is Indication.AdvanceApproach or Indication.ApproachDiverging)

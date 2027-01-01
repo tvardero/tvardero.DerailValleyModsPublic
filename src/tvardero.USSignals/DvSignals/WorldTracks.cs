@@ -92,7 +92,7 @@ internal sealed class WorldTracks
     }
 
     /// <summary>The bezier curve the game lays the track along.</summary>
-    private static List<CurvePoint> Curve(object track)
+    internal static List<CurvePoint> Curve(object track)
     {
         var curve = track.Get("curve")!;
         var item = curve.GetType().GetProperty("Item", Reflect.INSTANCE, null, null, [typeof(int)], null)!;

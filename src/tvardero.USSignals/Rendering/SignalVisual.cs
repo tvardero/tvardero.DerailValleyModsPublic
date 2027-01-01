@@ -86,6 +86,8 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>The models of the mod's folder, for everything drawn beside the track.</summary>
     public static ModelLibrary Models => _models;
 
+    public static GameGlare Glare => _glare;
+
     private HeadStyle SelectedStyle =>
         Distant ? _settings.Shared.DistantStyle
         : (_reach & RouteReach.Intermediate) != 0 ? _settings.Shared.AbsStyle
@@ -103,6 +105,7 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>Redraws the signals whose look changed in the settings. They keep their aspect.</summary>
     public static void RebuildAll()
     {
+        SignalShowcase.Refresh();
         foreach (var visual in Alive.ToArray())
         {
             if (visual == null || (visual._builtStyle == visual.SelectedStyle

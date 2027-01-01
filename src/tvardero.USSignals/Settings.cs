@@ -76,6 +76,9 @@ public class Settings : UnityModManager.ModSettings
 
     private readonly RulebookButtons _rulebookButtons = new();
 
+    /// <summary>Debug: every signal model on display. Not saved.</summary>
+    internal bool Showcase;
+
     private bool _debug;
     private string _dumpResult = "";
 
@@ -104,6 +107,9 @@ public class Settings : UnityModManager.ModSettings
 
         _debug = GUILayout.Toggle(_debug, "Debug");
         if (!_debug) return;
+
+        Showcase = GUILayout.Toggle(Showcase, "Showcase all signals by the Harbor station office");
+        if (SignalShowcase.Status.Length > 0) GUILayout.Label(SignalShowcase.Status);
 
         if (GUILayout.Button("Dump signal placement", GUILayout.Width(250))) _dumpResult = dump();
         if (_dumpResult.Length > 0) GUILayout.Label(_dumpResult);
