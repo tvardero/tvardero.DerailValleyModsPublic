@@ -22,6 +22,10 @@ A semaphore arm shows red when level, yellow when half raised, green when uprigh
 
 The bottom head of a mast is left off where it could only show red, and so is the top head of a dwarf.
 
+`test` has no one head lights for diverging routes, or for approach diverging and diverging approach diverging, so such signals
+get two heads. A signal with one head shows restricting on it. [B&O](Rulebook-BnO.md) tells of a diverging next signal with its
+left marker lamps.
+
 ## Distant signals
 
 | Indication | Light | Multi-chamber and searchlight | Semaphore |

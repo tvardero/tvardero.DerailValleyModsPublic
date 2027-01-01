@@ -26,7 +26,7 @@ internal readonly record struct ModelChoice(SignalType Type, string[]? Unfit = n
 
 /// <summary>
 /// The signal models a signal can be built as, with what their heads show for each indication, read from a JSON file that
-/// may have // comments. The README describes it. B&amp;O signals have their own files, see <see cref="CplRulebook" />.
+/// may have // comments. docs/Adding-a-rulebook.md describes it. B&amp;O signals have their own files, see <see cref="CplRulebook" />.
 /// </summary>
 internal sealed class Rulebook
 {

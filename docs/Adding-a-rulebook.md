@@ -3,7 +3,7 @@
 A rulebook is a JSON file that says what the heads of a signal show for each indication. It applies to multi-chamber,
 searchlight and semaphore signals. [B&O](Rulebook-BnO.md) and [PRR](Rulebook-PRR.md) signals have [their own files](#bo-and-prr-files).
 
-No build or programming is needed.
+No build or programming is needed. A rulebook cannot add aspect names or heads.
 
 1. Open `Mods/tvardero.USSignals/Rulebooks` in the game's folder.
 2. Copy `test.json` to a new file, such as `my-rules.json`.
@@ -88,14 +88,35 @@ An unknown name anywhere in the file is an error.
 
 With `none`, a diverging route shows plain clear or approach.
 
-`speed` is not available yet: the file is checked, but signals show `test`.
+`speed` is not available yet: the file is checked, but signals show `test`. Its row names are an aspect matrix written flat: the
+speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then what the next signal calls for (`Clear`,
+`ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, or `Approach` when it is at stop), such as
+`MediumApproachMedium`. Then there are `Restricting` and `Stop`. Only `Stop` is required.
+
+```json
+"controlPoint": {
+  "mast2": {
+    "Clear": ["G", "R"],
+    "Approach": ["Y", "R"],
+    "MediumClear": ["R", "G"],
+    "MediumApproach": ["R", "Y"],
+    "Restricting": ["R", "L"],
+    "Stop": ["R", "R"]
+  }
+}
+```
 
 ### Models
 
 `controlPoint` holds `mast1`, `mast2`, `mast3`, `dwarf1` and `dwarf2`, the number being the count of heads. At least one mast
 and one dwarf are needed. `distant` holds `mast1`, `mast2` and `mast3`.
 
-Every `controlPoint` set needs `Stop`, and every `distant` set needs `Approach`.
+Every `controlPoint` set needs `Stop`, and every `distant` set needs `Approach`. The other rows a model has decide where it is
+used. Sets are reached by group, model and aspect name, such as `controlPoint.mast1.Approach`. The `abs` group is reserved for
+intermediate signals: its contents are not read, and no such signals are built.
+
+A distant's rows say what the next signal shows. A next signal at clear or approach is `ApproachClear`, at a diverging aspect
+`ApproachDiverging`, and at stop `Approach`. A distant never shows stop and ends no block. A D plate below its head marks it.
 
 ### Lights
 
@@ -108,7 +129,8 @@ A row lists what each head shows, from the top, with exactly one entry per head.
 | `O` | Off. A semaphore arm is level with the lamp out. |
 
 A row may instead name another row of the same set, which the signal then shows:
-`"DivergingApproachDiverging": "DivergingApproach"`. Chains are allowed, loops are errors.
+`"DivergingApproachDiverging": "DivergingApproach"`. That one may again name another. Such a row counts when a model is picked. A
+name the set does not have, or names that only lead back to each other, are errors. This works in the B&O files too.
 
 ## How a model is picked
 
@@ -116,11 +138,16 @@ A signal is built as the first mast, or dwarf, in the file that has a row for ev
 models matters, and leaving a row out sends signals that need it to a later model. In the example, a mast that can show
 restricting becomes `mast2`, as `mast1` has no `Restricting` row.
 
+Which aspects a signal can show comes from the track, and whether a mast or a dwarf stands there from
+[placement](Signal-placement.md). Each head gets a lens, or semaphore roundel, for every colour it can then show, and always a
+red one.
+
 A head that would only ever show a steady red is then left off: the bottom head of a mast, and then the one above it if that is
-the same, or the top head of a dwarf.
+the same, or the top head of a dwarf. One head always stays.
 
 If no model fits, the options and the log report the missing aspect set, and the signal stays at stop. It shows restricting
-while reserved if some model has a `Restricting` row.
+while the route through it is reserved, if a model has a `Restricting` row (it is then built as the first one), and never
+anything better.
 
 ## Errors
 
@@ -128,7 +155,12 @@ A file with an error is not used, and signals show `test`. The mod's options and
 
 ## Placement variables
 
-Lengths and distances are in metres. A missing one has its default. Changes apply when a save is loaded.
+Lengths and distances are in metres. A missing one has its default. Changes apply when a save is loaded. The rules they belong
+to are in [Where signals stand](Signal-placement.md).
+
+A distant stands `maxDistantDistance` before its signal, or closer where the signal before leaves less room, down to
+`minDistantDistance`; otherwise there is none. It stands on the open line, and only where a train has no other way to the
+signal.
 
 | Name | Default | Meaning |
 |---|---|---|
@@ -162,17 +194,18 @@ These are in `Rulebooks/BnOStyleHeads` and `Rulebooks/PRRStyleHeads`, two files 
 in the options: the `signalType` of the selected rulebook picks one. To change their aspects, edit the file and restart the game.
 A file with an error is replaced by the built-in one, and the options say where the error is.
 
-PRR files are written like any rulebook. On a head, `R` is the level lamps (on a lower head the centre lamp), `Y` the "/" lamps,
+PRR files are written like any rulebook and may give any head any light. Their models are `mast1`, `mast2`, `dwarf1` (the small
+"pot" dwarf) and `dwarf2` (two sets of lamps on a backboard). There is no `mast3` in them now, but one would work. On a head, `R` is the level lamps (on a lower head the centre lamp), `Y` the "/" lamps,
 `G` the upright ones and `L` the "\\" ones.
 
 B&O files have one `mast` and one `dwarf` set, and a `distant` one with `mast`. Every row of the signalling type is required. A
 row is the light of the main head, then the lit marker lamps: `T` above or `B` below the head, then `L`, `M` or `R`, such as
-`["G", "TM"]`.
+`["G", "TM"]`. The right marker lamps are yellow, the others lunar.
 
 ## Multiplayer
 
-The host's rulebook applies to everyone. A player who does not have the file sees `test`, with a note in the options. Give
-everyone the same file.
+The host's rulebook applies to everyone, and a player who does not have the file sees `test`. Rulebooks with the same name should
+be the same on every machine. See [Using the mod](Using-the-mod.md#multiplayer).
 
 ## Shipping a rulebook with the mod
 

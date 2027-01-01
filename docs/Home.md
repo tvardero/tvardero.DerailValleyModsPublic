@@ -4,7 +4,9 @@
 
 User guide:
 
+- [Using the mod](Using-the-mod.md): options, signs, multiplayer and debugging
 - [Reading signals](Reading-signals.md): what the indications mean and how signals behave
+- [Where signals stand](Signal-placement.md): how signals are placed
 - [Signals by the `test` rulebook](Rulebook-test.md): multi-chamber, searchlight and semaphore signals
 - [B&O signals](Rulebook-BnO.md): colour position light
 - [PRR signals](Rulebook-PRR.md): position light and colour position light
@@ -12,6 +14,7 @@ User guide:
 Developer guide:
 
 - [Adding a rulebook](Adding-a-rulebook.md)
+- [Contributing](Contributing.md): releases, code style and AI usage
 
 ## Reference
 

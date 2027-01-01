@@ -34,7 +34,7 @@ A signal in front of an occupied block shows stop. To pass it, reserve its route
 DV Signals). It then shows restricting until the reservation runs out.
 
 Only signals at stations, and those in front of them, can show restricting. The others stay at stop while their block is
-occupied, reserved or not.
+occupied, reserved or not, and have no lens for restricting.
 
 ## Other reasons for stop
 
@@ -45,7 +45,8 @@ occupied, reserved or not.
 ## Signal heads differ
 
 Each signal is built only for the routes it has. A signal with no diverging route usually has one head, and lenses that could
-never light are left out. A head that would only ever show red is left off.
+never light are left out (B&O signals get covers over them), and so is a head or marker lamp for a kind of route the signal does
+not have. A head that would only ever show red is left off.
 
 ## Distant signals
 

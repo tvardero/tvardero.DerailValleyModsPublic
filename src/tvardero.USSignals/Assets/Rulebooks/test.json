@@ -2,7 +2,7 @@
   // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
   "name": "test",
   "signalType": "route",
-  // Where signals stand. Lengths and distances in metres, read when a save is loaded. The README says what each is.
+  // Where signals stand. Lengths and distances in metres, read when a save is loaded. The wiki page "Adding a rulebook" says what each is.
   "signalPlacementVariables": {
     "trainLength": 200,
     "maxDistantDistance": 800,
