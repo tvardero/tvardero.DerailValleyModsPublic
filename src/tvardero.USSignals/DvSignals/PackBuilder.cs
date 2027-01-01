@@ -9,7 +9,10 @@ namespace tvardero.USSignals.DvSignals;
 /// <summary>Builds the DV Signals pack in code: the same thing its Unity exporter would put in an asset bundle.</summary>
 internal static class PackBuilder
 {
-    private const float TRACK_OFFSET = -2f; // negative is the right side of the track
+    /// <summary>From the middle of the track to a signal, in metres.</summary>
+    public const float TrackDistance = 2f;
+
+    private const float TRACK_OFFSET = -TrackDistance; // negative is the right side of the track
     private const int LASER_POINTER_LAYER = 15; // the comms radio looks for signals here
 
     private static readonly string[] Stops = [SpurStop.ID, CrossingStop.ID, "STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];

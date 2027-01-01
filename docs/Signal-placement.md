@@ -34,4 +34,6 @@ defaults: a rulebook can change them with its [placement variables](Adding-a-rul
   "-LP"). With the Passenger Jobs mod, its platforms count too, rural stations included (read from the mod's station list, so
   updates and custom stations carry over). In multiplayer the host's list counts for everyone. Everything else has dwarfs. Where no
   mast fits, a dwarf is used.
+- In a tunnel a mast signal has no mast: its heads hang at half their height from a bracket on the wall. Tunnels are found
+  once the player is within 300 m. Dwarfs stay on the ground.
 - There are no intermediate block signals yet.

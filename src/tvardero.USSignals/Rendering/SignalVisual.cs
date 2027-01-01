@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Signals.Common;
 using Signals.Common.Aspects;
 using tvardero.USSignals.DvSignals;
+using tvardero.USSignals.Hud;
 using tvardero.USSignals.Placement;
 using UnityEngine;
 using UnityModManagerNet;
@@ -15,6 +16,8 @@ internal sealed class SignalVisual : MonoBehaviour
     private const float ACTIVE_DISTANCE = 2000f;
     private const float RUST_DISTANCE = 80f;
     private const float SLEEP_INTERVAL = 0.5f;
+    private const float PROBE_DISTANCE = 300f; // the game loads tunnels only around the player
+    private const float PROBE_INTERVAL = 2f;
 
     private static readonly HashSet<SignalVisual> Alive = [];
     private static Settings _settings = null!;
@@ -46,6 +49,12 @@ internal sealed class SignalVisual : MonoBehaviour
     private Indication _indication = Indication.Stop;
     private float _wakeAt;
     private bool _snap = true;
+
+    /// <summary>How far the wall of the tunnel is from the middle of the track, if the signal is in one.</summary>
+    private float? _wall;
+
+    private float _probeAt;
+    private bool _probeLogged;
 
     /// <summary>
     /// Nothing is left out unless DV Signals tells diverging routes as we do, or it could ask for a lamp that is not there. A
@@ -166,6 +175,7 @@ internal sealed class SignalVisual : MonoBehaviour
             SetHoverImages(_style);
             // +X is towards the track.
             _view.transform.localPosition = Vector3.left * _style.ExtraTrackDistance;
+            if (_wall is { } wall) MountOnWall(wall);
             AddLevelsOfDetail(_view, _style.Parts);
             _snap = true;
         }
@@ -174,6 +184,43 @@ internal sealed class SignalVisual : MonoBehaviour
             _style = null;
             _logger.LogException("Signal model", e);
         }
+    }
+
+    private void MountOnWall(float wall)
+    {
+        // Into the rock, within the length of a bracket.
+        var reach = Mathf.Clamp(wall - PackBuilder.TrackDistance - _style!.ExtraTrackDistance + 0.2f, 1f, 2f);
+        if (_style.MountOnWall(reach) is not { } height) return;
+
+        // Where the player points to see what the signal shows.
+        var box = GetComponent<BoxCollider>();
+        box.center = new Vector3(box.center.x, height, box.center.z);
+        box.size = new Vector3(box.size.x, height * 2f, box.size.z);
+    }
+
+    /// <summary>Tunnels are only there to be found once the player is near.</summary>
+    private void Probe(float distance)
+    {
+        if (_wall != null || Dwarf || distance > PROBE_DISTANCE || Time.unscaledTime < _probeAt) return;
+        _probeAt = Time.unscaledTime + PROBE_INTERVAL;
+
+        var aside = Vector3.ProjectOnPlane(-transform.right, Vector3.up).normalized;
+        var along = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        var track = transform.position - aside * PackBuilder.TrackDistance;
+        var inside = TunnelProbe.Check(track, along, aside, out var wall, out var found);
+
+        // Once for each signal with something above it, to tell what the game has there.
+        if (found.Length > 0 && !_probeLogged)
+        {
+            _probeLogged = true;
+            var name = GetComponent<HudLabel>()?.Text;
+            _logger.Log($"Signal {name} {(inside ? "is" : "is not")} in a tunnel: {found}, wall at {wall:0.0} m.");
+        }
+
+        if (!inside) return;
+        _wall = wall;
+        Build();
+        RefreshHighlight();
     }
 
     /// <summary>DV Signals reads the image of the current aspect when the player points at the signal.</summary>
@@ -245,6 +292,8 @@ internal sealed class SignalVisual : MonoBehaviour
 
         var eye = camera.transform.position;
         var distance = Vector3.Distance(eye, transform.position);
+        Probe(distance);
+        if (_style == null) return;
         if (distance > ACTIVE_DISTANCE)
         {
             // Put out of sight signals in order once, then leave them alone for a while.
