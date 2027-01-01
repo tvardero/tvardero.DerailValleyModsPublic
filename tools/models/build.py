@@ -708,10 +708,14 @@ def build_arm(kind,aspects,dim,k,tag=''):
         blade(p,kind,x0,L,w)
         o=p.finish(f'Arm{"_"+tag if tag else ""}_LOD{q}',arm_mats(aspects)); o.location=PIVOT
 def motor_case(p,ya,z,k):
-    """Cast motor housing on the mast, behind the pivot and above the lamp: rounded top, bolted door at the back."""
+    """Cast motor housing on the mast, behind the pivot and above the lamp: rounded top, bolted door at the back,
+    and a side extension that reaches out over the lamp."""
     n={0:32,1:16,2:10}[p.q]; w=.13*k; z0=z-.07*k; zc=z+.09*k; y0=ya+.016; y1=MAST_R+.05*k
     def outline(i): return hull([(s*(w-.025*k),z0+.025*k,.025*k-i) for s in(-1,1)]+[(0,zc,w-i)],n)
     extrude(p,outline(0),[],y0,y1,BLACK)
+    lx=polar(SEMA[0]*k if k==1 else SEMA_DWARF[0],LAMP_DEG)[0]; x1=lx+(.10 if k==1 else .09); r=.04*k
+    side=hull([(0,z0+r,r),(x1-r,z0+r,r),(0,zc-r,r),(x1-r,zc-r,r)],n)
+    extrude(p,side,[],y0+.004,y1-.035*k,BLACK)                                # over the lamp
     for a,b in((y0+.02,y0+.045),(y1-.045,y1-.02)):                          # raised ribs
         extrude(p,outline(-.008*k),[],a,b,BLACK)
     if p.q<2: extrude(p,outline(.018*k),[],y1,y1+.018,BLACK)                  # door
