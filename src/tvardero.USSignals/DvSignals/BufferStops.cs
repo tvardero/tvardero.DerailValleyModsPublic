@@ -2,21 +2,20 @@ using UnityEngine;
 
 namespace tvardero.USSignals.DvSignals;
 
-/// <summary>
-/// The game's buffer stops, its <c>BufferStop</c> components. DV Signals hangs its buffer stop signals on them, and the PL
-/// Signals pack its track end sign, so their transforms say where the beam is: at the track's middle, with the forward axis
-/// towards the train, and the beam's front a fixed way along it.
-/// </summary>
+/// <summary>The game's buffer stops, its <c>BufferStop</c> components.</summary>
 internal sealed class BufferStops
 {
     /// <summary>
-    /// From a buffer stop's origin to the front of its beam, along its forward axis. Taken from where the PL Signals pack (MIT,
-    /// github.com/Fuggschen/dv-PLSignals) stands its Z1 sign against the beam.
+    /// From a buffer stop's origin to the front of its beam, towards the train. The PL Signals pack (MIT,
+    /// github.com/Fuggschen/dv-PLSignals) hangs its signs on the stop this far along its forward axis.
     /// </summary>
-    private static readonly Vector3 BeamFront = new(0f, 0f, 2.26f);
+    public const float BEAM_FRONT = 2.26f;
 
-    /// <summary>How far from a dead end the origin of its buffer stop can be.</summary>
-    private const float REACH = 5f;
+    /// <summary>How far from a dead end, along and across the track, the origin of its buffer stop can be.</summary>
+    private const float ALONG = 6f;
+
+    private const float ACROSS = 2f;
+    private const float HEIGHT = 3f;
 
     private readonly Component[] _stops;
 
@@ -24,23 +23,38 @@ internal sealed class BufferStops
 
     public int Count => _stops.Length;
 
+    /// <summary>Also those that are switched off, as the game does with what is far from the player.</summary>
     public static BufferStops Read() =>
-        new(UnityEngine.Object.FindObjectsOfType(Reflect.Find("BufferStop")).Cast<Component>().ToArray());
+        new(Resources.FindObjectsOfTypeAll(Reflect.Find("BufferStop"))
+                     .Cast<Component>()
+                     // Not the prefabs they are made from, which are in no scene.
+                     .Where(stop => stop.gameObject.scene.IsValid())
+                     .ToArray());
 
     /// <summary>
     /// How far before the dead end the front of its buffer stop's beam is, negative if it is beyond the end, or null if there
-    /// is no buffer stop.
+    /// is no buffer stop. <paramref name="what" /> says what was found, for the log.
     /// </summary>
     /// <param name="end">The middle of the track at the dead end.</param>
     /// <param name="away">Level and of length 1, from the end back along the track.</param>
-    public double? Front(Vector3 end, Vector3 away)
+    public double? Front(Vector3 end, Vector3 away, out string what)
     {
-        var nearest = _stops.Where(stop => Vector3.Dot(stop.transform.forward, away) > 0.7f)
-                            .OrderBy(stop => (stop.transform.position - end).sqrMagnitude)
-                            .FirstOrDefault();
+        var across = new Vector3(away.z, 0f, -away.x);
+        var nearest = _stops.OrderBy(stop => (stop.transform.position - end).sqrMagnitude).FirstOrDefault();
+        if (nearest == null)
+        {
+            what = "the world has no buffer stops";
+            return null;
+        }
 
-        if (nearest == null || Vector3.Distance(nearest.transform.position, end) > REACH) return null;
+        var offset = nearest.transform.position - end;
+        var along = Vector3.Dot(offset, away);
+        var side = Vector3.Dot(offset, across);
+        var matches = Math.Abs(along) <= ALONG && Math.Abs(side) <= ACROSS && Math.Abs(offset.y) <= HEIGHT;
 
-        return Vector3.Dot(nearest.transform.TransformPoint(BeamFront) - end, away);
+        // The way the stop itself faces is only logged: the track says where the train comes from.
+        what = $"{(matches ? "buffer stop" : "no buffer stop here, the nearest is")} '{nearest.name}' "
+               + $"{along:F2} m back, {side:F2} m aside, {offset.y:F2} m up, facing {Vector3.Dot(nearest.transform.forward, away):F2}";
+        return matches ? along + BEAM_FRONT : null;
     }
 }

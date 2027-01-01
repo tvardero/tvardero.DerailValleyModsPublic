@@ -47,8 +47,11 @@ internal sealed class SignPlanner
     /// <summary>How far back from there, or from the signal, to look for room.</summary>
     private const double YARD_LIMIT_SEARCH = 40.0;
 
-    /// <summary>How far before the end a track end sign stands, where there is no buffer stop to stand in front of.</summary>
-    private const double BEFORE_END = 0.5;
+    /// <summary>
+    /// How far before the end a track end sign stands, unless a buffer stop says otherwise. A little farther than where the
+    /// beam of a buffer stop at the end of the rails is, so that a stop the mod does not recognise is not in the way.
+    /// </summary>
+    private const double BEFORE_END = 2.4;
 
     /// <summary>How much of the track before a dead end is kept with its sign.</summary>
     private const double KEPT_FROM_END = 30.0;
