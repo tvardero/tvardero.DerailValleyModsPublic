@@ -8,6 +8,7 @@
     "mast": {
       "Stop": ["R"],
       "Clear": ["G", "TM"],
+      "AdvanceApproach": ["FG", "TM"],
       "Approach": ["Y", "TM"],
       "ApproachDiverging": ["G", "TL"],
       "DivergingClear": ["G", "BM"],
@@ -18,12 +19,22 @@
     "dwarf": {
       "Stop": ["R"],
       "Clear": ["G", "TM"],
+      "AdvanceApproach": ["FG", "TM"],
       "Approach": ["Y", "TM"],
       "ApproachDiverging": ["G", "TL"],
       "DivergingClear": ["G", "BM"],
       "DivergingApproach": ["Y", "BM"],
       "DivergingApproachDiverging": ["G", "BL"],
       "Restricting": ["L"]
+    }
+  },
+  "abs": {
+    "mast": {
+      "StopAndProceed": ["R"],
+      "Clear": ["G", "TM"],
+      "AdvanceApproach": ["FG", "TM"],
+      "ApproachDiverging": ["G", "TL"],
+      "Approach": ["Y", "TM"]
     }
   },
   "distant": {

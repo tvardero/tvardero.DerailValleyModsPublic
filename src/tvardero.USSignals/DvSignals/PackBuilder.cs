@@ -17,13 +17,18 @@ internal static class PackBuilder
     private const int LASER_POINTER_LAYER = 15; // the comms radio looks for signals here
 
     private static readonly string[] Stops = [SpurStopPatch.ID, CrossingStopPatch.ID, "STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
-    private static readonly string[] NextStops = [..Stops, "RESTRICTING"];
+    private static readonly string[] NextStops = [..Stops, "RESTRICTING", AbsBlocks.STOP];
     private static readonly string[] NextDiverging = ["DIVERGING_CLEAR", "DIVERGING_APPROACH", "DIVERGING_APPROACH_DIVERGING"];
 
     // The signals that never show restricting. A pack has no place for them.
     private static (SignalControllerDefinition Single, SignalControllerDefinition TwoRoutes, SignalControllerDefinition Dwarf) _stopping;
 
     private static SignalControllerDefinition _distant = null!;
+
+    private static SignalControllerDefinition _intermediate = null!;
+
+    /// <summary>The intermediate block signal, which a pack has no field for.</summary>
+    public static SignalControllerDefinition Intermediate => _intermediate;
 
     /// <summary>The distant signal. A pack's own field for it would have DV Signals place distants by its rules.</summary>
     public static SignalControllerDefinition Distant => _distant;
@@ -48,6 +53,7 @@ internal static class PackBuilder
         _stopping = (Controller(holder.transform, false, 1, false), Controller(holder.transform, false, 2, false),
             Controller(holder.transform, true, 2, false));
         _distant = DistantController(holder.transform);
+        _intermediate = IntermediateController(holder.transform);
 
         var pack = ScriptableObject.CreateInstance<SignalPack>();
         pack.name = info.Id;
@@ -120,6 +126,35 @@ internal static class PackBuilder
         return controller;
     }
 
+    /// <summary>Shows what <see cref="AbsBlocks" /> says. <see cref="AbsPatch" /> answers for all but clear.</summary>
+    private static SignalControllerDefinition IntermediateController(Transform holder)
+    {
+        var controller = Child(holder.gameObject, "US intermediate").AddComponent<SignalControllerDefinition>();
+        controller.Offset = TRACK_OFFSET;
+        var signal = Signal(controller, false, 1);
+
+        signal.definition.Aspects =
+        [
+            // Not among the stops that forbid passing: a train may pass it at restricted speed after stopping.
+            Never(signal, AbsBlocks.STOP, Indication.StopAndProceed),
+            Never(signal, AbsBlocks.DIVERGING, Indication.ApproachDiverging),
+            Never(signal, AbsBlocks.APPROACH, Indication.Approach),
+            Never(signal, AbsBlocks.ADVANCE, Indication.AdvanceApproach),
+            Aspect<AlwaysActiveAspectDefinition>(signal, "CLEAR", Indication.Clear),
+        ];
+        controller.Signals = [signal.definition];
+        return controller;
+    }
+
+    /// <summary>A combination of nothing, which is never met without a patch.</summary>
+    private static AspectBaseDefinition Never((SignalDefinition definition, SignalVisual visual) signal, string id,
+                                              Indication indication) =>
+        Aspect<CombinationAspectDefinition>(signal, id, indication, a =>
+        {
+            a.Any = true;
+            a.Conditions = [];
+        });
+
     /// <summary>Follows the signal it announces, which DV Signals gives it as its next one.</summary>
     private static SignalControllerDefinition DistantController(Transform holder)
     {
@@ -132,7 +167,7 @@ internal static class PackBuilder
         [
             Next(signal, "DISTANT_RESTRICTING", Indication.ApproachRestricting, "RESTRICTING"),
             Next(signal, "DISTANT_DIVERGING", Indication.ApproachDiverging, NextDiverging),
-            Next(signal, "DISTANT_CLEAR", Indication.ApproachClear, "CLEAR", "APPROACH", "APPROACH_DIVERGING"),
+            Next(signal, "DISTANT_CLEAR", Indication.ApproachClear, "CLEAR", "APPROACH", "APPROACH_DIVERGING", AbsBlocks.ADVANCE),
             // Stop, and anything unknown.
             Aspect<AlwaysActiveAspectDefinition>(signal, "DISTANT_APPROACH", Indication.Approach),
         ];
@@ -173,6 +208,9 @@ internal static class PackBuilder
         approachDiverging.Id = "APPROACH_DIVERGING";
         Mark(signal.visual, approachDiverging, Indication.ApproachDiverging);
         aspects.Add(approachDiverging);
+
+        // In front of four state blocks. Never met until AbsPatch answers for it.
+        aspects.Add(Never(signal, AbsBlocks.ADVANCE, Indication.AdvanceApproach));
 
         aspects.Add(Aspect<AlwaysActiveAspectDefinition>(signal, "CLEAR", Indication.Clear));
         return aspects;

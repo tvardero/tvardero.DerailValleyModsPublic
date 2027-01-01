@@ -37,9 +37,9 @@ internal sealed class Rulebook
     private const string APPROACH = "Approach";
     private const string STOP = "Stop";
     private const string RESTRICTING = "Restricting";
+    private const string STOP_AND_PROCEED = "StopAndProceed";
 
-    // The sets are grouped by the role of the signal. Intermediate signals have rules still to come, so their group is not
-    // read.
+    // The sets are grouped by the role of the signal.
     private const string CONTROL_POINT = "controlPoint";
     private const string ABS = "abs";
     private const string DISTANT = "distant";
@@ -48,6 +48,12 @@ internal sealed class Rulebook
     private static readonly string[] DistantSpeedAspects =
     [
         "ApproachClear", "ApproachLimited", "ApproachMedium", "ApproachSlow", "ApproachRestricting", "ApproachDiverging", APPROACH,
+    ];
+
+    // What an intermediate signal shows with speed signalling. Approach[Speed] is for the last one before a diverging route.
+    private static readonly string[] IntermediateSpeedAspects =
+    [
+        CLEAR, nameof(Indication.AdvanceApproach), "ApproachLimited", "ApproachMedium", "ApproachSlow", APPROACH, STOP_AND_PROCEED,
     ];
 
     // Names for speed signalling: the speed at this signal, then what the next one calls for, such as "MediumApproachMedium".
@@ -65,6 +71,8 @@ internal sealed class Rulebook
 
     private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> _distants = [];
 
+    private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> _intermediates = [];
+
     /// <summary>What the options list the rulebook as.</summary>
     public string Name { get; private set; } = "";
 
@@ -75,8 +83,8 @@ internal sealed class Rulebook
     /// <summary>Whether distant signals are wanted: the file has their group.</summary>
     public bool HasDistant => _distants.Count > 0;
 
-    /// <summary>Whether intermediate block signals are wanted: the file has their group. Nothing places them yet.</summary>
-    public bool HasAbs { get; private set; }
+    /// <summary>Whether intermediate block signals are wanted: the file has their group.</summary>
+    public bool HasAbs => _intermediates.Count > 0;
 
     /// <summary>Whether signals can follow this rulebook yet.</summary>
     public bool Usable => Type != SignallingType.Speed;
@@ -90,7 +98,6 @@ internal sealed class Rulebook
 
         OnlyKeys(root, NAME, SIGNAL_TYPE, VARIABLES, CONTROL_POINT, ABS, DISTANT);
         if (root[VARIABLES] != null) rulebook.Variables = ReadVariables(Object(root, VARIABLES));
-        rulebook.HasAbs = root[ABS] != null;
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
         var sets = Object(root, CONTROL_POINT);
@@ -107,13 +114,18 @@ internal sealed class Rulebook
         if (!rulebook._models.Any(m => m.Type.IsDwarf())) throw Error(sets, "there is no dwarf model");
 
         if (root[DISTANT] != null) rulebook.ReadDistants(Object(root, DISTANT));
+        if (root[ABS] != null) rulebook.ReadIntermediates(Object(root, ABS));
+        // Placement has to know too, and so do multiplayer clients, which are sent the variables.
+        rulebook.Variables = rulebook.Variables with { Intermediates = rulebook.HasAbs };
 
         return rulebook;
     }
 
     private static SignalPlacementVariables ReadVariables(JObject set)
     {
-        var properties = typeof(SignalPlacementVariables).GetProperties().Where(p => p.CanWrite).ToDictionary(p => Key(p.Name));
+        var properties = typeof(SignalPlacementVariables).GetProperties()
+                                                         .Where(p => p.CanWrite && p.Name != nameof(SignalPlacementVariables.Intermediates))
+                                                         .ToDictionary(p => Key(p.Name));
         OnlyKeys(set, properties.Keys.Concat(SignalPlacementVariables.Retired).ToArray());
 
         var variables = new SignalPlacementVariables();
@@ -127,6 +139,8 @@ internal sealed class Rulebook
             if (number <= 0.0) throw Error(entry.Value, $"expected a {(whole ? "whole number" : "number")} above zero");
             property.SetValue(variables, Convert.ChangeType(number, property.PropertyType));
         }
+
+        if (variables.AbsStates is not (3 or 4)) throw Error(set, $"{Key(nameof(variables.AbsStates))} must be 3 or 4");
 
         return variables.MinDistantDistance <= variables.MaxDistantDistance
             ? variables
@@ -156,6 +170,52 @@ internal sealed class Rulebook
         if (_distants.Count == 0) throw Error(sets, "there is no mast model");
     }
 
+    /// <summary>
+    /// Intermediate signals are masts only. Every model needs Clear, Approach and StopAndProceed, and with four state block
+    /// signalling AdvanceApproach too.
+    /// </summary>
+    private void ReadIntermediates(JObject sets)
+    {
+        var types = ((SignalType[])Enum.GetValues(typeof(SignalType))).Where(t => !t.IsDwarf()).ToArray();
+        OnlyKeys(sets, types.Select(t => t.Key()).ToArray());
+
+        foreach (var model in sets.Properties())
+        {
+            var type = types.First(t => t.Key() == model.Name);
+            var set = Object(sets, model.Name);
+            var names = IntermediateRowNames(Type);
+            OnlyKeys(set, names);
+            string[] required = Variables.AbsStates == 4
+                ? [CLEAR, nameof(Indication.AdvanceApproach), APPROACH, STOP_AND_PROCEED]
+                : [CLEAR, APPROACH, STOP_AND_PROCEED];
+            foreach (var name in required)
+                if (set[name] == null) throw Error(set, $"there is no {name}");
+            var shownAs = new Dictionary<string, string>();
+            _intermediates.Add((type, Rows(set, names, token => Lights(token, type.Heads()), shownAs), shownAs));
+        }
+
+        if (_intermediates.Count == 0) throw Error(sets, "there is no mast model");
+    }
+
+    /// <summary>
+    /// The model an intermediate signal is built as: the first with a row for everything it can show, or else the first with all
+    /// but ApproachDiverging, which then shows Approach.
+    /// </summary>
+    public ModelChoice ChooseIntermediate(IEnumerable<Indication> possible)
+    {
+        var needed = possible.Select(i => RowName(Type, i)).Distinct().ToArray();
+
+        foreach (var model in _intermediates)
+            if (needed.All(model.Rows.ContainsKey))
+                return new ModelChoice(model.Type);
+
+        foreach (var model in _intermediates)
+            if (needed.All(n => n == nameof(Indication.ApproachDiverging) || model.Rows.ContainsKey(n)))
+                return new ModelChoice(model.Type);
+
+        return new ModelChoice(_intermediates[0].Type);
+    }
+
     /// <summary>The model a distant signal is built as, chosen as for <see cref="Choose" />.</summary>
     public ModelChoice ChooseDistant(IEnumerable<Indication> possible)
     {
@@ -176,7 +236,8 @@ internal sealed class Rulebook
     /// <param name="possible">What a signal here can ever show.</param>
     public ModelChoice Choose(bool dwarf, IEnumerable<Indication> possible)
     {
-        var needed = possible.Select(i => RowName(Type, i)).Distinct().ToArray();
+        // A model without AdvanceApproach shows Approach for it, so it decides nothing.
+        var needed = possible.Where(i => i != Indication.AdvanceApproach).Select(i => RowName(Type, i)).Distinct().ToArray();
         var models = _models.Where(m => m.Type.IsDwarf() == dwarf).ToArray();
 
         foreach (var model in models)
@@ -226,12 +287,29 @@ internal sealed class Rulebook
     }
 
     /// <summary>What each head of a model shows, from the top.</summary>
-    public HeadState[] Show(SignalType type, Indication indication, bool distant = false) =>
-        (distant ? _distants : _models).First(m => m.Type == type).Rows[RowName(Type, indication, distant)];
+    public HeadState[] Show(SignalType type, Indication indication, SignalGroup group = SignalGroup.ControlPoint) =>
+        Find(type, indication, group, out var row).Rows[row];
 
     /// <summary>The name of the aspect a model shows for an indication: another one than asked for if its row points there.</summary>
-    public string ShownName(SignalType type, Indication indication, bool distant = false) =>
-        (distant ? _distants : _models).First(m => m.Type == type).ShownAs[RowName(Type, indication, distant)];
+    public string ShownName(SignalType type, Indication indication, SignalGroup group = SignalGroup.ControlPoint) =>
+        Find(type, indication, group, out var row).ShownAs[row];
+
+    private (SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs) Find(
+        SignalType type, Indication indication, SignalGroup group, out string row)
+    {
+        var models = group switch
+        {
+            SignalGroup.Distant => _distants,
+            SignalGroup.Intermediate => _intermediates,
+            _ => _models,
+        };
+        var model = models.First(m => m.Type == type);
+        row = RowName(Type, indication, group == SignalGroup.Distant);
+        // The rows a model may be without.
+        if (!model.Rows.ContainsKey(row) && indication is Indication.AdvanceApproach or Indication.ApproachDiverging)
+            row = APPROACH;
+        return model;
+    }
 
     /// <summary>The name of the row for an indication.</summary>
     public static string RowName(SignallingType type, Indication indication, bool distant = false) => type != SignallingType.None
@@ -249,11 +327,22 @@ internal sealed class Rulebook
     /// <summary>The rows a set of the signalling type may have.</summary>
     public static string[] RowNames(SignallingType type) => type switch
     {
-        SignallingType.None => [CLEAR, APPROACH, STOP, RESTRICTING],
+        SignallingType.None => [CLEAR, nameof(Indication.AdvanceApproach), APPROACH, STOP, RESTRICTING],
         SignallingType.Speed => SpeedAspects,
         _ => Enum.GetNames(typeof(Indication))
-                 .Except([nameof(Indication.ApproachClear), nameof(Indication.ApproachRestricting)])
+                 .Except([nameof(Indication.ApproachClear), nameof(Indication.ApproachRestricting), STOP_AND_PROCEED])
                  .ToArray(),
+    };
+
+    /// <summary>The rows an intermediate set of the signalling type may have.</summary>
+    public static string[] IntermediateRowNames(SignallingType type) => type switch
+    {
+        SignallingType.None => [CLEAR, nameof(Indication.AdvanceApproach), APPROACH, STOP_AND_PROCEED],
+        SignallingType.Speed => IntermediateSpeedAspects,
+        _ =>
+        [
+            CLEAR, nameof(Indication.AdvanceApproach), nameof(Indication.ApproachDiverging), APPROACH, STOP_AND_PROCEED,
+        ],
     };
 
     /// <summary>The rows a distant set of the signalling type may have.</summary>

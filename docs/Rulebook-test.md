@@ -26,6 +26,18 @@ The bottom head of a mast is left off where it could only show red, and so is th
 get two heads. A signal with one head shows restricting on it. [B&O](Rulebook-BnO.md) tells of a diverging next signal with its
 left marker lamps.
 
+## Intermediate signals
+
+| Indication | One head | Two heads |
+|---|---|---|
+| Clear | G | G R |
+| Advance approach | flashing G | flashing G, R |
+| Approach diverging | | Y G |
+| Approach | Y | Y R |
+| Stop and proceed | R | R R |
+
+`test` uses four state block signalling.
+
 ## Distant signals
 
 | Indication | Light | Multi-chamber and searchlight | Semaphore |

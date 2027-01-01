@@ -81,7 +81,7 @@ An unknown name anywhere in the file is an error.
 | `controlPoint` | Required. The signals at switches. |
 | `distant` | Optional. Without it there are no distant signals. |
 | `signalPlacementVariables` | Optional. [Where signals stand](#placement-variables). |
-| `abs` | Reserved for intermediate signals. Not read yet. |
+| `abs` | Optional. Intermediate block signals. Without it there are none. |
 
 ### Signalling types
 
@@ -113,11 +113,17 @@ speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then w
 ### Models
 
 `controlPoint` holds `mast1`, `mast2`, `mast3`, `dwarf1` and `dwarf2`, the number being the count of heads. At least one mast
-and one dwarf are needed. `distant` holds `mast1`, `mast2` and `mast3`.
+and one dwarf are needed. `distant` and `abs` hold `mast1`, `mast2` and `mast3`.
+
+An `abs` set needs `Clear`, `Approach` and `StopAndProceed`, and with `absStates` 4 `AdvanceApproach`. With `route` it may have
+`ApproachDiverging`, shown by the last intermediate signal before a diverging route; without it that signal shows approach. The
+names for `speed` are `ApproachLimited`, `ApproachMedium` and `ApproachSlow` in its place.
+
+A `controlPoint` set may have `AdvanceApproach`, shown in front of a line with intermediate signals with `absStates` 4. Without
+it the signal shows `Approach` then.
 
 Every `controlPoint` set needs `Stop`, and every `distant` set needs `Approach`. The other rows a model has decide where it is
-used. Sets are reached by group, model and aspect name, such as `controlPoint.mast1.Approach`. The `abs` group is reserved for
-intermediate signals: its contents are not read, and no such signals are built.
+used. Sets are reached by group, model and aspect name, such as `controlPoint.mast1.Approach`.
 
 A distant's rows say what the next signal shows. A next signal at clear or approach is `ApproachClear`, at a diverging aspect
 `ApproachDiverging`, and at stop `Approach`. A distant never shows stop and ends no block. A D plate below its head marks it.
@@ -162,9 +168,8 @@ A file with an error is not used, and signals show `test`. The mod's options and
 Lengths and distances are in metres. A missing one has its default. Changes apply when a save is loaded. The rules they belong
 to are in [Where signals stand](Signal-placement.md).
 
-A distant stands `maxDistantDistance` before its signal, or closer where the signal before leaves less room, down to
-`minDistantDistance`; otherwise there is none. It stands on the open line, and only where a train has no other way to the
-signal.
+How these decide blocks, distants and intermediate signals is in
+[Where signals stand](Signal-placement.md#blocks-distants-and-intermediate-signals).
 
 | Name | Default | Meaning |
 |---|---|---|
@@ -177,9 +182,9 @@ signal.
 | `dwarfOffset` | 0.1 | The same for a dwarf. |
 | `mastWidth` | 0.61 | The width of a mast with its head. |
 | `dwarfWidth` | 0.23 | The width of a dwarf. |
-| `maxDistantDistance` | 800 | How far before its signal a distant stands, if there is room. |
-| `minDistantDistance` | 400 | The closest a distant may move to its signal where there is less room. |
-| `distantSwitchGap` | 100 | Track kept between a distant and the switch behind which the signal before it stands. |
+| `maxDistantDistance` | 600 | How far before its signal a distant stands, if there is room. |
+| `minDistantDistance` | 200 | The closest a distant may be to its signal, and to any signal behind it. |
+| `absStates` | 3 | 3 or 4 state block signalling. |
 
 Names that earlier versions had, such as `signalOffset` or `trackClearance`, are accepted and do nothing.
 

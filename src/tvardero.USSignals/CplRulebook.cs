@@ -27,10 +27,12 @@ internal sealed class CplRulebook
     private readonly Dictionary<string, CplAspect> _mast = [];
     private readonly Dictionary<string, CplAspect> _dwarf = [];
     private readonly Dictionary<string, CplAspect> _distant = [];
+    private readonly Dictionary<string, CplAspect> _intermediate = [];
 
     private readonly Dictionary<string, string> _mastShownAs = [];
     private readonly Dictionary<string, string> _dwarfShownAs = [];
     private readonly Dictionary<string, string> _distantShownAs = [];
+    private readonly Dictionary<string, string> _intermediateShownAs = [];
 
     /// <summary>Whether the file says what distant signals show. Without that, they are not drawn in this style.</summary>
     public bool HasDistant => _distant.Count > 0;
@@ -48,7 +50,7 @@ internal sealed class CplRulebook
         var rulebook = new CplRulebook { Type = Rulebook.ReadType(root) };
         if (rulebook.Type != type) throw Rulebook.Error(root, $"this file is for the signalType \"{type.ToString().ToLowerInvariant()}\"");
 
-        Rulebook.OnlyKeys(root, "name", "signalType", "controlPoint", "distant");
+        Rulebook.OnlyKeys(root, "name", "signalType", "controlPoint", "distant", "abs");
         var models = Rulebook.Object(root, "controlPoint");
         Rulebook.OnlyKeys(models, "mast", "dwarf");
         Read(Rulebook.Object(models, "mast"), rulebook._mast, rulebook._mastShownAs, Rulebook.RowNames(type));
@@ -60,22 +62,55 @@ internal sealed class CplRulebook
             Rulebook.OnlyKeys(distant, "mast");
             Read(Rulebook.Object(distant, "mast"), rulebook._distant, rulebook._distantShownAs, Rulebook.DistantRowNames(type));
         }
+
+        if (root["abs"] != null)
+        {
+            var abs = Rulebook.Object(root, "abs");
+            Rulebook.OnlyKeys(abs, "mast");
+            Read(Rulebook.Object(abs, "mast"), rulebook._intermediate, rulebook._intermediateShownAs,
+                Rulebook.IntermediateRowNames(type));
+        }
         return rulebook;
     }
 
-    public CplAspect Show(bool dwarf, Indication indication, bool distant = false) =>
-        (distant ? _distant : dwarf ? _dwarf : _mast)[Rulebook.RowName(Type, indication, distant)];
+    public CplAspect Show(bool dwarf, Indication indication, SignalGroup group = SignalGroup.ControlPoint)
+    {
+        var rows = Rows(dwarf, indication, group, out var row, out _);
+        return rows[row];
+    }
 
     /// <summary>The name of the aspect shown for an indication, see <see cref="Rulebook.ShownName" />.</summary>
-    public string ShownName(bool dwarf, Indication indication, bool distant = false) =>
-        (distant ? _distantShownAs : dwarf ? _dwarfShownAs : _mastShownAs)[Rulebook.RowName(Type, indication, distant)];
+    public string ShownName(bool dwarf, Indication indication, SignalGroup group = SignalGroup.ControlPoint)
+    {
+        Rows(dwarf, indication, group, out var row, out var shownAs);
+        return shownAs[row];
+    }
+
+    private Dictionary<string, CplAspect> Rows(bool dwarf, Indication indication, SignalGroup group, out string row,
+                                               out Dictionary<string, string> shownAs)
+    {
+        var (rows, names) = group switch
+        {
+            SignalGroup.Distant => (_distant, _distantShownAs),
+            // A file without its own has intermediate signals show what masts do.
+            SignalGroup.Intermediate when _intermediate.Count > 0 => (_intermediate, _intermediateShownAs),
+            _ => dwarf ? (_dwarf, _dwarfShownAs) : (_mast, _mastShownAs),
+        };
+        row = Rulebook.RowName(Type, indication, group == SignalGroup.Distant);
+        if (!rows.ContainsKey(row))
+            row = indication == Indication.StopAndProceed ? nameof(Indication.Stop) : nameof(Indication.Approach);
+        shownAs = names;
+        return rows;
+    }
 
     private static void Read(JObject set, Dictionary<string, CplAspect> rows, Dictionary<string, string> shownAs, string[] names)
     {
         Rulebook.OnlyKeys(set, names);
 
         foreach (var name in names)
-            if (set[name] == null)
+            // These two have an Approach to fall back to.
+            if (set[name] == null && name is not (nameof(Indication.AdvanceApproach) or nameof(Indication.ApproachDiverging)
+                    or "ApproachLimited" or "ApproachMedium" or "ApproachSlow") )
                 throw Rulebook.Error(set, $"there is no {name}");
 
         foreach (var row in Rulebook.Rows(set, names, Aspect, shownAs)) rows.Add(row.Key, row.Value);

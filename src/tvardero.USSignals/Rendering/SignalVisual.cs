@@ -54,6 +54,9 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>How far the wall of the tunnel is from the middle of the track, if the signal is in one.</summary>
     private float? _wall;
 
+    /// <summary>What the number plate of an intermediate signal reads.</summary>
+    private (string Origin, string Number)? _plate;
+
     private float _probeAt;
     private bool _probeLogged;
 
@@ -65,7 +68,7 @@ internal sealed class SignalVisual : MonoBehaviour
     {
         get
         {
-            if (Distant) return _reach;
+            if (Distant || (_reach & RouteReach.Intermediate) != 0) return _reach;
 
             var reach = DivergingRoutesPatch.Patched ? _reach : RouteReach.All & (_reach | ~RouteReach.Restricting);
             return Routes == 1 ? reach & (RouteReach.AnyStraight | RouteReach.Restricting | RouteReach.StraightToDiverging) : reach;
@@ -110,6 +113,9 @@ internal sealed class SignalVisual : MonoBehaviour
         _reach = reach;
         Build();
     }
+
+    /// <summary>Gives an intermediate signal its number plate. Call before <see cref="Limit" />, which builds it.</summary>
+    public void Number(string origin, string number) => _plate = (origin, number);
 
     /// <summary>Makes this distant follow <paramref name="home" />.</summary>
     public void Announce(SignalVisual home, RouteReach reach)
@@ -177,6 +183,7 @@ internal sealed class SignalVisual : MonoBehaviour
             SetHoverImages(_style);
             // +X is towards the track.
             _view.transform.localPosition = Vector3.left * _style.ExtraTrackDistance;
+            if (_plate is var (origin, number)) _style.Number(origin, number);
             if (_wall is { } wall) MountOnWall(wall);
             AddLevelsOfDetail(_view, _style.Parts);
             _snap = true;

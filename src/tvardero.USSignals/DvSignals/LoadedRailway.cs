@@ -20,6 +20,9 @@ internal sealed class LoadedRailway(WorldTracks world, SignalPlan plan, List<obj
 
     private readonly HashSet<object> _spurs = [.. world.Tracks.Where((_, i) => plan.Map.IsSpur(i))];
 
+    /// <summary>The blocks of the open line, once the intermediate signals are placed.</summary>
+    public AbsBlocks? Blocks;
+
     public StationMap Map => Plan.Map;
 
     /// <summary>Whether one of the game's tracks is a spur.</summary>

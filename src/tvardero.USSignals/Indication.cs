@@ -23,6 +23,14 @@ internal enum Indication
 
     /// <summary>Only on distant signals: the next signal is at restricting.</summary>
     ApproachRestricting,
+
+    /// <summary>
+    /// The signal after next asks for a stop. Only with four state block signalling, on an intermediate signal or in front of one.
+    /// </summary>
+    AdvanceApproach,
+
+    /// <summary>Only on intermediate signals: the block is occupied. Pass at restricted speed after stopping.</summary>
+    StopAndProceed,
 }
 
 internal static class Indications
@@ -30,7 +38,16 @@ internal static class Indications
     private static readonly Indication[] All = (Indication[])Enum.GetValues(typeof(Indication));
 
     /// <summary>Whether a signal with these routes can ever show the indication.</summary>
-    public static bool Possible(this RouteReach reach, Indication indication) => (reach & RouteReach.Distant) != 0
+    public static bool Possible(this RouteReach reach, Indication indication) => (reach & RouteReach.Intermediate) != 0
+        // An intermediate signal has no switches of its own, and what it asks for follows from the blocks ahead.
+        ? indication switch
+        {
+            Indication.Clear or Indication.Approach or Indication.StopAndProceed => true,
+            Indication.AdvanceApproach => (reach & RouteReach.FourState) != 0,
+            Indication.ApproachDiverging => (reach & RouteReach.HomeDiverging) != 0,
+            _ => false,
+        }
+        : (reach & RouteReach.Distant) != 0
         // A distant never shows stop: Approach is the most it asks for.
         ? indication switch
         {
@@ -50,6 +67,7 @@ internal static class Indications
         Indication.DivergingApproachDiverging => (reach & RouteReach.DivergingToDiverging) != 0,
         Indication.Restricting => (reach & RouteReach.Restricting) != 0,
         Indication.Stop => true, // any signal can be a stop
+        Indication.AdvanceApproach => (reach & RouteReach.StraightToSignal) != 0,
         _ => false,
     };
 
@@ -63,6 +81,9 @@ internal static class Indications
     {
         if (reach.Possible(indication)) return indication;
         if ((reach & RouteReach.Distant) != 0) return Indication.Approach;
+        if (indication == Indication.AdvanceApproach) return reach.Fit(Indication.Approach);
+        if ((reach & RouteReach.Intermediate) != 0)
+            return indication == Indication.Stop ? Indication.StopAndProceed : Indication.Approach;
         var lower = indication switch
         {
             Indication.Clear or Indication.ApproachDiverging => Indication.Approach,

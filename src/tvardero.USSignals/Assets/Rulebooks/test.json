@@ -13,21 +13,24 @@
     "dwarfOffset": 0.1,
     "mastWidth": 0.61,
     "dwarfWidth": 0.23,
-    "maxDistantDistance": 800,
-    "minDistantDistance": 400,
-    "distantSwitchGap": 100
+    "maxDistantDistance": 600,
+    "minDistantDistance": 200,
+    // 3 or 4 state block signalling.
+    "absStates": 4
   },
   // A signal is built as the first mast or dwarf here that has every aspect it can show.
   "controlPoint": {
     "mast1": {
       "Stop": ["R"],
       "Clear": ["G"],
+      "AdvanceApproach": ["FG"],
       "Approach": ["Y"],
       "Restricting": ["L"]
     },
     "mast2": {
       "Stop": ["R", "R"],
       "Clear": ["G", "R"],
+      "AdvanceApproach": ["FG", "R"],
       "Approach": ["Y", "R"],
       "ApproachDiverging": ["Y", "G"],
       "DivergingClear": ["R", "G"],
@@ -39,6 +42,7 @@
     "mast3": {
       "Stop": ["R", "R", "R"],
       "Clear": ["G", "R", "R"],
+      "AdvanceApproach": ["FG", "R", "R"],
       "Approach": ["Y", "R", "R"],
       "ApproachDiverging": ["Y", "G", "R"],
       "DivergingClear": ["R", "G", "R"],
@@ -49,18 +53,37 @@
     "dwarf1": {
       "Stop": ["R"],
       "Clear": ["G"],
+      "AdvanceApproach": ["FG"],
       "Approach": ["Y"],
       "Restricting": ["L"]
     },
     "dwarf2": {
       "Stop": ["R", "R"],
       "Clear": ["G", "R"],
+      "AdvanceApproach": ["FG", "R"],
       "Approach": ["Y", "R"],
       "ApproachDiverging": ["Y", "G"],
       "DivergingClear": ["R", "G"],
       "DivergingApproach": ["R", "Y"],
       "DivergingApproachDiverging": ["Y", "Y"],
       "Restricting": ["R", "L"]
+    }
+  },
+  // Intermediate block signals, on stretches of open line long enough for three blocks or more. Without this group there are none.
+  "abs": {
+    "mast1": {
+      "StopAndProceed": ["R"],
+      "Clear": ["G"],
+      "AdvanceApproach": ["FG"],
+      "Approach": ["Y"]
+    },
+    // The last one before a signal that has a diverging route.
+    "mast2": {
+      "StopAndProceed": ["R", "R"],
+      "Clear": ["G", "R"],
+      "AdvanceApproach": ["FG", "R"],
+      "ApproachDiverging": ["Y", "G"],
+      "Approach": ["Y", "R"]
     }
   },
   // Distant signals, which say what the next signal shows. Without this group there are none.

@@ -132,7 +132,6 @@ internal static class Rulebooks
         foreach (var rulebook in Loaded)
         {
             if (rulebook.Value.Warning() is { } warning) logger.Warning($"Rulebook {rulebook.Key}: {warning}");
-            if (rulebook.Value.HasAbs) logger.Log($"Rulebook {rulebook.Key}: intermediate block signals are not available yet.");
         }
 
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
@@ -178,6 +177,12 @@ internal static class Rulebooks
 
     /// <summary>The B&amp;O aspects that go with a rulebook. There is no file for speed signalling yet.</summary>
     public static CplRulebook ColourPosition(Rulebook rulebook) => Cpl[OwnType(rulebook)];
+
+    /// <summary>
+    /// The rulebook with the aspects of intermediate signals: the given one, or the built-in one if it has none, as when another
+    /// rulebook was picked after signals were placed.
+    /// </summary>
+    public static Rulebook Intermediates(Rulebook rulebook) => rulebook.HasAbs ? rulebook : _builtIn;
 
     /// <summary>The same for PRR signals.</summary>
     public static Rulebook PositionLight(Rulebook rulebook) => Prr[OwnType(rulebook)];

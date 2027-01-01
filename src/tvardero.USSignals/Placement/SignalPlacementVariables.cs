@@ -34,13 +34,19 @@ internal sealed record SignalPlacementVariables
     public double DwarfWidth { get; init; } = 0.23;
 
     /// <summary>How far before its signal a distant stands, if there is room.</summary>
-    public double MaxDistantDistance { get; init; } = 800;
+    public double MaxDistantDistance { get; init; } = 600;
 
     /// <summary>The closest a distant may move to its signal where there is less room.</summary>
-    public double MinDistantDistance { get; init; } = 400;
+    public double MinDistantDistance { get; init; } = 200;
 
-    /// <summary>Track kept between a distant and the switch behind which the signal before it stands.</summary>
-    public double DistantSwitchGap { get; init; } = 100;
+    /// <summary>
+    /// 3 or 4: how many states block signalling has. With 4, blocks between intermediate signals may be half a minimal block
+    /// long, and AdvanceApproach warns one block earlier.
+    /// </summary>
+    public int AbsStates { get; init; } = 3;
+
+    /// <summary>Whether the rulebook has intermediate signals. Set from its "abs" group, not by name.</summary>
+    public bool Intermediates { get; init; }
 
     /// <summary>How far from the middle of its track a mast stands.</summary>
     public double MastSide => TrainWidth / 2 + MastOffset + MastWidth / 2;
@@ -54,6 +60,6 @@ internal sealed record SignalPlacementVariables
         "signalOffset", "facingSwitchGap", "trailingSwitchGap", "signalSearchLength", "crossingReach", "sharedLeadLength",
         "yardLeadLength", "departureLeadLength", "runTrackLength", "sharedLeadTracks", "handThrownSwitches", "ladderReach",
         "trackClearance", "tightTrackClearance", "squeezedTrackClearance", "squeezedSignalOffset", "mastClearance",
-        "dwarfClearance", "mastExtraDistance",
+        "dwarfClearance", "mastExtraDistance", "distantSwitchGap",
     ];
 }

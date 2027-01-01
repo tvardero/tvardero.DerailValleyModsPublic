@@ -80,10 +80,17 @@ public static class UsSignalPlacer
 
         try
         {
-            var planned = DistantPlanner.Plan(plan);
-            foreach (var distant in planned)
+            var blocks = BlockPlanner.Plan(plan);
+            foreach (var distant in blocks.Distants)
                 builder.AddDistant((IList)distants, distant, reach[distant.Home], names[distant.Home]);
-            _logger.Log($"Placed {planned.Count} distant signals.");
+            _logger.Log($"Placed {blocks.Distants.Count} distant signals.");
+
+            if (LoadedRailway.Current is not { } railway) return;
+            var diverging = blocks.Lines.Select(l => (reach[l.Home] & (RouteReach.Diverging | RouteReach.DivergingToSignal)) != 0)
+                                  .ToArray();
+            var added = builder.AddIntermediates(blocks.Lines, diverging, variables.AbsStates);
+            railway.Blocks = new AbsBlocks(world, builder.Controllers, blocks.Lines, added, variables.AbsStates);
+            _logger.Log($"Placed {blocks.Lines.Sum(l => l.Signals.Count)} intermediate signals on {blocks.Lines.Count} stretches.");
         }
         catch (Exception e)
         {
@@ -329,6 +336,57 @@ public static class UsSignalPlacer
 
             var constructor = _distantController.GetConstructors().Single();
             distants.Add(constructor.Invoke([instance, controller, placement, (float)distant.Distance, false]));
+        }
+
+        /// <summary>
+        /// Intermediate signals. DV Signals knows no blocks inside a track, so to it they are plain controllers without one, and
+        /// <see cref="AbsBlocks" /> says what they show.
+        /// </summary>
+        /// <returns>The game objects' markers, by line and then in the order a train comes to them.</returns>
+        public List<AbsMarker[]> AddIntermediates(List<PlannedLine> lines, bool[] homeDiverging, int states)
+        {
+            var type = Reflect.Find("Signals.Game.Controllers.BasicSignalController");
+            var used = new HashSet<string>();
+            var added = new List<AbsMarker[]>();
+
+            for (var line = 0; line < lines.Count; line++)
+            {
+                var markers = new AbsMarker[lines[line].Signals.Count];
+                for (var k = 0; k < markers.Length; k++)
+                {
+                    var signal = lines[line].Signals[k];
+                    var track = _world.Tracks[signal.Track];
+                    var point = _world.Points[signal.Track].GetValue(signal.Point);
+                    var (instance, placement) = Instantiate(PackBuilder.Intermediate, track, point, signal.Point, signal.AwayIsForward);
+                    var definition = (SignalControllerDefinition)instance;
+                    definition.gameObject.AddComponent<OwnSignal>();
+
+                    var marker = markers[k] = definition.gameObject.AddComponent<AbsMarker>();
+                    (marker.Line, marker.Index) = (line, k);
+
+                    var reach = RouteReach.Intermediate;
+                    if (states == 4) reach |= RouteReach.FourState;
+                    if (k == markers.Length - 1 && homeDiverging[line]) reach |= RouteReach.HomeDiverging;
+
+                    var name = $"{lines[line].Origin} {signal.Number}";
+                    var unique = name;
+                    for (var n = 2; !used.Add(unique); n++) unique = $"{name} ({n})";
+
+                    var visual = definition.GetComponentInChildren<SignalVisual>(true);
+                    visual.Number(lines[line].Origin, signal.Number);
+                    visual.Limit(reach);
+                    visual.gameObject.AddComponent<HudLabel>().Text = unique;
+
+                    var controller = Create(type, instance, placement);
+                    controller.Set("NameOverride", unique);
+                    // There is no block to reserve.
+                    foreach (var made in (IEnumerable)controller.Get("Signals")!) made.Set("AllowReserving", false);
+                }
+
+                added.Add(markers);
+            }
+
+            return added;
         }
 
         /// <summary>Takes back the controllers made so far.</summary>

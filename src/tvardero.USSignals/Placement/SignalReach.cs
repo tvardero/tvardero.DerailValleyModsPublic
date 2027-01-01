@@ -39,6 +39,15 @@ internal enum RouteReach
     /// <summary>A distant whose signal can show restricting.</summary>
     DistantRestricting = 1024,
 
+    /// <summary>An intermediate block signal.</summary>
+    Intermediate = 2048,
+
+    /// <summary>An intermediate signal of four state block signalling.</summary>
+    FourState = 4096,
+
+    /// <summary>An intermediate signal, the last before a signal that has a diverging route.</summary>
+    HomeDiverging = 8192,
+
     AnyStraight = Straight | StraightToSignal,
     All = AnyStraight | Diverging | DivergingToSignal | Restricting | StraightToDiverging | DivergingToDiverging,
     AnyDistant = Distant | DistantClear | DistantDiverging | DistantRestricting,

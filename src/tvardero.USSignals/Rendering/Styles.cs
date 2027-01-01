@@ -83,7 +83,14 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         // then show.
         var possible = reach.PossibleOnes().ToArray();
         var distant = reach.HasFlag(RouteReach.Distant);
-        var choice = distant ? rulebook.ChooseDistant(possible) : rulebook.Choose(dwarf, possible);
+        var group = GroupOf(reach);
+        if (group == SignalGroup.Intermediate) rulebook = Rulebooks.Intermediates(rulebook);
+        var choice = group switch
+        {
+            SignalGroup.Distant => rulebook.ChooseDistant(possible),
+            SignalGroup.Intermediate => rulebook.ChooseIntermediate(possible),
+            _ => rulebook.Choose(dwarf, possible),
+        };
         var type = choice.Type;
         var stuck = choice.Unfit != null;
         if (stuck)
@@ -97,7 +104,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
                 : [Indication.Stop];
         }
 
-        var whole = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
+        var whole = possible.Select(i => rulebook.Show(type, i, group)).ToArray();
         var (first, heads) = Rulebook.KeptHeads(dwarf, whole);
         var states = whole.Select(s => Rulebook.Reduce(s, first, heads)).ToArray();
         var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour), distant)).ToArray();
@@ -123,6 +130,18 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         created.Heads = heads;
         created.MarkDistant();
         return created;
+    }
+
+    /// <summary>Which of a rulebook's groups a signal with this reach is in.</summary>
+    protected static SignalGroup GroupOf(RouteReach reach) =>
+        (reach & RouteReach.Distant) != 0 ? SignalGroup.Distant
+        : (reach & RouteReach.Intermediate) != 0 ? SignalGroup.Intermediate
+        : SignalGroup.ControlPoint;
+
+    /// <summary>The number plate of an intermediate signal, below its head.</summary>
+    public void Number(string origin, string number)
+    {
+        if (MarkerMount is { } mount) Parts.AddRange(NumberPlate.Build(Root, mount, origin, number, Models).ToList());
     }
 
     /// <summary>A D plate tells a distant from a signal that a train has to stop at.</summary>
@@ -152,7 +171,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         var middle = (top + bottom) / 2f;
         var drop = middle / 2f;
         // What hangs below the heads, such as a distant's plate, needs the pipe too.
-        var low = _reach.HasFlag(RouteReach.Distant) && MarkerMount is { } marker ? Math.Min(marker.y, bottom) : bottom;
+        var low = GroupOf(_reach) != SignalGroup.ControlPoint && MarkerMount is { } marker ? Math.Min(marker.y, bottom) : bottom;
 
         // Behind the heads, whose backs are at the mast's axis. +X is towards the track.
         const float THICKNESS = 0.12f;
@@ -216,11 +235,11 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication) =>
-        Rulebook.Reduce(_rulebook.Show(_type, Given(indication), _reach.HasFlag(RouteReach.Distant)), _first, Heads);
+        Rulebook.Reduce(_rulebook.Show(_type, Given(indication), GroupOf(_reach)), _first, Heads);
 
     /// <summary>The rulebook's name of the aspect the signal shows for the indication.</summary>
     public virtual string AspectName(Indication indication) =>
-        _rulebook.ShownName(_type, Given(indication), _reach.HasFlag(RouteReach.Distant));
+        _rulebook.ShownName(_type, Given(indication), GroupOf(_reach));
 
     /// <summary>What the signal goes by when asked for the indication, which differs if no model fits it.</summary>
     private Indication Given(Indication indication) =>
@@ -583,6 +602,7 @@ internal sealed class ColourPositionStyle : SignalStyle
 
     private readonly bool _isDwarf;
     private readonly bool _isDistant;
+    private readonly SignalGroup _group;
     private readonly CplRulebook _book;
     private readonly List<(char Pair, SignalLamp Lamp)> _main = [];
     private readonly List<(CplMarkers Marker, SignalLamp Lamp)> _markers = [];
@@ -600,10 +620,11 @@ internal sealed class ColourPositionStyle : SignalStyle
     {
         _isDwarf = dwarf;
         _isDistant = reach.HasFlag(RouteReach.Distant);
+        _group = GroupOf(reach);
         _book = book;
 
         // Pairs and marker lamps that can never light are left out. Only a distant goes without the red pair.
-        var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i, _isDistant)).ToArray();
+        var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i, _group)).ToArray();
         var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour))
             .Concat(_isDistant ? [] : ['R'])
             .ToArray();
@@ -681,14 +702,14 @@ internal sealed class ColourPositionStyle : SignalStyle
     // There are no heads of a rulebook model to look up.
     public override void Show(Indication indication) => Indication = Fitted(indication);
 
-    public override string AspectName(Indication indication) => _book.ShownName(_isDwarf, Fitted(indication), _isDistant);
+    public override string AspectName(Indication indication) => _book.ShownName(_isDwarf, Fitted(indication), _group);
 
     public override Sprite HoverImage(Indication indication) =>
-        HudIcons.ColourPosition(_isDwarf, _top, _bottom, _book.Show(_isDwarf, Fitted(indication), _isDistant));
+        HudIcons.ColourPosition(_isDwarf, _top, _bottom, _book.Show(_isDwarf, Fitted(indication), _group));
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
-        var aspect = _book.Show(_isDwarf, Indication, _isDistant);
+        var aspect = _book.Show(_isDwarf, Indication, _group);
         var lit = aspect.Light.Colour != HeadColour.Off && (!aspect.Light.Flashing || FlashOn);
         foreach (var (name, lamp) in _main) lamp.Wanted = lit && name == Letter(aspect.Light.Colour);
         Select(_target);

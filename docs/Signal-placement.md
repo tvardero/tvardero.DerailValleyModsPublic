@@ -60,4 +60,26 @@ mainline signals inside stations and signals inside posts, a locomotive length (
   what the route beyond the switch allows, and does not see a train standing between the two on the same track. The signals
   behind it look past it to the nearer one.
 - A signal with a rail crossing or more track between it and its switch shows stop while a train is there.
-- There are no intermediate block signals yet.
+
+## Blocks, distants and intermediate signals
+
+A stretch of open line before a signal, up to the signal before it, a junction or a station, is divided into blocks for the
+trains running towards that signal. The first and the last block are at least `minBlockLength` (600 m) long. Those between are
+at least as long with three state block signalling (`absStates` 3), or half as long with four state (`absStates` 4). There are
+as many blocks as fit.
+
+- **One block:** a distant stands up to `maxDistantDistance` (600 m) before the signal. There is none if it would be closer than
+  `minDistantDistance` (200 m) to that signal or to any signal behind it.
+- **Two blocks:** a distant stands where they meet.
+- **Three or more:** an intermediate signal stands where each two meet, and there is no distant.
+
+A rulebook without an `abs` group has no intermediate signals, and every stretch counts as one block.
+
+An intermediate signal is a mast with a number plate: the station its trains come from, their direction, and the distance from
+that station in hundreds of metres. `HB E 123` is 12.3 km from HB.
+
+## Intermediate signals in operation
+
+- An intermediate signal is at stop and proceed while its block is occupied. You may pass it at restricted speed after stopping.
+- The two directions share the track. A train that last moved against a direction holds every signal behind it at stop.
+- A signal in front of a stretch with intermediate signals protects only the first block, so trains can follow each other.

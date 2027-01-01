@@ -13,6 +13,14 @@ internal enum SignalType
     Dwarf2,
 }
 
+/// <summary>The role of a signal, which rulebooks group their models by.</summary>
+internal enum SignalGroup
+{
+    ControlPoint,
+    Intermediate,
+    Distant,
+}
+
 internal static class SignalTypes
 {
     public static bool IsDwarf(this SignalType type) => type is SignalType.Dwarf1 or SignalType.Dwarf2;

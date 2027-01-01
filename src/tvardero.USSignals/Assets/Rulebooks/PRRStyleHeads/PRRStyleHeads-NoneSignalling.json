@@ -6,19 +6,36 @@
     "mast1": {
       "Stop": ["R"],
       "Clear": ["G"],
+      "AdvanceApproach": ["FG"],
       "Approach": ["Y"]
     },
     "mast2": {
       "Stop": ["R", "O"],
       "Clear": ["G", "O"],
+      "AdvanceApproach": ["FG", "O"],
       "Approach": ["Y", "O"],
       "Restricting": ["R", "L"]
     },
     "dwarf1": {
       "Stop": ["R"],
       "Clear": ["G"],
+      "AdvanceApproach": ["FG"],
       "Approach": ["Y"],
       "Restricting": ["L"]
+    }
+  },
+  "abs": {
+    "mast1": {
+      "StopAndProceed": ["R"],
+      "Clear": ["G"],
+      "AdvanceApproach": ["FG"],
+      "Approach": ["Y"]
+    },
+    "mast2": {
+      "StopAndProceed": ["R", "O"],
+      "Clear": ["G", "O"],
+      "AdvanceApproach": ["FG", "O"],
+      "Approach": ["Y", "O"]
     }
   },
   "distant": {

@@ -60,6 +60,22 @@ internal static class PlacementDump
                 .Append($"\"reason\": {Quote(skipped.Reason)}}}");
         }
 
+        var blocks = BlockPlanner.Plan(plan);
+        var others = blocks.Distants.Select(d => (Kind: "distant", Name: names[d.Home], d.Track, d.Point))
+                           .Concat(blocks.Lines.SelectMany(l => l.Signals.Select(s =>
+                               (Kind: "intermediate", Name: $"{l.Origin} {s.Number}", s.Track, s.Point))))
+                           .ToList();
+        json.Append("\n],\n\"blockSignals\": [\n");
+
+        for (var i = 0; i < others.Count; i++)
+        {
+            var other = others[i];
+            var p = layout.Tracks[other.Track].Points[other.Point];
+            json.Append(i == 0 ? "" : ",\n").Append('{')
+                .Append($"\"kind\": {Quote(other.Kind)}, \"name\": {Quote(other.Name)}, ")
+                .Append($"\"x\": {Number(p.X)}, \"z\": {Number(p.Z)}}}");
+        }
+
         json.Append("\n],\n\"tracks\": [\n");
 
         for (var i = 0; i < layout.Tracks.Count; i++)

@@ -7,14 +7,24 @@
     "mast": {
       "Stop": ["R"],
       "Clear": ["G", "TM"],
+      "AdvanceApproach": ["FG", "TM"],
       "Approach": ["Y", "TM"],
       "Restricting": ["L"]
     },
     "dwarf": {
       "Stop": ["R"],
       "Clear": ["G", "TM"],
+      "AdvanceApproach": ["FG", "TM"],
       "Approach": ["Y", "TM"],
       "Restricting": ["L"]
+    }
+  },
+  "abs": {
+    "mast": {
+      "StopAndProceed": ["R"],
+      "Clear": ["G", "TM"],
+      "AdvanceApproach": ["FG", "TM"],
+      "Approach": ["Y", "TM"]
     }
   },
   "distant": {

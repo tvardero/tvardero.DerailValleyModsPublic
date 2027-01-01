@@ -48,6 +48,20 @@ Each signal is built only for the routes it has. A signal with no diverging rout
 never light are left out (B&O signals get covers over them), and so is a head or marker lamp for a kind of route the signal does
 not have. A head that would only ever show red is left off.
 
+## Intermediate signals
+
+An intermediate signal has a number plate below its head.
+
+| Indication | Meaning |
+|---|---|
+| Clear | Go on. |
+| Advance approach | The signal after next asks for a stop. Four state block signalling only. |
+| Approach diverging | The signal at the end of the line has a diverging route. |
+| Approach | Be prepared to stop at the next signal. |
+| Stop and proceed | The block is occupied. Stop, then go on at restricted speed. |
+
+With four state block signalling a signal in front of such a line shows advance approach too.
+
 ## Distant signals
 
 A distant signal has a D plate below its head. It stands on the open line before another signal and tells what that signal shows.

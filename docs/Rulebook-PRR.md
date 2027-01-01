@@ -32,6 +32,11 @@ A mast that can show restricting always has two heads.
 Used with a rulebook of `signalType` `none`: the route is not told. Stop, clear and approach look as above on one or two head
 masts. Dwarfs are the small one head kind. Restricting is as above, on a two head mast or a one head dwarf.
 
+## Intermediate signals
+
+Stop and proceed shows as stop. Clear and approach are as above, advance approach flashes the clear aspect, and approach
+diverging (route only) is the same as on a distant.
+
 ## Distant signals
 
 | Indication | Position light | Colour position |

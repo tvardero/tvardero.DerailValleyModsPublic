@@ -35,6 +35,11 @@ Used with a rulebook of `signalType` `none`: the route is not told.
 | Approach | yellow pair, top middle | <img src="images/bno_mast_approach.png" width="48" alt="bno_mast_approach"> | <img src="images/bno_dwarf_approach.png" width="48" alt="bno_dwarf_approach"> |
 | Restricting | lunar pair | <img src="images/bno_mast_restricting.png" width="48" alt="bno_mast_restricting"> | <img src="images/bno_dwarf_restricting.png" width="48" alt="bno_dwarf_restricting"> |
 
+## Intermediate signals
+
+Stop and proceed is the red pair. Clear and approach are as above, advance approach is a flashing green pair with top middle,
+and approach diverging (route only) a green pair with top left.
+
 ## Distant signals
 
 | Indication | Lit | Mast |
