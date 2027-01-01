@@ -9,9 +9,9 @@
       "Approach": ["Y"]
     },
     "mast2": {
-      "Stop": ["R", "R"],
-      "Clear": ["G", "R"],
-      "Approach": ["Y", "R"],
+      "Stop": ["R", "O"],
+      "Clear": ["G", "O"],
+      "Approach": ["Y", "O"],
       "Restricting": ["R", "L"]
     },
     "dwarf1": {

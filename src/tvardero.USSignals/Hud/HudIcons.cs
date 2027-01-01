@@ -57,20 +57,51 @@ internal static class HudIcons
         return Layered($"{kind}_base_{heads.Length}", lit.ToList());
     }
 
-    /// <summary>The picture of a distant: the same signal with the D plate on its mast, above the foot.</summary>
+    /// <summary>
+    /// The picture of a distant: the same signal with the D plate on its mast, right below the lowest head. Where the foot leaves
+    /// no room for the plate there, the picture is made taller by a piece of post.
+    /// </summary>
     public static Sprite WithDistantPlate(Sprite image)
     {
-        const int aboveBottom = 24;
+        // Rows are counted from the bottom: the foot ends below CUT, and the plate takes PLATE rows, the lowest of which may not
+        // be under LOWEST.
+        const int cut = 28;
+        const int plateRows = 47;
+        const int lowest = 24;
+
         var name = image.name.Substring(PREFIX.Length) + "+plate_d";
         if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
 
-        var texture = new Texture2D(image.texture.width, image.texture.height, TextureFormat.RGBA32, false);
-        texture.SetPixels32(image.texture.GetPixels32());
-        // The plate is as wide as the pictures, and rows are counted from the bottom.
-        var plate = Load("plate_d");
+        var width = image.texture.width;
+        var height = image.texture.height;
+        var pixels = image.texture.GetPixels32();
+        var opaque = Enumerable.Range(0, height)
+                               .Select(row => Enumerable.Range(0, width).Count(x => pixels[row * width + x].a > 128))
+                               .ToArray();
+
+        // A head is much wider than the post. Its round lower edge goes on down for as long as it is wider than the post.
+        var head = cut + 2;
+        while (head < height - 1 && opaque[head] <= 28) head++;
+        while (head > cut + 2 && opaque[head - 1] > 20) head--;
+
+        var lift = Math.Max(0, lowest + plateRows - head);
         // The mast of a semaphore stands left of the middle.
         var aside = image.name.StartsWith(PREFIX + "semaphore", StringComparison.Ordinal) ? -18 : 0;
-        Draw(texture, plate, aboveBottom, aside);
+        // The piece of post to add is the barest row of it, dark in its middle.
+        var post = Enumerable.Range(cut + 2, height - cut - 2)
+                             .Where(row => pixels[row * width + width / 2 + aside] is { a: > 128, r: < 60 } && opaque[row] >= 12)
+                             .OrderBy(row => Enumerable.Range(0, width).Sum(x => pixels[row * width + x].a))
+                             .First();
+        var taller = new Color32[width * (height + lift)];
+        Array.Copy(pixels, 0, taller, 0, width * cut);
+        for (var row = 0; row < lift; row++) Array.Copy(pixels, width * post, taller, width * (cut + row), width);
+        Array.Copy(pixels, width * cut, taller, width * (cut + lift), width * (height - cut));
+
+        var texture = new Texture2D(width, height + lift, TextureFormat.RGBA32, false);
+        texture.SetPixels32(taller);
+        // The plate is as wide as the pictures.
+        var plate = Load("plate_d");
+        Draw(texture, plate, head + lift - plateRows, aside);
         UnityEngine.Object.Destroy(plate);
         texture.Apply();
         return Make(name, texture);

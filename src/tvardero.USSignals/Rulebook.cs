@@ -214,6 +214,17 @@ internal sealed class Rulebook
         bool OnlyRed(int head) => shown.All(s => s[head] is { Flashing: false, Colour: HeadColour.Red or HeadColour.Off });
     }
 
+    /// <summary>
+    /// What the kept heads show. A dwarf that lost its top head takes over that head's red where its own head would be off, so
+    /// that it never stands dark at stop.
+    /// </summary>
+    public static HeadState[] Reduce(HeadState[] heads, int first, int count)
+    {
+        var kept = heads.Skip(first).Take(count).ToArray();
+        if (first > 0 && kept[0].Colour == HeadColour.Off && heads[0].Colour == HeadColour.Red) kept[0] = heads[0];
+        return kept;
+    }
+
     /// <summary>What each head of a model shows, from the top.</summary>
     public HeadState[] Show(SignalType type, Indication indication, bool distant = false) =>
         (distant ? _distants : _models).First(m => m.Type == type).Rows[RowName(Type, indication, distant)];

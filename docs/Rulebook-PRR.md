@@ -4,7 +4,7 @@ PRR signals show lines of lamps: level, "/", upright or "\\". The mod has them i
 on masts and white on dwarfs. Colour position light masts colour each line, and their two head dwarf shows stop in red; the small one head dwarf is all white. What the
 indications mean is in [Reading signals](Reading-signals.md).
 
-On a lower head, a single centre lamp stands for stop on that head. Where two pictures are shown, they are the two head and the
+A lower head is off where it would be at stop: only the top head shows stop. Where two pictures are shown, they are the two head and the
 one head signal.
 
 PRR signals do not take their lights from the rulebook selected in the options. Its `signalType` only picks one of the two sets
@@ -41,4 +41,4 @@ masts. Dwarfs are the small one head kind. Restricting is as above, on a two hea
 | Approach restricting | <img src="images/prr_position_mast1_approach.png" width="48" alt="prr_position_mast1_approach"> | <img src="images/prr_colour_mast1_approach.png" width="48" alt="prr_colour_mast1_approach"> |
 | Approach | <img src="images/prr_position_mast1_approach.png" width="48" alt="prr_position_mast1_approach"> | <img src="images/prr_colour_mast1_approach.png" width="48" alt="prr_colour_mast1_approach"> |
 
-A distant that can show approach diverging has two heads, so its other aspects have the centre lamp lit below.
+A distant that can show approach diverging has two heads, and the lower one is off for its other aspects.

@@ -97,14 +97,15 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
                 : [Indication.Stop];
         }
 
-        var states = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
-        var (first, heads) = Rulebook.KeptHeads(dwarf, states);
-        var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour), distant)).ToArray();
+        var whole = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
+        var (first, heads) = Rulebook.KeptHeads(dwarf, whole);
+        var states = whole.Select(s => Rulebook.Reduce(s, first, heads)).ToArray();
+        var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour), distant)).ToArray();
 
         SignalStyle created = style switch
         {
             HeadStyle.PositionLight or HeadStyle.ColourPositionPrr => new PositionLightStyle(dwarf, style == HeadStyle.ColourPositionPrr,
-                Enumerable.Range(first, heads).Select(head => states.Select(s => s[head].Colour).Where(c => c != HeadColour.Off)
+                Enumerable.Range(0, heads).Select(head => states.Select(s => s[head].Colour).Where(c => c != HeadColour.Off)
                                                                     .Distinct().ToArray()).ToArray(),
                 models, glare, root),
             HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
@@ -214,11 +215,8 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     public virtual Sprite HoverImage(Indication indication) => HudIcons.Get(_headStyle, _dwarf, HeadsFor(indication));
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
-    public HeadState[] HeadsFor(Indication indication) => _rulebook
-        .Show(_type, Given(indication), _reach.HasFlag(RouteReach.Distant))
-        .Skip(_first)
-        .Take(Heads)
-        .ToArray();
+    public HeadState[] HeadsFor(Indication indication) =>
+        Rulebook.Reduce(_rulebook.Show(_type, Given(indication), _reach.HasFlag(RouteReach.Distant)), _first, Heads);
 
     /// <summary>The rulebook's name of the aspect the signal shows for the indication.</summary>
     public virtual string AspectName(Indication indication) =>
