@@ -89,6 +89,8 @@ export('Sign_EndOfTrack', build.build_endoftrack)
 
 # A signal is built with only the colours it can ever show (Rendering/Styles.cs). Sets of colours, from the top of a head.
 SETS = ('R', 'GR', 'YR', 'RL', 'GYR', 'GRL', 'YRL', 'GYRL')  # every set with red, which arms rest at
+# A distant never shows red, so its semaphore arm and B&O head have none.
+DISTANT_SETS = ('G', 'Y', 'L', 'GY', 'GL', 'YL', 'GYL')
 # The mod colours the lenses of a multi-chamber head itself, so one model per number of chambers is enough.
 COLOURS = {1: 'R', 2: 'YR', 3: 'GYR', 4: 'GYRL'}
 
@@ -136,6 +138,9 @@ def dwarf_arm(colours):
     build.build_arm('Square', aspects(colours), build.SEMA_DWARF, .72)
 
 
+for colours in DISTANT_SETS:
+    export(f'Semaphore_Square_{colours}', build.build_semaphore, 'Square', aspects(colours))
+    export(f'CPL_Head_{colours}', build.build_cpl, colours)
 for colours in SETS:
     export(f'Semaphore_Square_{colours}', build.build_semaphore, 'Square', aspects(colours))
     export(f'Semaphore_DwarfArm_{colours}', dwarf_arm, colours)

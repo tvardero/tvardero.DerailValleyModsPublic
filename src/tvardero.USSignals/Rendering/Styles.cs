@@ -99,7 +99,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
         var states = possible.Select(i => rulebook.Show(type, i, distant)).ToArray();
         var (first, heads) = Rulebook.KeptHeads(dwarf, states);
-        var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour))).ToArray();
+        var colours = Enumerable.Range(first, heads).Select(head => Letters(states.Select(s => s[head].Colour), distant)).ToArray();
 
         SignalStyle created = style switch
         {
@@ -177,10 +177,17 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         Parts.Add(new SpawnedPart(box.name, "SignalSteel", -1, renderer));
     }
 
-    /// <summary>The colours a head has lamps for, from the top of a head. Every head has at least the red one.</summary>
-    private static string Letters(IEnumerable<HeadColour> used)
+    /// <summary>
+    /// The colours a head has lamps for, from the top of a head. Every head has at least the red one, except on a distant, which
+    /// never asks for a stop: its heads have only what the rulebook has them show.
+    /// </summary>
+    private static string Letters(IEnumerable<HeadColour> used, bool distant)
     {
-        var set = new HashSet<HeadColour>(used) { HeadColour.Red };
+        var set = new HashSet<HeadColour>(used);
+        set.Remove(HeadColour.Off);
+        // A head that only ever stays dark still needs a lamp to be built.
+        if (!distant) set.Add(HeadColour.Red);
+        else if (set.Count == 0) set.Add(HeadColour.Yellow);
 
         return string.Concat(new[] { HeadColour.Green, HeadColour.Yellow, HeadColour.Red, HeadColour.Lunar }
             .Where(set.Contains)
@@ -571,7 +578,7 @@ internal sealed class PositionLightStyle : SignalStyle
 internal sealed class ColourPositionStyle : SignalStyle
 {
     // What the models come with. The smallest that has all a signal can light is used.
-    private static readonly string[] Pairs = ["YR", "GYR", "YRL", "GYRL"];
+    private static readonly string[] Pairs = ["G", "Y", "L", "GY", "GL", "YL", "YR", "GYL", "GYR", "YRL", "GYRL"];
     private static readonly string[] Bars = ["M", "LM", "MR", "LMR"];
 
     private static readonly (string Top, string Bottom)[] DwarfMarkers =
@@ -600,9 +607,10 @@ internal sealed class ColourPositionStyle : SignalStyle
         _isDistant = reach.HasFlag(RouteReach.Distant);
         _book = book;
 
-        // Pairs and marker lamps that can never light are left out, and the red pair is always there.
+        // Pairs and marker lamps that can never light are left out. Only a distant goes without the red pair.
         var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i, _isDistant)).ToArray();
-        var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour)).Append('R')
+        var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour))
+            .Concat(_isDistant ? [] : ['R'])
             .ToArray();
         var lit = aspects.Aggregate(CplMarkers.None, (all, a) => all | a.Markers);
         var pairs = Pairs.First(p => colours.All(p.Contains));

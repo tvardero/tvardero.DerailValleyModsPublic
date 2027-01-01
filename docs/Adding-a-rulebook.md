@@ -140,7 +140,7 @@ restricting becomes `mast2`, as `mast1` has no `Restricting` row.
 
 Which aspects a signal can show comes from the track, and whether a mast or a dwarf stands there from
 [placement](Signal-placement.md). Each head gets a lens, or semaphore roundel, for every colour it can then show, and always a
-red one.
+red one. A distant is the exception: it has no red unless its rows show it.
 
 A head that would only ever show a steady red is then left off: the bottom head of a mast, and then the one above it if that is
 the same, or the top head of a dwarf. One head always stays.
