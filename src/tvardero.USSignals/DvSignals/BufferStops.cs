@@ -3,21 +3,20 @@ using UnityEngine;
 namespace tvardero.USSignals.DvSignals;
 
 /// <summary>
-/// Finds what a car runs into at a dead end. Where the game's buffer stops keep their shape is not known, so this looks both for
-/// anything solid on the track and for the parts of its <c>BufferStop</c> components.
+/// The game's buffer stops, its <c>BufferStop</c> components. DV Signals hangs its buffer stop signals on them, and the PL
+/// Signals pack its track end sign, so their transforms say where the beam is: at the track's middle, with the forward axis
+/// towards the train, and the beam's front a fixed way along it.
 /// </summary>
 internal sealed class BufferStops
 {
-    /// <summary>How far before a dead end its buffer stop can be.</summary>
-    private const float ALONG = 10f;
+    /// <summary>
+    /// From a buffer stop's origin to the front of its beam, along its forward axis. Taken from where the PL Signals pack (MIT,
+    /// github.com/Fuggschen/dv-PLSignals) stands its Z1 sign against the beam.
+    /// </summary>
+    private static readonly Vector3 BeamFront = new(0f, 0f, 2.26f);
 
-    /// <summary>A part belongs to this track if it reaches this close to its middle.</summary>
-    private const float ACROSS = 1f;
-
-    /// <summary>The heights over the rails at which a car would hit a buffer stop.</summary>
-    private static readonly float[] Heights = [0.8f, 1f, 1.2f];
-
-    private static readonly float[] Sides = [-0.6f, 0f, 0.6f];
+    /// <summary>How far from a dead end the origin of its buffer stop can be.</summary>
+    private const float REACH = 5f;
 
     private readonly Component[] _stops;
 
@@ -29,69 +28,19 @@ internal sealed class BufferStops
         new(UnityEngine.Object.FindObjectsOfType(Reflect.Find("BufferStop")).Cast<Component>().ToArray());
 
     /// <summary>
-    /// How far before the dead end the foremost thing on the track is, negative if it is beyond the end, or null if there is
-    /// nothing. <paramref name="what" /> names it for the log.
+    /// How far before the dead end the front of its buffer stop's beam is, negative if it is beyond the end, or null if there
+    /// is no buffer stop.
     /// </summary>
     /// <param name="end">The middle of the track at the dead end.</param>
     /// <param name="away">Level and of length 1, from the end back along the track.</param>
-    public double? Front(Vector3 end, Vector3 away, out string what)
+    public double? Front(Vector3 end, Vector3 away)
     {
-        var across = new Vector3(away.z, 0f, -away.x);
-        var front = float.MinValue;
-        var found = "";
+        var nearest = _stops.Where(stop => Vector3.Dot(stop.transform.forward, away) > 0.7f)
+                            .OrderBy(stop => (stop.transform.position - end).sqrMagnitude)
+                            .FirstOrDefault();
 
-        // Anything solid that a car coming along the track would hit.
-        foreach (var height in Heights)
-        foreach (var side in Sides)
-        {
-            var from = end + away * ALONG + across * side + Vector3.up * height;
-            foreach (var hit in Physics.RaycastAll(from, -away, ALONG + 1f, ~0, QueryTriggerInteraction.Ignore))
-            {
-                var back = ALONG - hit.distance;
-                if (back <= front || IsRollingStockOrPlayer(hit.collider.transform)) continue;
-                (front, found) = (back, $"collider {Path(hit.collider.transform)}");
-            }
-        }
+        if (nearest == null || Vector3.Distance(nearest.transform.position, end) > REACH) return null;
 
-        // The buffer stop's looks, in case it has no collider there. World bounds stay right for meshes the game has batched.
-        foreach (var stop in _stops)
-        {
-            if (Vector3.Distance(stop.transform.position, end) > ALONG * 2f) continue;
-
-            foreach (var renderer in stop.GetComponentsInChildren<Renderer>())
-            {
-                // Signals that hang on a buffer stop are not part of it.
-                if (renderer.GetComponentInParent<Signals.Common.SignalControllerDefinition>() != null) continue;
-
-                var box = renderer.bounds;
-                var offset = box.center - end;
-                var along = Vector3.Dot(offset, away);
-                var reach = Math.Abs(box.extents.x * away.x) + Math.Abs(box.extents.z * away.z);
-                var width = Math.Abs(box.extents.x * across.x) + Math.Abs(box.extents.z * across.z);
-                var back = along + reach;
-
-                if (box.max.y - end.y < Heights[0] - 0.3f || box.min.y - end.y > Heights[Heights.Length - 1]) continue;
-                if (Math.Abs(Vector3.Dot(offset, across)) - width > ACROSS || back > ALONG || back < -1f || back <= front) continue;
-                (front, found) = (back, $"buffer stop part {Path(renderer.transform)}");
-            }
-        }
-
-        what = found;
-        return front == float.MinValue ? null : front;
-    }
-
-    private static bool IsRollingStockOrPlayer(Transform at)
-    {
-        for (var t = at; t != null; t = t.parent)
-            if (t.GetComponent("TrainCar") != null || t.GetComponent("CharacterController") != null) return true;
-
-        return false;
-    }
-
-    private static string Path(Transform at)
-    {
-        var path = at.name;
-        for (var t = at.parent; t != null; t = t.parent) path = $"{t.name}/{path}";
-        return path;
+        return Vector3.Dot(nearest.transform.TransformPoint(BeamFront) - end, away);
     }
 }

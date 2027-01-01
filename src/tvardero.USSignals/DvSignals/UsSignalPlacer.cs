@@ -178,6 +178,21 @@ public static class UsSignalPlacer
         return false;
     }
 
+    /// <summary>
+    /// From the front of a buffer stop's beam to the middle of a track end sign's post. The post's clamps reach 2.6 cm back
+    /// from its middle, which leaves a gap of 6 cm.
+    /// </summary>
+    private const double BEFORE_BUFFER_STOP = 0.09;
+
+    /// <summary>Where a track end sign stands in front of its buffer stop, or null if its dead end has none.</summary>
+    private static (Point3 Position, Point3 Away)? BeforeBufferStop(IReadOnlyList<Point3> fromEnd, BufferStops stops)
+    {
+        if (SignPlanner.OnTrack(fromEnd, 0.0) is not var (end, away)) return null;
+
+        static Vector3 ToVector(Point3 p) => new((float)p.X, (float)p.Y, (float)p.Z);
+        return stops.Front(ToVector(end), ToVector(away)) is { } front ? SignPlanner.OnTrack(fromEnd, front + BEFORE_BUFFER_STOP) : null;
+    }
+
     /// <summary>The signals stand without the signs, so a failure here is only logged.</summary>
     private static void PlaceSigns(WorldTracks world, SignalPlan plan)
     {
@@ -189,11 +204,17 @@ public static class UsSignalPlacer
             var atStops = 0;
             foreach (var sign in signs.Signs)
             {
-                var built = SignView.Build(sign, ((Component)world.Tracks[sign.Track]).transform, SignalVisual.Models);
-                if (sign.FromEnd != null && built.AddComponent<TrackEndSign>().Setup(sign.FromEnd, sign.Where, stops, _logger)) atStops++;
+                var placed = sign;
+                if (sign.FromEnd != null && BeforeBufferStop(sign.FromEnd, stops) is var (position, away))
+                {
+                    placed = sign with { Position = position, Facing = away };
+                    atStops++;
+                }
+
+                SignView.Build(placed, ((Component)world.Tracks[sign.Track]).transform, SignalVisual.Models);
             }
 
-            _logger.Log($"The game has {stops.Count} buffer stops, {atStops} track end signs have something to stand in front of.");
+            _logger.Log($"The game has {stops.Count} buffer stops, {atStops} of them behind a track end sign.");
 
             _logger.Log($"Placed {signs.Signs.Count(s => s.Kind == SignKind.YardLimit)} yard limit and "
                         + $"{signs.Signs.Count(s => s.Kind == SignKind.TrackEnd)} track end signs. No room for {signs.NoRoom}.");

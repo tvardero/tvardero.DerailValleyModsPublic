@@ -18,7 +18,7 @@ internal static class SignView
     }
 
     /// <summary>Stands a sign next to a track, which carries it along when the game moves the world.</summary>
-    public static GameObject Build(PlannedSign sign, Transform track, ModelLibrary models)
+    public static void Build(PlannedSign sign, Transform track, ModelLibrary models)
     {
         var root = new GameObject($"US {sign.Kind} {sign.Where}");
         Built.Add(root);
@@ -27,7 +27,6 @@ internal static class SignView
 
         var model = models.Spawn(sign.Kind == SignKind.YardLimit ? "Sign_YardLimit" : "Sign_EndOfTrack", root.transform);
         SignalVisual.AddLevelsOfDetail(root, model.Parts);
-        return root;
     }
 
     private static Vector3 ToVector(Point3 p) => new((float)p.X, (float)p.Y, (float)p.Z);
