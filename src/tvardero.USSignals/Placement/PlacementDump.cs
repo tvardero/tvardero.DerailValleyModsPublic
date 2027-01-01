@@ -9,14 +9,14 @@ internal static class PlacementDump
     /// <summary>Metres between the points a track is written with, enough to draw it on a map.</summary>
     private const double POINT_SPACING = 10.0;
 
-    /// <param name="layout">The railway the plan was made for.</param>
     /// <param name="plan">The placement.</param>
     /// <param name="gameName">The name DV Signals gave a signal, by its index in the plan.</param>
-    public static string ToJson(TrackLayout layout, SignalPlan plan, Func<int, string?> gameName)
+    public static string ToJson(SignalPlan plan, Func<int, string?> gameName)
     {
+        var layout = plan.Map.Layout;
         var json = new StringBuilder("{\n\"signals\": [\n");
-        var names = SignalNames.Of(layout, plan);
-        var reach = SignalReach.Of(layout, plan);
+        var names = SignalNames.Of(plan);
+        var reach = SignalReach.Of(plan);
 
         for (var i = 0; i < plan.Signals.Count; i++)
         {
@@ -28,7 +28,7 @@ internal static class PlacementDump
             var (ax, az) = (after.X - before.X, after.Z - before.Z);
             if (!signal.AwayIsForward) (ax, az) = (-ax, -az);
             var size = Math.Max(Math.Sqrt(ax * ax + az * az), 1e-9);
-            var offset = signal.Offset ?? plan.Variables.SignalOffset;
+            var offset = signal.Offset ?? plan.Map.Variables.SignalOffset;
             var (x, z) = (p.X - az / size * offset, p.Z + ax / size * offset);
 
             // Compass heading of the trains the signal is for: they run towards the switch.

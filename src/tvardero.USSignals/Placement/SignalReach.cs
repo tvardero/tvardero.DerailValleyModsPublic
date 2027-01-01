@@ -51,8 +51,9 @@ internal enum RouteReach
 internal static class SignalReach
 {
     /// <returns>One entry for each signal of the plan, in its order.</returns>
-    public static RouteReach[] Of(TrackLayout layout, SignalPlan plan)
+    public static RouteReach[] Of(SignalPlan plan)
     {
+        var layout = plan.Map.Layout;
         var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
         var next = plan.Signals.Select(_ => new HashSet<(bool Diverging, (int, int) Signal)>()).ToArray();
         var entry = new bool[plan.Signals.Count];
@@ -88,7 +89,7 @@ internal static class SignalReach
                        }
 
                        // Signals at a station, and those in front of one: their routes reach its tracks, past the switches, before another signal.
-                       if (entry[i] || SignalNames.Station(layout, plan, signal) != null) reach |= RouteReach.Restricting;
+                       if (entry[i] || SignalNames.Station(plan, signal) != null) reach |= RouteReach.Restricting;
                        return reach;
                    })
                    .ToArray();
@@ -130,7 +131,7 @@ internal static class SignalReach
             var next = End(layout, ports[exit], way);
 
             // A route into a spur only ever shows stop, so it asks for nothing of the signal.
-            if (way.Any(t => map.Tracks[t].Category == TrackCategory.Spur)) continue;
+            if (way.Any(map.IsSpur)) continue;
             passed.UnionWith(way);
 
             if (next.Switch < 0) reach |= Kind(turned, false);

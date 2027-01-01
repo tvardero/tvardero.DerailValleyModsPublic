@@ -18,9 +18,9 @@ internal static class DistantPlanner
 
     private readonly record struct Spot(int Track, int Point, bool Forward, double Distance);
 
-    public static List<PlannedDistant> Plan(TrackLayout layout, SignalPlan plan)
+    public static List<PlannedDistant> Plan(SignalPlan plan)
     {
-        var variables = plan.Variables;
+        var (layout, variables) = (plan.Map.Layout, plan.Map.Variables);
         double maxDistance = variables.MaxDistantDistance, minDistance = variables.MinDistantDistance;
         var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
         var distants = new List<PlannedDistant>();
@@ -120,7 +120,7 @@ internal static class DistantPlanner
 
         while (visited.Add(track))
         {
-            if (map.Tracks[track].Category == TrackCategory.Spur) return true;
+            if (map.IsSpur(track)) return true;
             var next = start ? layout.Tracks[track].End : layout.Tracks[track].Start;
             if (next.Switch >= 0 || next.Track < 0) break;
             (track, start) = (next.Track, next.TrackStart);

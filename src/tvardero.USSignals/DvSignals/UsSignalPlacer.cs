@@ -4,7 +4,6 @@ using System.Reflection.Emit;
 using Signals.Common;
 using tvardero.JetBrains.Annotations;
 using tvardero.USSignals.Hud;
-using tvardero.USSignals.Patches;
 using tvardero.USSignals.Placement;
 using tvardero.USSignals.Rendering;
 using UnityEngine;
@@ -31,8 +30,6 @@ public static class UsSignalPlacer
     private static (Builder Builder, WorldTracks World, SignalPlan Plan, RouteReach[] Reach, string[] Names,
         SignalPlacementVariables Variables)? _distants;
 
-    /// <summary>The last placement and its controllers, in the order of the plan's signals.</summary>
-    private static (WorldTracks World, SignalPlan Plan, List<object> Controllers)? _last;
     private static PropertyInfo? _current;
 
     internal static void Install(SignalPack pack, Settings settings, UnityModManager.ModEntry.ModLogger logger)
@@ -83,7 +80,7 @@ public static class UsSignalPlacer
 
         try
         {
-            var planned = DistantPlanner.Plan(world.Layout, plan);
+            var planned = DistantPlanner.Plan(plan);
             foreach (var distant in planned)
                 builder.AddDistant((IList)distants, distant, reach[distant.Home], names[distant.Home]);
             _logger.Log($"Placed {planned.Count} distant signals.");
@@ -100,12 +97,12 @@ public static class UsSignalPlacer
     /// <summary>Writes the placement of the last loaded world to a file and says how that went.</summary>
     internal static string Dump(string folder)
     {
-        if (_last is not var (world, plan, controllers)) return "Nothing to dump: load a save in which US signals were placed.";
+        if (LoadedRailway.Current is not { } railway) return "Nothing to dump: load a save in which US signals were placed.";
 
         try
         {
             var path = Path.Combine(folder, "SignalDump.json");
-            File.WriteAllText(path, PlacementDump.ToJson(world.Layout, plan, i => GameName(controllers[i])));
+            File.WriteAllText(path, PlacementDump.ToJson(railway.Plan, i => GameName(railway.Controllers[i])));
             return $"Written to {path}";
         }
         catch (Exception e)
@@ -131,7 +128,7 @@ public static class UsSignalPlacer
     private static bool TryPlace(IDictionary registry)
     {
         Builder? builder = null;
-        _last = null;
+        LoadedRailway.Current = null;
         _distants = null;
         _settings.PlacedPlatforms = "";
         _settings.PlacedVariables = "";
@@ -142,16 +139,13 @@ public static class UsSignalPlacer
             var variables = SignalPlacementText.Read(_settings.Shared.Placed) ?? Rulebooks.Get(_settings.Shared.Rulebook).Variables;
             // Clients place the same signals as the host, whichever of them has Passenger Jobs.
             var platforms = _settings.FollowingHost ? _settings.Shared.Platforms : PassengerJobs.Platforms(_logger);
-            var plan = SignalPlanner.Plan(world.Layout, variables, platforms);
+            var plan = SignalPlanner.Plan(StationMap.Build(world.Layout, variables, platforms));
             builder = new Builder(world, _pack);
-
-            SpurStopPatch.Tracks.Clear();
-            for (var t = 0; t < world.Tracks.Count; t++)
-                if (plan.Map.Tracks[t].Category == TrackCategory.Spur) SpurStopPatch.Tracks.Add(world.Tracks[t]);
+            LoadedRailway.Current = new LoadedRailway(world, plan, builder.Controllers);
 
             // The plan is sorted by switch, so the controllers come out in its order.
-            var reach = SignalReach.Of(world.Layout, plan);
-            var names = SignalNames.Of(world.Layout, plan);
+            var reach = SignalReach.Of(plan);
+            var names = SignalNames.Of(plan);
             foreach (var junction in plan.Signals.Select((signal, i) => (signal, reach[i], names[i])).GroupBy(s => s.signal.Switch))
                 builder.AddGroup(registry, junction.Key, junction);
 
@@ -160,7 +154,6 @@ public static class UsSignalPlacer
 
             if (plan.Signals.Count > 0)
             {
-                _last = (world, plan, builder.Controllers);
                 _settings.PlacedVariables = SignalPlacementText.Write(variables);
                 _distants = (builder, world, plan, reach, names, variables);
                 _settings.PlacedPlatforms = platforms;
@@ -174,6 +167,7 @@ public static class UsSignalPlacer
         }
 
         _logger.Error("US signal placement failed, using DV Signals' own placement instead.");
+        LoadedRailway.Current = null;
         builder?.Remove();
         registry.Clear();
         return false;
@@ -199,7 +193,7 @@ public static class UsSignalPlacer
     {
         try
         {
-            var signs = SignPlanner.Plan(world.Layout, plan);
+            var signs = SignPlanner.Plan(plan);
             SignView.Clear();
             var stops = BufferStops.Read();
             var atStops = 0;

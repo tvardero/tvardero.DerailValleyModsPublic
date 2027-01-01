@@ -42,6 +42,10 @@ internal sealed class TrackInfo
 /// Sorts every track into stations, posts, spurs and the mainline. The categories, shunting limits and posts follow
 /// js/stationmap.js of the community map fork (docs/wiki/Track-categories.md there). There are no signal circuits here, so a post
 /// measures a road by its whole plain track.
+/// <para>
+/// This is the one place that keeps what is known about the railway. It is built once for a loaded world, and placement, signs,
+/// the dump and the patches all read it.
+/// </para>
 /// </summary>
 internal sealed partial class StationMap
 {
@@ -58,8 +62,12 @@ internal sealed partial class StationMap
 
     public readonly TrackInfo[] Tracks;
 
-    private readonly TrackLayout _layout;
-    private SignalPlacementVariables _variables = new();
+    /// <summary>The railway the map is of.</summary>
+    public readonly TrackLayout Layout;
+
+    /// <summary>The distances and counts the map was sorted with, and placement goes by.</summary>
+    public readonly SignalPlacementVariables Variables;
+
     private readonly int _count;
     private readonly (int A, int B)[] _ends;
     private readonly List<int>[] _touching;
@@ -80,9 +88,10 @@ internal sealed partial class StationMap
         public IEnumerable<int> Ends => new[] { Toe }.Concat(Heels);
     }
 
-    private StationMap(TrackLayout layout)
+    private StationMap(TrackLayout layout, SignalPlacementVariables variables)
     {
-        _layout = layout;
+        Layout = layout;
+        Variables = variables;
         _count = layout.Tracks.Count;
         _ends = BuildNodes(out var nodes);
         _touching = new List<int>[nodes];
@@ -110,13 +119,22 @@ internal sealed partial class StationMap
         }
     }
 
-    public static StationMap Build(TrackLayout layout, SignalPlacementVariables variables, HashSet<int>? platforms = null)
+    /// <param name="layout">The railway.</param>
+    /// <param name="variables">The distances and counts to go by.</param>
+    /// <param name="platforms">
+    /// Further passenger platforms, separated by ";": track ids such as "HB-F1LP", or places "x,y,z" next to a track.
+    /// </param>
+    public static StationMap Build(TrackLayout layout, SignalPlacementVariables variables, string platforms = "")
     {
-        var map = new StationMap(layout) { _variables = variables };
+        var map = new StationMap(layout, variables);
+        map.FindPlatforms(platforms);
         map.Categorise();
         map.FindPosts();
-        map.FindMainline(platforms ?? []);
-        map.FindKinds(platforms ?? []);
+        map.FindMainline();
+        map.FindKinds();
+        map.Crossings = Placement.Crossings.Find(layout).ToLookup(c => c.Track);
+        map.StationsWithYards = new HashSet<string>(map.Tracks.Where(t => t.Category is TrackCategory.Yard or TrackCategory.ExtraYard && t.Station != null)
+                                                       .Select(t => t.Station!));
         return map;
     }
 
@@ -134,14 +152,14 @@ internal sealed partial class StationMap
         void Join(int a, int b) => parent[Root(a)] = Root(b);
         static int Id(int track, bool start) => track * 2 + (start ? 0 : 1);
 
-        foreach (var sw in _layout.Switches)
+        foreach (var sw in Layout.Switches)
         {
             foreach (var port in sw.Ports) Join(Id(port.Track, port.Start), Id(sw.Ports[0].Track, sw.Ports[0].Start));
         }
 
         for (var t = 0; t < _count; t++)
         {
-            foreach (var (connection, start) in new[] { (_layout.Tracks[t].Start, true), (_layout.Tracks[t].End, false) })
+            foreach (var (connection, start) in new[] { (Layout.Tracks[t].Start, true), (Layout.Tracks[t].End, false) })
             {
                 if (connection.Track >= 0) Join(Id(t, start), Id(connection.Track, connection.TrackStart));
             }
@@ -298,7 +316,7 @@ internal sealed partial class StationMap
     {
         foreach (var table in All(t => _parsed[t].Turntable))
         {
-            var points = _layout.Tracks[table].Points;
+            var points = Layout.Tracks[table].Points;
             var (a, b) = (points[0], points[points.Length - 1]);
             var (x, z) = ((a.X + b.X) / 2, (a.Z + b.Z) / 2);
             var radius = Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z)) / 2;
@@ -306,7 +324,7 @@ internal sealed partial class StationMap
             for (var t = 0; t < _count; t++)
             {
                 if (_parsed[t].Turntable) continue;
-                var other = _layout.Tracks[t].Points;
+                var other = Layout.Tracks[t].Points;
                 if (new[] { other[0], other[other.Length - 1] }.Any(p =>
                         Math.Sqrt((p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z)) <= radius + 0.1))
                 {

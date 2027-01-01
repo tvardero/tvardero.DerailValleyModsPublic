@@ -14,9 +14,6 @@ internal sealed class SpurStopPatch(string id, UnityModManager.ModEntry.ModLogge
 {
     public const string ID = "STOP_SPUR";
 
-    /// <summary>The game's tracks that are spurs, of the last placement.</summary>
-    public static readonly HashSet<object> Tracks = [];
-
     /// <summary>Whether an aspect is ours, so that each one is asked for its id only once.</summary>
     private static readonly ConditionalWeakTable<object, object> Ours = new();
 
@@ -42,6 +39,7 @@ internal sealed class SpurStopPatch(string id, UnityModManager.ModEntry.ModLogge
         if (!(bool)Ours.GetValue(__instance, aspect => (object)(aspect.Get("Id") as string == ID))) return;
 
         var block = __instance.Get("Block");
-        __result = block != null && ((Array)block.Get("Tracks")!).Cast<object>().Any(info => Tracks.Contains(info.Get("Track")!));
+        __result = block != null && LoadedRailway.Current is { } railway
+                   && ((Array)block.Get("Tracks")!).Cast<object>().Any(info => railway.IsSpur(info.Get("Track")!));
     }
 }

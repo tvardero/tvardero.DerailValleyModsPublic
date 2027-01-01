@@ -24,8 +24,7 @@ internal sealed record PlannedSignal(int Switch, int Port, int Track, int Point,
 /// <summary>A side of a switch that was considered and got no signal.</summary>
 internal sealed record SkippedSignal(int Switch, int Port, string Governs, string Reason);
 
-internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSignal> Skipped, StationMap Map,
-                                  SignalPlacementVariables Variables)
+internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSignal> Skipped, StationMap Map)
 {
     /// <summary>Places that should have a signal, but have no room for one.</summary>
     public int NoRoom => Skipped.Count(s => s.Reason == SignalPlanner.NO_ROOM);
@@ -59,20 +58,12 @@ internal sealed class SignalPlanner
 
     private const double CELL = 8.0;
 
-    /// <summary>How far from its track the place of a rural platform may be.</summary>
-    private const double PLATFORM_REACH = 15.0;
-
     /// <summary>A track of a station, numbered or not. The station is the game's code for it.</summary>
     private static readonly Regex StationTrack = new(@"^\[Y\]_\[(?<station>\w+)\]_");
-
-    /// <summary>A track id of the game, such as "HB-F1LP" for "[Y]_[HB]_[F-01-LP]".</summary>
-    private static readonly Regex TrackId = new(@"^(?<station>\w+)-(?<yard>[A-Z])(?<number>\d+)(?<use>[A-Z]+)$");
 
     private readonly TrackLayout _layout;
     private readonly SignalPlacementVariables _variables;
 
-    /// <summary>Passenger platform tracks besides those named "-LP".</summary>
-    private readonly HashSet<int> _platforms = [];
     private readonly Dictionary<(int Switch, int Port), Link> _links = [];
     private readonly Dictionary<(int X, int Z), List<(int Track, int Point)>> _grid = [];
     private readonly HashSet<int> _handThrown = [];
@@ -85,59 +76,15 @@ internal sealed class SignalPlanner
 
     /// <summary>The signals that trains leaving a platform or a yard track on the mainline come to first, which are masts.</summary>
     private readonly Dictionary<(int Switch, int Port), string> _mastExits = [];
-    private StationMap _map = null!;
+    private readonly StationMap _map;
     private static readonly Regex NumberedTrack = StationMap.NumberedTrack;
 
-    private SignalPlanner(TrackLayout layout, SignalPlacementVariables variables) => (_layout, _variables) = (layout, variables);
+    private SignalPlanner(StationMap map) => (_map, _layout, _variables) = (map, map.Layout, map.Variables);
 
-    /// <param name="layout">The railway.</param>
-    /// <param name="variables">The distances and counts to place by.</param>
-    /// <param name="platforms">
-    /// Further passenger platforms, separated by ";": track ids such as "HB-F1LP", or places "x,y,z" next to a track.
-    /// </param>
-    public static SignalPlan Plan(TrackLayout layout, SignalPlacementVariables variables, string platforms = "")
-    {
-        var planner = new SignalPlanner(layout, variables);
-        planner.FindPlatforms(platforms);
-        return planner.Run();
-    }
-
-    private void FindPlatforms(string platforms)
-    {
-        foreach (var platform in platforms.Split([';'], StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (TrackId.Match(platform) is { Success: true } id)
-            {
-                var name = $"[Y]_[{id.Groups["station"]}]_[{id.Groups["yard"]}-{int.Parse(id.Groups["number"].Value):00}-{id.Groups["use"]}]";
-                for (var t = 0; t < _layout.Tracks.Count; t++)
-                    if (_layout.Tracks[t].Name == name) _platforms.Add(t);
-                continue;
-            }
-
-            var xyz = platform.Split(',');
-            if (xyz.Length != 3) continue;
-            var at = new Point3(Number(xyz[0]), Number(xyz[1]), Number(xyz[2]));
-
-            var nearest = -1;
-            var distance = PLATFORM_REACH;
-            for (var t = 0; t < _layout.Tracks.Count; t++)
-            foreach (var point in _layout.Tracks[t].Points)
-            {
-                if (TrackLayout.Distance(point, at) is var d && d < distance) (nearest, distance) = (t, d);
-            }
-
-            if (nearest >= 0) _platforms.Add(nearest);
-        }
-
-        static double Number(string text) => double.Parse(text, CultureInfo.InvariantCulture);
-    }
-
-    private bool IsPlatform(int track) =>
-        _platforms.Contains(track) || NumberedTrack.Match(_layout.Tracks[track].Name) is { Success: true } m && m.Groups["use"].Value == "LP";
+    public static SignalPlan Plan(StationMap map) => new SignalPlanner(map).Run();
 
     private SignalPlan Run()
     {
-        _map = StationMap.Build(_layout, _variables, _platforms);
         BuildGrid();
         BuildLinks();
         FindCrossings();
@@ -187,7 +134,7 @@ internal sealed class SignalPlanner
             });
         }
 
-        return new SignalPlan(signals, skipped, _map, _variables);
+        return new SignalPlan(signals, skipped, _map);
     }
 
     /// <summary>
@@ -457,7 +404,7 @@ internal sealed class SignalPlanner
     /// <summary>Why trains leaving along this numbered track come to a mast, if they do.</summary>
     private string? MastFor(Link link)
     {
-        if (link.Parts.Any(part => IsPlatform(part.Track))) return PLATFORM_EXIT;
+        if (link.Parts.Any(part => _map.IsPlatform(part.Track))) return PLATFORM_EXIT;
 
         // Only in a yard with signals of its own: the others have just their ways out.
         return link.Parts.Any(part => OnMainline(part.Track) && _map.MainlineYards.Contains(Yard(_layout.Tracks[part.Track].Name)))
@@ -619,14 +566,13 @@ internal sealed class SignalPlanner
     /// <summary>Notes on each link how far from its switch the rail crossings on it are.</summary>
     private void FindCrossings()
     {
-        var crossings = Crossings.Find(_layout).ToLookup(c => c.Track);
         foreach (var link in _links.Values)
         {
             var before = 0.0;
             foreach (var (track, forward) in link.Parts)
             {
                 var length = TrackLayout.Length(_layout.Tracks[track]);
-                link.Crossings.AddRange(crossings[track].Select(c => (before + (forward ? c.Distance : length - c.Distance), c.Other)));
+                link.Crossings.AddRange(_map.Crossings[track].Select(c => (before + (forward ? c.Distance : length - c.Distance), c.Other)));
                 before += length;
             }
 

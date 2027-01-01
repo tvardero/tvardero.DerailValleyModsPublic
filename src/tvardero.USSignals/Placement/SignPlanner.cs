@@ -67,11 +67,11 @@ internal sealed class SignPlanner
     private readonly List<PlannedSign> _signs = [];
     private int _noRoom;
 
-    private SignPlanner(TrackLayout layout, SignalPlan plan) => (_layout, _plan) = (layout, plan);
+    private SignPlanner(SignalPlan plan) => (_layout, _plan) = (plan.Map.Layout, plan);
 
-    public static SignPlan Plan(TrackLayout layout, SignalPlan plan)
+    public static SignPlan Plan(SignalPlan plan)
     {
-        var planner = new SignPlanner(layout, plan);
+        var planner = new SignPlanner(plan);
         planner.BuildGrid();
         planner.YardLimits();
         planner.TrackEnds();
@@ -80,14 +80,12 @@ internal sealed class SignPlanner
 
     private void YardLimits()
     {
-        var withYards = new HashSet<string>(_plan.Map.Tracks.Where(t => t.Category is TrackCategory.Yard or TrackCategory.ExtraYard && t.Station != null)
-                                                 .Select(t => t.Station!));
         var signals = _plan.Signals.ToDictionary(s => (s.Switch, s.Port));
 
         for (var s = 0; s < _layout.Switches.Count; s++)
         {
-            var station = StationOf(s);
-            if (station == null || !withYards.Contains(station)) continue;
+            var station = _plan.Map.StationOfSwitch(s);
+            if (station == null || !_plan.Map.StationsWithYards.Contains(station)) continue;
 
             var ports = _layout.Switches[s].Ports;
             for (var p = 0; p < ports.Length; p++)
@@ -143,7 +141,7 @@ internal sealed class SignPlanner
 
     private void TrackEnds()
     {
-        var tables = _layout.Tracks.Where(IsTurntable).Select(t =>
+        var tables = _layout.Tracks.Where((_, i) => _plan.Map.IsTurntable(i)).Select(t =>
                             {
                                 var (a, b) = (t.Points[0], t.Points[t.Points.Length - 1]);
                                 var middle = new Point3((a.X + b.X) / 2, (a.Y + b.Y) / 2, (a.Z + b.Z) / 2);
@@ -163,7 +161,7 @@ internal sealed class SignPlanner
         {
             var current = _layout.Tracks[track];
             var connection = start ? current.Start : current.End;
-            if (connection.Switch >= 0 || connection.Track >= 0 || IsTurntable(current)) continue;
+            if (connection.Switch >= 0 || connection.Track >= 0 || _plan.Map.IsTurntable(track)) continue;
             // An end at a turntable's pit leads onto its bridge.
             if (AtTurntable(at)) continue;
             if (ends.Any(other => other.Track != track && TrackLayout.Distance(other.At, at) < GAP)) continue;
@@ -208,8 +206,6 @@ internal sealed class SignPlanner
         return found;
     }
 
-    private static bool IsTurntable(Track track) => track.Name.Contains("Turntable Track");
-
     private static double Level(Point3 a, Point3 b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
 
     /// <summary>
@@ -231,11 +227,6 @@ internal sealed class SignPlanner
         return (new Point3(p.X - az * offset, p.Y, p.Z + ax * offset), new Point3(ax, 0, az));
     }
 
-    private string? StationOf(int switchIndex) =>
-        _layout.Switches[switchIndex].Ports.Select(p => _plan.Map.Tracks[p.Track])
-               .FirstOrDefault(t => t.InStation && t.Station != null)
-               ?.Station;
-
     /// <summary>The tracks from a switch to the next one, and the station of that one, or "" on the open line.</summary>
     private (List<(int Track, bool Forward)> Line, string? Far) Walk(int track, bool fromStart)
     {
@@ -246,7 +237,7 @@ internal sealed class SignPlanner
         {
             line.Add((track, fromStart));
             var next = fromStart ? _layout.Tracks[track].End : _layout.Tracks[track].Start;
-            if (next.Switch >= 0) return (line, StationOf(next.Switch) ?? "");
+            if (next.Switch >= 0) return (line, _plan.Map.StationOfSwitch(next.Switch) ?? "");
             if (next.Track < 0) break;
             (track, fromStart) = (next.Track, next.TrackStart);
         }
@@ -267,7 +258,7 @@ internal sealed class SignPlanner
         {
             var (track, forward) = whole[whole.Count - 1];
             var next = forward ? _layout.Tracks[track].End : _layout.Tracks[track].Start;
-            if (next.Switch < 0 || StationOf(next.Switch) != null || !passed.Add(next.Switch)) return whole;
+            if (next.Switch < 0 || _plan.Map.StationOfSwitch(next.Switch) != null || !passed.Add(next.Switch)) return whole;
 
             var on = _layout.Switches[next.Switch];
             var (onward, start) = on.Ports[next.Port == 0 ? on.Through : 0];

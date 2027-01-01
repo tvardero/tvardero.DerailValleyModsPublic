@@ -292,13 +292,12 @@ internal sealed partial class StationMap
     /// station with neither has instead the fastest way from every line that enters it to each neighbouring station that can be
     /// reached through it. Trains do not reverse on these ways.
     /// </summary>
-    /// <param name="given">Passenger platforms besides those the game names.</param>
-    private void FindMainline(HashSet<int> given)
+    private void FindMainline()
     {
         foreach (var info in Tracks) info.Mainline = info.OpenLine;
 
         var toeTracks = new HashSet<(int Node, int Track)>(
-            _layout.Switches.Select(sw => (End(sw.Ports[0].Track, sw.Ports[0].Start), sw.Ports[0].Track)));
+            Layout.Switches.Select(sw => (End(sw.Ports[0].Track, sw.Ports[0].Start), sw.Ports[0].Track)));
         var switchNodes = new HashSet<int>(toeTracks.Select(x => x.Node));
 
         // Trains pass a switch between the single track and one leg.
@@ -377,8 +376,8 @@ internal sealed partial class StationMap
             var seeded = false;
             foreach (var seed in All(Inside))
             {
-                var platform = _parsed[seed].Usage == "LP" || given.Contains(seed);
-                var passthrough = _layout.Tracks[seed].Name.Contains("[--]") && TrackLayout.Length(_layout.Tracks[seed]) >= _variables.PassthroughLength;
+                var platform = IsPlatform(seed);
+                var passthrough = Layout.Tracks[seed].Name.Contains("[--]") && TrackLayout.Length(Layout.Tracks[seed]) >= Variables.PassthroughLength;
                 if (!platform && !passthrough) continue;
 
                 var ways = new[] { _ends[seed].A, _ends[seed].B }.Select(node => Search(seed, node)).ToArray();
@@ -445,7 +444,7 @@ internal sealed partial class StationMap
     /// <summary>The length of a track, with its tight curves counted as longer.</summary>
     private double Cost(int track)
     {
-        var points = _layout.Tracks[track].Points;
+        var points = Layout.Tracks[track].Points;
         var total = 0.0;
         var last = 0;
         for (var i = 1; i < points.Length; i++)

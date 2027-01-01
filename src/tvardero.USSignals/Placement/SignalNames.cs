@@ -13,12 +13,13 @@ internal static class SignalNames
     private static readonly string[] Headings = ["north", "east", "south", "west"];
 
     /// <returns>A unique id for every signal of the plan, in its order.</returns>
-    public static string[] Of(TrackLayout layout, SignalPlan plan)
+    public static string[] Of(SignalPlan plan)
     {
+        var layout = plan.Map.Layout;
         var used = new HashSet<string>();
         return plan.Signals.Select(signal =>
                    {
-                       var name = $"{Place(layout, plan, signal)} {Track(signal.Governs)} {Heading(layout, signal)}";
+                       var name = $"{Place(plan, signal)} {Track(signal.Governs)} {Heading(layout, signal)}";
                        var unique = name;
                        for (var n = 2; !used.Add(unique); n++) unique = $"{name} {n}";
                        return unique;
@@ -27,25 +28,25 @@ internal static class SignalNames
     }
 
     /// <summary>The station the signal is at, or null for the signals of posts and of the open line.</summary>
-    public static string? Station(TrackLayout layout, SignalPlan plan, PlannedSignal signal)
+    public static string? Station(SignalPlan plan, PlannedSignal signal)
     {
         var info = plan.Map.Tracks[signal.Track];
         if (info.Station != null || info.Post >= 0) return info.Station;
 
         // A switch of a station, on a track that is not part of it.
-        return plan.Map.Tracks[layout.Switches[signal.Switch].Ports[0].Track].Station;
+        return plan.Map.Tracks[plan.Map.Layout.Switches[signal.Switch].Ports[0].Track].Station;
     }
 
     /// <summary>The station, or the post, or "ML" on the open line.</summary>
-    private static string Place(TrackLayout layout, SignalPlan plan, PlannedSignal signal)
+    private static string Place(SignalPlan plan, PlannedSignal signal)
     {
-        if (Station(layout, plan, signal) is { } station) return station;
+        if (Station(plan, signal) is { } station) return station;
 
         var info = plan.Map.Tracks[signal.Track];
         if (info.Post >= 0) return $"P{info.Post + 1}";
 
         // A switch of a post, on a track that is not part of it.
-        var at = plan.Map.Tracks[layout.Switches[signal.Switch].Ports[0].Track];
+        var at = plan.Map.Tracks[plan.Map.Layout.Switches[signal.Switch].Ports[0].Track];
         return at.Post >= 0 ? $"P{at.Post + 1}" : "ML";
     }
 

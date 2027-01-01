@@ -26,11 +26,11 @@ internal sealed partial class StationMap
     /// <summary>The yards the mainline runs through, such as "HB]_[B".</summary>
     public readonly HashSet<string> MainlineYards = [];
 
-    private bool IsPassthrough(int t) => _layout.Tracks[t].Name is var name && name.StartsWith("[Y]") && name.Contains("[--]")
-                                         && _length[t] >= _variables.PassthroughLength;
+    private bool IsPassthrough(int t) => Layout.Tracks[t].Name is var name && name.StartsWith("[Y]") && name.Contains("[--]")
+                                         && _length[t] >= Variables.PassthroughLength;
 
     private string? YardOf(int t) =>
-        NumberedTrack.Match(_layout.Tracks[t].Name) is { Success: true } m ? m.Groups["yard"].Value : null;
+        NumberedTrack.Match(Layout.Tracks[t].Name) is { Success: true } m ? m.Groups["yard"].Value : null;
 
     /// <summary>
     /// The tracks a train can run on to after this one, each with whether it enters it at its start. With
@@ -38,14 +38,14 @@ internal sealed partial class StationMap
     /// </summary>
     private IEnumerable<(int Track, bool FromStart)> Onward(int track, bool fromStart, bool reversing = false)
     {
-        var next = fromStart ? _layout.Tracks[track].End : _layout.Tracks[track].Start;
+        var next = fromStart ? Layout.Tracks[track].End : Layout.Tracks[track].Start;
         if (next.Switch < 0)
         {
             if (next.Track >= 0) yield return (next.Track, next.TrackStart);
             yield break;
         }
 
-        var ports = _layout.Switches[next.Switch].Ports;
+        var ports = Layout.Switches[next.Switch].Ports;
         for (var p = 0; p < ports.Length; p++)
         {
             // Trains pass a switch between the single track and one leg.
@@ -57,7 +57,7 @@ internal sealed partial class StationMap
     /// A yard has the mainline running through it if it has a passenger platform, or has a passthrough track or a track on the
     /// mainline and does not head into a dead end. A yards need the platform.
     /// </summary>
-    private void FindKinds(HashSet<int> given)
+    private void FindKinds()
     {
         var numbered = All(t => YardOf(t) != null);
         var through = new HashSet<string>(All(IsPassthrough).SelectMany(YardsJoinedBy));
@@ -66,8 +66,7 @@ internal sealed partial class StationMap
         foreach (var t in numbered)
         {
             var yard = YardOf(t)!;
-            var platform = _parsed[t].Usage == "LP" || given.Contains(t);
-            if (platform || (through.Contains(yard) && !yard.EndsWith("_[A") && ReachesMainline(t, true) && ReachesMainline(t, false)))
+            if (IsPlatform(t) || (through.Contains(yard) && !yard.EndsWith("_[A") && ReachesMainline(t, true) && ReachesMainline(t, false)))
             {
                 MainlineYards.Add(yard);
             }
@@ -188,7 +187,7 @@ internal sealed partial class StationMap
                 }
 
                 var total = length + _length[next.Track];
-                if (IsPassthrough(next.Track) || total > _variables.LadderReach || (best.TryGetValue(next, out var other) && other <= total)) continue;
+                if (IsPassthrough(next.Track) || total > Variables.LadderReach || (best.TryGetValue(next, out var other) && other <= total)) continue;
 
                 best[next] = total;
                 open.Add((total, next.Track, next.FromStart));
