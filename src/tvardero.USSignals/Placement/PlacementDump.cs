@@ -6,6 +6,9 @@ namespace tvardero.USSignals.Placement;
 /// <summary>Writes a placement as JSON, to answer questions about it without the game.</summary>
 internal static class PlacementDump
 {
+    /// <summary>Metres between the points a track is written with, enough to draw it on a map.</summary>
+    private const double POINT_SPACING = 10.0;
+
     /// <param name="layout">The railway the plan was made for.</param>
     /// <param name="plan">The placement.</param>
     /// <param name="gameName">The name DV Signals gave a signal, by its index in the plan.</param>
@@ -75,10 +78,29 @@ internal static class PlacementDump
                 .Append($"\"name\": {Quote(track.Name)}, \"category\": {Quote(info.Category.ToString())}, ")
                 .Append($"\"station\": {Quote(info.Station)}, \"yard\": {Quote(info.Yard)}, \"post\": {info.Post}, ")
                 .Append($"\"mainline\": {(info.Mainline ? "true" : "false")}, ")
-                .Append($"\"x\": {Number(middle.X)}, \"z\": {Number(middle.Z)}}}");
+                .Append($"\"x\": {Number(middle.X)}, \"z\": {Number(middle.Z)}, ")
+                .Append($"\"points\": {Line(track.Points)}}}");
         }
 
         return json.Append("\n]\n}\n").ToString();
+    }
+
+    /// <summary>The track's line as [x, z] pairs, thinned out but with both ends.</summary>
+    private static string Line(Point3[] points)
+    {
+        var line = new StringBuilder("[");
+        var since = double.MaxValue;
+
+        for (var i = 0; i < points.Length; i++)
+        {
+            if (i > 0) since += TrackLayout.Distance(points[i - 1], points[i]);
+            if (since < POINT_SPACING && i < points.Length - 1) continue;
+
+            line.Append(i == 0 ? "" : ",").Append($"[{Number(points[i].X)},{Number(points[i].Z)}]");
+            since = 0.0;
+        }
+
+        return line.Append(']').ToString();
     }
 
     private static string Number(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);

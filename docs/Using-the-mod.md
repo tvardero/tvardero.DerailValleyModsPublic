@@ -30,4 +30,6 @@ Rulebooks with the same name should be the same on every machine.
 ## Debug
 
 The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
-got none with the reason, to `SignalDump.json` in the mod's folder. Pointing at a signal shows its name, the same one as in that file.
+got none with the reason, and every track with its station, yard or post, to `SignalDump.json` in the mod's folder. Pointing at a
+signal shows its name, the same one as in that file. The
+[community map fork](https://github.com/tvardero/claude-places-signals-dv) draws the file on the map.
