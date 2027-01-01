@@ -25,7 +25,8 @@ internal static class PlacementDump
             var (ax, az) = (after.X - before.X, after.Z - before.Z);
             if (!signal.AwayIsForward) (ax, az) = (-ax, -az);
             var size = Math.Max(Math.Sqrt(ax * ax + az * az), 1e-9);
-            var (x, z) = (p.X - az / size * plan.Variables.SignalOffset, p.Z + ax / size * plan.Variables.SignalOffset);
+            var offset = signal.Offset ?? plan.Variables.SignalOffset;
+            var (x, z) = (p.X - az / size * offset, p.Z + ax / size * offset);
 
             // Compass heading of the trains the signal is for: they run towards the switch.
             var heading = (Math.Atan2(-ax, -az) * 180.0 / Math.PI + 360.0) % 360.0;

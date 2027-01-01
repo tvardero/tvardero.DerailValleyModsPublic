@@ -25,7 +25,8 @@ defaults: a rulebook can change them with its [placement variables](Adding-a-rul
 - A signalled yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a
   station.
 - A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
-- Signals stand on the right, clear of the neighbouring track.
+- Signals stand on the right, clear of the neighbouring track. Where there is no room anywhere, a dwarf stands nearer its
+  own track, in the middle of the gap to the next one.
 - A signal stands before a rail crossing, never past it or between two close together, so that its block holds them. Crossings
   at different heights are bridges and do not count. Where there is no room between a crossing and the switch,
   the signal goes behind the switch. A signal with a crossing between it and its switch shows stop while a train is on the

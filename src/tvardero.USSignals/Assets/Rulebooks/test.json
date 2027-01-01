@@ -24,6 +24,7 @@
     "trackClearance": 3.8,
     "tightTrackClearance": 3.2,
     "squeezedTrackClearance": 2.9,
+    "squeezedSignalOffset": 1.75,
     "mastClearance": 2.3,
     "dwarfClearance": 1.8,
     "mastExtraDistance": 30

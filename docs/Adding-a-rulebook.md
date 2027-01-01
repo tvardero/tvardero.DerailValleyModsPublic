@@ -184,6 +184,7 @@ signal.
 | `trackClearance` | 3.8 | How far the track beside a signal's own must be from the place where the signal stands. |
 | `tightTrackClearance` | 3.2 | Some yard tracks are closer together than the usual clearance. |
 | `squeezedTrackClearance` | 2.9 | The last resort for a dwarf between the closest yard tracks. |
+| `squeezedSignalOffset` | 1.75 | How far to the side a dwarf stands where there is no room at `signalOffset`, and its clearance then. |
 | `mastClearance` | 2.3 | How far a mast must stand from the other tracks. |
 | `dwarfClearance` | 1.8 | The same for a dwarf. |
 | `mastExtraDistance` | 30 | In a yard, a mast that would have to stand this much farther back than a dwarf gives way to the dwarf. |

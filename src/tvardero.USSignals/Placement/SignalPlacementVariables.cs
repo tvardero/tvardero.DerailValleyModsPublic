@@ -72,6 +72,12 @@ internal sealed record SignalPlacementVariables
     /// <summary>The last resort for a dwarf between the closest yard tracks.</summary>
     public float SqueezedTrackClearance { get; init; } = 2.9f;
 
+    /// <summary>
+    /// How far to the side of its track a dwarf stands where there is no room at the usual offset, and how far it then keeps
+    /// from the other tracks.
+    /// </summary>
+    public float SqueezedSignalOffset { get; init; } = 1.75f;
+
     /// <summary>How far a mast must stand from the other tracks.</summary>
     public float MastClearance { get; init; } = 2.3f;
 

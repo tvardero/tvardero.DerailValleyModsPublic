@@ -16,6 +16,9 @@ internal sealed record PlannedSignal(int Switch, int Port, int Track, int Point,
 {
     /// <summary>The tracks that cross the signal's own between it and its switch.</summary>
     public int[] Crossed { get; init; } = [];
+
+    /// <summary>How far to the side of its track the signal stands, where that is not the usual distance.</summary>
+    public double? Offset { get; init; }
 }
 
 /// <summary>A side of a switch that was considered and got no signal.</summary>
@@ -166,7 +169,7 @@ internal sealed class SignalPlanner
             var link = _links[(switchIndex, port)];
             var mast = _mastExits.TryGetValue((switchIndex, port), out var because) ? because : MastFor(link);
             // A station's single line can be too short to clear the tracks beside it. Its signals stand there all the same.
-            if ((Stand(link, port, mast) ?? (_singleLine.ContainsKey((switchIndex, port)) ? Squeeze(link, port) : null)) is not { } spot)
+            if ((Stand(link, port, mast) ?? (_singleLine.ContainsKey((switchIndex, port)) ? Squeeze(link, port) : null) ?? Between(link, port)) is not { } spot)
             {
                 skipped.Add(new SkippedSignal(switchIndex, port, link.Governs, NO_ROOM));
                 continue;
@@ -180,6 +183,7 @@ internal sealed class SignalPlanner
             signals.Add(new PlannedSignal(switchIndex, port, spot.Track, spot.Point, spot.Forward, spot.Dwarf, routes, link.Governs, rule, spot.Reason, spot.LastResort)
             {
                 Crossed = crossed,
+                Offset = spot.Offset,
             });
         }
 
@@ -779,6 +783,7 @@ internal sealed class SignalPlanner
     {
         public string Reason { get; init; } = "";
         public bool LastResort { get; init; }
+        public double? Offset { get; init; }
     }
 
     /// <summary>The first place next to the track, going away from the switch, that is clear of all other tracks.</summary>
@@ -814,8 +819,18 @@ internal sealed class SignalPlanner
             ? spot with { Reason = "a short single line, too close to clear the tracks beside it", LastResort = true }
             : null;
 
-    private Spot? Find(Link link, int port, double fouling, double clearance, bool dwarf, bool whole = false)
+    /// <summary>
+    /// Where tracks are too close for a signal at its usual distance anywhere, a dwarf stands nearer its own track, in the
+    /// middle of the gap to the next one.
+    /// </summary>
+    private Spot? Between(Link link, int port) =>
+        Find(link, port, _variables.SqueezedTrackClearance, _variables.SqueezedSignalOffset, true, offset: _variables.SqueezedSignalOffset) is { } spot
+            ? spot with { Reason = "no room at the usual distance, in the middle between the tracks", LastResort = true }
+            : null;
+
+    private Spot? Find(Link link, int port, double fouling, double clearance, bool dwarf, bool whole = false, double? offset = null)
     {
+        var side = offset ?? _variables.SignalOffset;
         // With a switch at both ends, a signal past the middle would belong to the other end.
         var limit = link.To == null || whole ? link.Length : link.Length / 2.0;
         double first = port == 0 ? _variables.FacingSwitchGap : _variables.TrailingSwitchGap;
@@ -850,10 +865,10 @@ internal sealed class SignalPlanner
                 if (size < 1e-6) continue;
 
                 // The signal faces away from the switch, towards the train, and stands on the train's right.
-                var signal = new Point3(p.X - az / size * _variables.SignalOffset, p.Y, p.Z + ax / size * _variables.SignalOffset);
+                var signal = new Point3(p.X - az / size * side, p.Y, p.Z + ax / size * side);
                 if (!TrackWithin(p, fouling, own) && !TrackWithin(signal, clearance, own))
                 {
-                    return new Spot(track, i, forward, dwarf, walked);
+                    return new Spot(track, i, forward, dwarf, walked) { Offset = offset };
                 }
             }
         }

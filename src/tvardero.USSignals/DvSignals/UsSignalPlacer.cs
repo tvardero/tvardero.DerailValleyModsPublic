@@ -308,7 +308,16 @@ public static class UsSignalPlacer
             var definition = PackBuilder.Definition(_pack, signal.Dwarf, signal.Routes, restricting);
             var track = _world.Tracks[signal.Track];
             var point = _world.Points[signal.Track].GetValue(signal.Point);
-            return Instantiate(definition, track, point, signal.Point, signal.AwayIsForward);
+            var made = Instantiate(definition, track, point, signal.Point, signal.AwayIsForward);
+            if (signal.Offset is { } offset) StandNearer((SignalControllerDefinition)made.Instance, (float)offset);
+            return made;
+        }
+
+        private static void StandNearer(SignalControllerDefinition instance, float distance)
+        {
+            var offset = Mathf.Sign(instance.Offset) * distance;
+            instance.transform.position += instance.transform.right * (offset - instance.Offset);
+            instance.Offset = offset;
         }
 
         private (object Instance, object Placement) Instantiate(SignalControllerDefinition definition, object track, object point,
