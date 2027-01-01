@@ -201,7 +201,7 @@ PRR files are written like any rulebook and may give any head any light. Their m
 
 B&O files have one `mast` and one `dwarf` set, and a `distant` one with `mast`. Every row of the signalling type is required. A
 row is the light of the main head, then the lit marker lamps: `T` above or `B` below the head, then `L`, `M` or `R`, such as
-`["G", "TM"]`. The right marker lamps are yellow, the others lunar.
+`["G", "TM"]`. `O` means no marker lamp is lit, the same as leaving the lamps out. The right marker lamps are yellow, the others lunar.
 
 ## Multiplayer
 

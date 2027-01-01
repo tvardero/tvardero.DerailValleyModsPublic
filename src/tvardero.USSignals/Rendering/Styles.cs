@@ -610,7 +610,7 @@ internal sealed class ColourPositionStyle : SignalStyle
         var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour))
             .Concat(_isDistant ? [] : ['R'])
             .ToArray();
-        var lit = aspects.Aggregate(CplMarkers.None, (all, a) => all | a.Markers);
+        var lit = aspects.Aggregate(CplMarkers.O, (all, a) => all | a.Markers);
         var pairs = Pairs.First(p => colours.All(p.Contains));
         var top = Positions(lit, 'T');
         var bottom = Positions(lit, 'B');

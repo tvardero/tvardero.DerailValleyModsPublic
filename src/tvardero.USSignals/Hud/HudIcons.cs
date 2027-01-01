@@ -55,7 +55,7 @@ internal static class HudIcons
         // A flashing light is drawn lit, without the rays of the other styles.
         if (aspect.Light.Colour != HeadColour.Off) lit.Add($"{kind}_pair_{Code(aspect.Light with { Flashing = false })}");
         foreach (CplMarkers marker in Enum.GetValues(typeof(CplMarkers)))
-            if (marker != CplMarkers.None && (aspect.Markers & marker) != 0)
+            if (marker != CplMarkers.O && (aspect.Markers & marker) != 0)
                 lit.Add($"{kind}_lamp_{marker}");
 
         var built = $"{kind}_base_{(top.Length > 0 ? top : "0")}_{(bottom.Length > 0 ? bottom : "0")}";

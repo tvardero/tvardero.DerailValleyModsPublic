@@ -2,11 +2,11 @@ using Newtonsoft.Json.Linq;
 
 namespace tvardero.USSignals;
 
-/// <summary>The marker lamps of a B&amp;O signal: above (T) or below (B) the head, left, middle or right.</summary>
+/// <summary>The marker lamps of a B&amp;O signal: above (T) or below (B) the head, left, middle or right. O is none of them.</summary>
 [Flags]
 internal enum CplMarkers
 {
-    None = 0,
+    O = 0,
     TL = 1,
     TM = 2,
     TR = 4,
@@ -86,7 +86,7 @@ internal sealed class CplRulebook
         if (token is not JArray { Count: > 0 } list)
             throw Rulebook.Error(token, "expected a list in [ ] of the head's light and then the lit marker lamps");
 
-        var markers = CplMarkers.None;
+        var markers = CplMarkers.O;
         foreach (var word in list.Skip(1)) markers |= Marker(word);
         return new CplAspect(Rulebook.Head(list[0]), markers);
     }
@@ -95,9 +95,9 @@ internal sealed class CplRulebook
     {
         var word = token.Type == JTokenType.String ? ((string)token!).ToUpperInvariant() : "";
         foreach (CplMarkers marker in Enum.GetValues(typeof(CplMarkers)))
-            if (marker != CplMarkers.None && marker.ToString() == word)
+            if (marker.ToString() == word)
                 return marker;
 
-        throw Rulebook.Error(token, "expected TL, TM, TR, BL, BM or BR");
+        throw Rulebook.Error(token, "expected TL, TM, TR, BL, BM, BR or O");
     }
 }
