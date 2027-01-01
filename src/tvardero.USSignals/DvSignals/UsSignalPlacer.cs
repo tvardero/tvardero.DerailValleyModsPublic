@@ -179,8 +179,8 @@ public static class UsSignalPlacer
     }
 
     /// <summary>
-    /// From a buffer stop's foremost part to the middle of a track end sign's post. The post reaches 2 cm back from its
-    /// middle, which leaves a gap of 7 cm.
+    /// From a buffer stop's foremost part to the middle of a track end sign's post. The post's clamps reach 2.6 cm back
+    /// from its middle, which leaves a gap of 6 cm.
     /// </summary>
     private const double BEFORE_BUFFER_STOP = 0.09;
 

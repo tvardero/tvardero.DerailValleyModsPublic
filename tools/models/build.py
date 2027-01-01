@@ -373,11 +373,18 @@ def rounded(w,h,r,cz,n):
     """Outline of a rectangle of half sides w and h with corners of radius r, in n steps each."""
     corners=((w-r,h-r,0),(r-w,h-r,90),(r-w,r-h,180),(w-r,r-h,270))
     return [(x+r*cos(math.radians(a+90*i/n)),cz+z+r*sin(math.radians(a+90*i/n))) for x,z,a in corners for i in range(n+1)]
+def clamps(p,r,back,zs):
+    """Holds a board on a round post of radius r: at each height a band around the post, bolted to a saddle on the board's back."""
+    for z in zs:
+        p.cyl((0,0,z-.012),(0,0,z+.012),r+.006,STEEL,seg=max(8,p.seg))
+        p.box(-r-.022,r+.022,back-.001,-r*.4,z-.012,z+.012,STEEL,.002)
+        for x in(-r-.014,r+.014): screw(p,(x,-r*.4,z),(0,1,0),.005,.004)
 def build_yardlimit():
     """An A5 sheet on its side: white with a black border, rounded corners and YARD LIMIT in black."""
     w,h,r,edge,z=.105,.074,.012,.007,1.35
     for q in(0,1,2):
-        p=Part(q); post(p,z); n={0:6,1:3,2:2}[q]
+        p=Part(q); post(p,z+h-.012); n={0:6,1:3,2:2}[q]
+        clamps(p,.038,YF+.012,(z-.04,z+.04))
         plate(p,rounded(w,h,r,z,n),YF,BLACK); flat(p,rounded(w-edge,h-edge,r-edge,z,n),YF-.001,WHT)
         if q<2:
             lettering(p,'YARD',.059,0,z+.028,0,YF-.002); lettering(p,'LIMIT',.059,0,z-.028,0,YF-.002)
@@ -386,7 +393,7 @@ def build_endoftrack():
     """Stands between the rails: a thin post that runs down into the gravel, without a foundation."""
     h=.3; z=1.0; n=4; c=2*h/n; y=-.032
     for q in(0,1,2):
-        p=Part(q); p.cyl((0,0,-.6),(0,0,z),.02,STEEL,seg=max(6,p.seg//2)); plate(p,[(-h,z-h),(h,z-h),(h,z+h),(-h,z+h)],y,BLACK)
+        p=Part(q); p.cyl((0,0,-.6),(0,0,z+h-.03),.02,STEEL,seg=max(6,p.seg//2)); clamps(p,.02,y+.012,(z-.18,z+.18)); plate(p,[(-h,z-h),(h,z-h),(h,z+h),(-h,z+h)],y,BLACK)
         for i in range(n):
             for j in range(n):
                 if (i+j)%2: x0,z0=-h+i*c,z-h+j*c; flat(p,[(x0,z0),(x0+c,z0),(x0+c,z0+c),(x0,z0+c)],y-.001,YEL)
