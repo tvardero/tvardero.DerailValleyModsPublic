@@ -56,12 +56,15 @@ internal static class SignalReach
         var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
         var next = plan.Signals.Select(_ => new HashSet<(bool Diverging, (int, int) Signal)>()).ToArray();
         var entry = new bool[plan.Signals.Count];
+
+        // The branches of a switch are too short to count as a station's track: the switch leading into a station is passed on the open line.
+        var legs = new HashSet<int>(layout.Switches.SelectMany(s => s.Ports.Skip(1)).Select(p => p.Track));
         var reaches = plan.Signals.Select((signal, i) =>
                           {
                               var reach = RouteReach.None;
                               var passed = new HashSet<int>();
                               Follow(layout, plan.Map, signalled, (signal.Switch, signal.Port), false, [], [], next[i], passed, ref reach);
-                              entry[i] = passed.Any(t => plan.Map.Tracks[t].InStation);
+                              entry[i] = passed.Any(t => plan.Map.Tracks[t].InStation && !legs.Contains(t));
 
                               // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.
                               if (OneRoute(signal)) reach = (RouteReach)(((int)reach | ((int)reach >> 2)) & (int)RouteReach.AnyStraight);
@@ -84,7 +87,7 @@ internal static class SignalReach
                            reach |= turned && !OneRoute(signal) ? RouteReach.DivergingToDiverging : RouteReach.StraightToDiverging;
                        }
 
-                       // Signals at a station, and those in front of one: their routes reach its tracks before another signal.
+                       // Signals at a station, and those in front of one: their routes reach its tracks, past the switches, before another signal.
                        if (entry[i] || SignalNames.Station(layout, plan, signal) != null) reach |= RouteReach.Restricting;
                        return reach;
                    })
