@@ -380,14 +380,14 @@ def clamps(p,r,back,zs):
         p.box(-r-.022,r+.022,back-.001,-r*.4,z-.012,z+.012,STEEL,.002)
         for x in(-r-.014,r+.014): screw(p,(x,-r*.4,z),(0,1,0),.005,.004)
 def build_yardlimit():
-    """An A5 sheet on its side: white with a black border, rounded corners and YARD LIMIT in black."""
-    w,h,r,edge,z=.105,.074,.012,.007,1.35
+    """An A4 sheet on its side: white with a black border, rounded corners and YARD LIMIT in black."""
+    w,h,r,edge,z=.1485,.105,.017,.01,1.35
     for q in(0,1,2):
         p=Part(q); post(p,z+h+.02); n={0:6,1:3,2:2}[q]
-        clamps(p,.038,YF+.012,(z-.04,z+.04))
+        clamps(p,.038,YF+.012,(z-.057,z+.057))
         plate(p,rounded(w,h,r,z,n),YF,BLACK); flat(p,rounded(w-edge,h-edge,r-edge,z,n),YF-.001,WHT)
         if q<2:
-            lettering(p,'YARD',.059,0,z+.028,0,YF-.002); lettering(p,'LIMIT',.059,0,z-.028,0,YF-.002)
+            lettering(p,'YARD',.084,0,z+.04,0,YF-.002); lettering(p,'LIMIT',.084,0,z-.04,0,YF-.002)
         p.finish(f'Body_LOD{q}',sign_mats())
 def build_endoftrack():
     """Stands between the rails: a thin post that runs down into the gravel, without a foundation."""
