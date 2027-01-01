@@ -742,7 +742,24 @@ def build_semaphore(kind,n):
     build_arm(kind,aspects,SEMA,1)
     mounts([('Pivot',PIVOT)])
     lens('1','C',(lx,ya+.024,lz),rl)
-def build_semaphore_dwarf(n,arms=1):
+def red_lamp(p,y_back,z,r,L):
+    """A plain hooded lamp, for a semaphore head that can only ever show red. y_back is the back of its case."""
+    n={0:24,1:12,2:8}[p.q]; yf=y_back-.11
+    p.cyl((0,yf,z),(0,y_back,z),r+.028,BLACK,seg=n)
+    if p.q<2: p.cyl((0,yf+.002,z),(0,yf-.016,z),r+.016,BLACK,r2=r+.012,seg=n)      # bezel
+    hood(p,0,yf,z,r+.022,L)
+    return (0,yf-.001,z)
+def build_semaphore_lamp():
+    """Stands in for a mast arm that would only ever show red. Origin = mount point, where the arm's pivot would be."""
+    rl=SEMA[1]; y_back=-(MAST_R+.05)
+    for q in(0,1,2):
+        p=Part(q); seg={0:24,1:12,2:8}[q]
+        p.cyl((0,0,-.07),(0,0,.07),MAST_R+.022,BLACK,seg=seg)                        # mast clamp
+        p.box(-.055,.055,y_back-.01,-MAST_R*.6,-.06,.06,BLACK,.02)
+        at=red_lamp(p,y_back,0,rl,.18)
+        p.finish(f'Body_LOD{q}')
+    lens('1','R',at,rl)
+def build_semaphore_dwarf(n,arms=1,plain=()):
     """Short post with ball finial and flange, after the Campbell Hall dwarf semaphore. With two arms the post is taller
     and each arm has its own lamp; the upper arm and lamp are the Top head."""
     global PIVOT
@@ -759,12 +776,17 @@ def build_semaphore_dwarf(n,arms=1):
         p.cyl((0,0,top+.19),(0,0,top+.23),.088,BLACK,seg=seg)
         if q<2: bmesh.ops.create_icosphere(p.bm,subdivisions=2 if q==0 else 1,radius=.075,matrix=Matrix.Translation((0,0,top+.28)))
         for z,(lx,lz) in zip(heads,lamps):
+            if heads.index(z) in plain:
+                p.box(-.05,.05,-.085,-.03,z-.055,z+.055,BLACK,.02); red_lamp(p,-.08,z,SEMA_DWARF[1],.13)
+                continue
             p.box(-.075,.075,ya+.014,-.02,z-.085,z+.085,BLACK,.035); motor_case(p,ya,z,.75)
             p.cyl((lx,ya+.025,lz),(lx,.04,lz),rl+.03,BLACK,seg=seg); p.box(0,lx,-.045,.045,lz-.055,lz+.055,BLACK,.025)
         for f in p.bm.faces:
             if f.calc_center_median().z>top+.23: f.material_index=BLACK
         p.finish(f'Body_LOD{q}')
     for i,(z,tag,(lx,lz)) in enumerate(zip(heads,tags,lamps)):
+        if i in plain:
+            lens(str(i+1),'R',(0,-.191,z),SEMA_DWARF[1]); continue
         # Only the lowest head can show restricting, so the arm above it has no lunar roundel.
         own=DWARF_ASPECTS['3'] if tag=='Top' and 'Restricting' in aspects else aspects
         PIVOT=(0,ya,z); build_arm('Square',own,SEMA_DWARF,.72,tag); mounts([('Pivot'+('_'+tag if tag else ''),PIVOT)])

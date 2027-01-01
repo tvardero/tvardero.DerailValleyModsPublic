@@ -88,7 +88,7 @@ export('Sign_YardLimit', build.build_yardlimit)
 export('Sign_EndOfTrack', build.build_endoftrack)
 
 # A signal is built with only the colours it can ever show (Rendering/Styles.cs). Sets of colours, from the top of a head.
-SETS = ('R', 'GR', 'YR', 'RL', 'GYR', 'GRL', 'YRL', 'GYRL')  # every set with red, which arms rest at
+SETS = ('GR', 'YR', 'RL', 'GYR', 'GRL', 'YRL', 'GYRL')  # every set with red, which arms rest at. An arm with red alone is a plain lamp
 # A distant never shows red, so its semaphore arm and B&O head have none.
 DISTANT_SETS = ('G', 'Y', 'L', 'GY', 'GL', 'YL', 'GYL')
 # The mod colours the lenses of a multi-chamber head itself, so one model per number of chambers is enough.
@@ -131,6 +131,11 @@ export('SemaphoreMast_3Head', build.build_semaphore_mast, 3)
 for n in (1, 2):
     export(f'SemaphoreMast_{n}Head', build.build_semaphore_mast, n)
     export(f'Semaphore_Dwarf{n}', build.build_semaphore_dwarf, '3', n, without='Arm')
+# A head that would only ever show red is a lamp. Dwarfs are named by their heads from the top: A an arm, R a lamp.
+export('Semaphore_Lamp', build.build_semaphore_lamp)
+for heads in ('R', 'AR', 'RA', 'RR'):
+    plain = tuple(i for i, head in enumerate(heads) if head == 'R')
+    export(f'Semaphore_Dwarf{len(heads)}_{heads}', build.build_semaphore_dwarf, '3', len(heads), plain, without='Arm')
 
 
 def dwarf_arm(colours):

@@ -52,6 +52,8 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     private HeadStyle _headStyle;
     private bool _dwarf;
 
+    protected bool Dwarf => _dwarf;
+
     /// <summary>How many heads this signal is built with.</summary>
     public int Heads { get; private set; }
 
@@ -231,7 +233,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     };
 
     /// <summary>The picture of the signal showing the indication.</summary>
-    public virtual Sprite HoverImage(Indication indication) => HudIcons.Get(_headStyle, _dwarf, HeadsFor(indication));
+    public virtual Sprite HoverImage(Indication indication) => HudIcons.Get(_dwarf, HeadsFor(indication));
 
     /// <summary>What the heads of this signal show for an indication, from the top.</summary>
     public HeadState[] HeadsFor(Indication indication) =>
@@ -720,7 +722,10 @@ internal sealed class ColourPositionStyle : SignalStyle
     }
 }
 
-/// <summary>Upper quadrant semaphores. The arm turns, and the roundel that reaches the fixed lamp gives its colour at night.</summary>
+/// <summary>
+/// Upper quadrant semaphores. The arm turns, and the roundel that reaches the fixed lamp gives its colour at night. A head
+/// that can only ever show red has no arm, just a red lamp.
+/// </summary>
 internal sealed class SemaphoreStyle : SignalStyle
 {
     private const string EMISSION_COLOR = "_EmissionColor";
@@ -738,18 +743,34 @@ internal sealed class SemaphoreStyle : SignalStyle
 
     private readonly List<Arm> _arms = [];
 
+    /// <summary>The red lamps that stand in for arms, by head, from the top.</summary>
+    private readonly List<(int Head, SignalLamp Lamp)> _redLamps = [];
+
+    /// <summary>Which heads, from the top, are a red lamp.</summary>
+    private readonly bool[] _plain;
+
     /// <param name="dwarf">Whether this is a dwarf.</param>
     /// <param name="colours">The roundels of each arm, from the top.</param>
     public SemaphoreStyle(bool dwarf, string[] colours, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
     {
+        _plain = colours.Select(c => c == "R").ToArray();
+
         if (dwarf)
         {
-            var body = Spawn($"Semaphore_Dwarf{colours.Length}");
+            var kinds = string.Concat(_plain.Select(plain => plain ? 'R' : 'A'));
+            var body = Spawn($"Semaphore_Dwarf{colours.Length}" + (_plain.Contains(true) ? $"_{kinds}" : ""));
             for (var i = 0; i < colours.Length; i++)
             {
+                var lens = body.Renderer($"Lens_{i + 1}");
+                if (_plain[i])
+                {
+                    AddRedLamp(i, lens);
+                    continue;
+                }
+
                 var mount = colours.Length == 1 ? "Mount_Pivot" : i == 0 ? "Mount_Pivot_Top" : "Mount_Pivot_Bottom";
                 var arm = Spawn($"Semaphore_DwarfArm_{colours[i]}", body.Mounts[mount]);
-                AddArm(arm, Vector3.zero, body.Renderer($"Lens_{i + 1}"));
+                AddArm(arm, Vector3.zero, lens);
             }
 
             return;
@@ -758,10 +779,27 @@ internal sealed class SemaphoreStyle : SignalStyle
         var mounts = SpawnMast(colours.Length, "SemaphoreMast");
         for (var i = 0; i < mounts.Length; i++)
         {
+            if (_plain[i])
+            {
+                AddRedLamp(i, Spawn("Semaphore_Lamp", mounts[i]).Renderer("Lens_1"));
+                continue;
+            }
+
             var head = Spawn($"Semaphore_Square_{colours[i]}", mounts[i]);
             AddArm(head, head.Mounts["Mount_Pivot"], head.Renderer("Lens_1"));
         }
     }
+
+    private void AddRedLamp(int head, MeshRenderer lens)
+    {
+        lens.sharedMaterial = Models.GetMaterial("SignalLens_Red");
+        var lamp = SignalLamp.ForLens(lens, LampColours.Red, Glare);
+        lamp.On = true;
+        _redLamps.Add((head, lamp));
+        Lamps.Add(lamp);
+    }
+
+    public override Sprite HoverImage(Indication indication) => HudIcons.Semaphore(Dwarf, _plain, HeadsFor(indication));
 
     private void AddArm(SpawnedModel model, Vector3 pivotPosition, MeshRenderer lens)
     {
@@ -783,7 +821,7 @@ internal sealed class SemaphoreStyle : SignalStyle
 
         var glass = parts.Where(p => p.Material.StartsWith("SignalGlass_", StringComparison.Ordinal)).ToArray();
         var positions = Positions.Where(position => glass.Any(g => g.Material == position.Glass)).ToArray();
-        _arms.Add(new Arm(pivot, lamp, glass, positions));
+        _arms.Add(new Arm(_arms.Count + _redLamps.Count, pivot, lamp, glass, positions));
     }
 
     // An arm always shows something, so for a dark head it is level.
@@ -798,12 +836,13 @@ internal sealed class SemaphoreStyle : SignalStyle
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
-        for (var i = 0; i < _arms.Count; i++)
+        foreach (var (head, lamp) in _redLamps) lamp.On = Lit(State(head));
+
+        foreach (var arm in _arms)
         {
-            var arm = _arms[i];
-            var state = State(i);
+            var state = State(arm.Head);
             var target = Target(state);
-            arm.Lamp.On = state.Colour != HeadColour.Off && (!state.Flashing || FlashOn);
+            arm.Lamp.On = Lit(state);
             if (deltaTime > 0f)
                 arm.Angle = Mathf.SmoothDamp(arm.Angle, target, ref arm.Speed, SMOOTH_TIME, MAX_SPEED, deltaTime);
             Pose(arm, settings, eye);
@@ -812,12 +851,19 @@ internal sealed class SemaphoreStyle : SignalStyle
         base.Tick(deltaTime, settings, eye);
     }
 
+    private static bool Lit(HeadState state) => state.Colour != HeadColour.Off && (!state.Flashing || FlashOn);
+
     public override void Snap(Settings settings, Vector3 eye)
     {
-        for (var i = 0; i < _arms.Count; i++)
+        foreach (var (head, lamp) in _redLamps)
         {
-            var arm = _arms[i];
-            var state = State(i);
+            lamp.On = State(head).Colour != HeadColour.Off;
+            lamp.Tick(10f, settings, eye);
+        }
+
+        foreach (var arm in _arms)
+        {
+            var state = State(arm.Head);
             arm.Angle = Target(state);
             arm.Speed = 0f;
             arm.Lamp.On = state.Colour != HeadColour.Off;
@@ -849,8 +895,10 @@ internal sealed class SemaphoreStyle : SignalStyle
         }
     }
 
-    private sealed class Arm(Transform pivot, SignalLamp lamp, SpawnedPart[] glass, (float Angle, string Glass, Color Colour)[] positions)
+    private sealed class Arm(int head, Transform pivot, SignalLamp lamp, SpawnedPart[] glass,
+                             (float Angle, string Glass, Color Colour)[] positions)
     {
+        public readonly int Head = head;
         public readonly (float Angle, string Glass, Color Colour)[] Positions = positions;
         public readonly Transform Pivot = pivot;
         public readonly SignalLamp Lamp = lamp;

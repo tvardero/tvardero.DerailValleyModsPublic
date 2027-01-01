@@ -155,6 +155,8 @@ red one. A distant is the exception: it has no red unless its rows show it.
 A head that would only ever show a steady red is then left off: the bottom head of a mast, and then the one above it if that is
 the same, or the top head of a dwarf. One head always stays.
 
+On semaphores, a head that stays but can only ever show red has no arm, just a red lamp.
+
 If no model fits, the options and the log report the missing aspect set, and the signal stays at stop. It shows restricting
 while the route through it is reserved, if a model has a `Restricting` row (it is then built as the first one), and never
 anything better.

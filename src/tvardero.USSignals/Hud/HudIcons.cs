@@ -17,29 +17,29 @@ internal static class HudIcons
 
     public static void Setup(string modPath) => _folder = Path.Combine(modPath, "Icons");
 
+    /// <param name="plain">Which heads, from the top, are a red lamp without an arm.</param>
     /// <param name="heads">What each head of the signal shows, from the top.</param>
-    public static Sprite Get(HeadStyle style, bool dwarf, params HeadState[] heads)
+    public static Sprite Semaphore(bool dwarf, bool[] plain, HeadState[] heads)
     {
         var kind = dwarf ? "dwarf" : "mast";
-        List<string> shown;
-        if (style == HeadStyle.Semaphore)
-        {
-            // All arms first, so that none lies over a lamp. A flashing head has the arm of a steady one.
-            var arms = heads.Select((head, i) => $"semaphore_{kind}_arm_{i}_{Code(head with { Flashing = false })}");
-            var lamps = heads.Select((head, i) => $"semaphore_{kind}_lamp_{i}_{Code(head)}");
-            shown = arms.Concat(lamps).ToList();
-        }
-        else
-        {
-            // A dark light is part of the signal as built.
-            shown = heads.Select((head, i) => (head, name: $"lights_{kind}_{i}_{Code(head)}"))
+        // All arms first, so that none lies over a lamp. A flashing head has the arm of a steady one.
+        var arms = heads.Select((head, i) => (head, i))
+                        .Where(h => !plain[h.i])
+                        .Select(h => $"semaphore_{kind}_arm_{h.i}_{Code(h.head with { Flashing = false })}");
+        var lamps = heads.Select((head, i) => $"semaphore_{kind}_lamp_{i}_{Code(head)}");
+        return Layered($"semaphore_{kind}_base_{heads.Length}", arms.Concat(lamps).ToList());
+    }
+
+    /// <param name="heads">What each head of the signal shows, from the top.</param>
+    public static Sprite Get(bool dwarf, params HeadState[] heads)
+    {
+        var kind = dwarf ? "dwarf" : "mast";
+        // A dark light is part of the signal as built.
+        var shown = heads.Select((head, i) => (head, name: $"lights_{kind}_{i}_{Code(head)}"))
                          .Where(h => h.head.Colour != HeadColour.Off)
                          .Select(h => h.name)
                          .ToList();
-        }
-
-        var look = style == HeadStyle.Semaphore ? "semaphore" : "lights";
-        return Layered($"{look}_{kind}_base_{heads.Length}", shown);
+        return Layered($"lights_{kind}_base_{heads.Length}", shown);
     }
 
     /// <summary>
