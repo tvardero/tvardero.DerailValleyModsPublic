@@ -1,17 +1,23 @@
+using tvardero.USSignals.DvSignals;
 using UnityEngine;
 
 namespace tvardero.USSignals.Rendering;
 
 /// <summary>
 /// The number plate of an intermediate signal: a white board with the station and direction above the number. The letters are
-/// built from a small dot font, as a text component would need a font and shader the game may not give.
+/// in the font of the signal's hover tooltip, taken from the game at run time. Without it they are built from a small dot font.
 /// </summary>
 internal static class NumberPlate
 {
     private const float PIXEL = 0.012f;
     private const float THICKNESS = 0.008f;
     private const float FORWARD = 0.1f;
+    private const float WIDEN = 1.5f;
     private const int COLUMNS = 5, ROWS = 7;
+
+    private static UnityEngine.Object? _font;
+    private static Type? _textType;
+    private static bool _noFont;
 
     /// <summary>Each row of a letter as five bits, the left dot the highest.</summary>
     private static readonly Dictionary<char, byte[]> Font = new()
@@ -34,12 +40,25 @@ internal static class NumberPlate
     public static IEnumerable<SpawnedPart> Build(Transform root, Vector3 mount, string origin, string number, ModelLibrary models)
     {
         var lines = new[] { origin, number };
-        var width = (Math.Max(origin.Length, number.Length) * (COLUMNS + 1) + 1) * PIXEL;
+        var width = (Math.Max(origin.Length, number.Length) * (COLUMNS + 1) + 1) * PIXEL * WIDEN;
         var height = (lines.Length * (ROWS + 2)) * PIXEL;
 
         // The mount is the middle of the mast.
         mount += Vector3.forward * FORWARD;
         yield return Box(root, mount, new Vector3(width, height, THICKNESS), "SignWhite", models);
+
+        if (FindFont())
+        {
+            var size = new Vector2(width - 2f * PIXEL, height / lines.Length);
+
+            for (var line = 0; line < lines.Length; line++)
+            {
+                var at = new Vector3(0f, height / 2 - (line + 0.5f) * size.y, THICKNESS / 2 + 0.002f);
+                yield return Text(root, mount + at, size, lines[line]);
+            }
+
+            yield break;
+        }
 
         for (var line = 0; line < lines.Length; line++)
         {
@@ -61,6 +80,63 @@ internal static class NumberPlate
                 }
             }
         }
+    }
+
+    /// <summary>Takes the font of the game's sign element, which DV Signals copies for its hover tooltip.</summary>
+    private static bool FindFont()
+    {
+        if (_font != null) return true;
+        if (_noFont) return false;
+
+        try
+        {
+            var config = Reflect.GetStatic(Reflect.Find("DV.Signs.Sign"), "Config")!;
+            var get = config.GetType().GetMethods(Reflect.INSTANCE)
+                            .First(m => m.Name == "GetSignReference" && m.GetParameters() is [{ ParameterType.IsEnum: true }]);
+            var sign = get.Invoke(config, [Enum.Parse(get.GetParameters()[0].ParameterType, "RectWhite")]);
+            var element = (Component)sign.Get("uiDisplayElement")!;
+
+            // The texts are TextMeshPro's, known by this property.
+            var text = element.GetComponentsInChildren<Component>(true)
+                              .First(c => c.GetType().GetProperty("enableAutoSizing") != null);
+            _font = (UnityEngine.Object)text.Get("font")!;
+            _textType = Reflect.Find("TMPro.TextMeshPro");
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+        }
+
+        _noFont = _font == null || _textType == null;
+        return !_noFont;
+    }
+
+    /// <summary>One line of the plate, in a box of <paramref name="size" /> that it is scaled to fit.</summary>
+    private static SpawnedPart Text(Transform root, Vector3 position, Vector2 size, string line)
+    {
+        var holder = new GameObject("NumberPlate");
+        holder.transform.SetParent(root, false);
+        var text = holder.AddComponent(_textType!);
+
+        void Write(string property, object value) => _textType!.GetProperty(property)!.SetValue(text, value);
+        void Choose(string property, string value) => Write(property, Enum.Parse(_textType!.GetProperty(property)!.PropertyType, value));
+
+        Write("font", _font!);
+        Write("text", line);
+        Write("color", Color.black);
+        Write("enableWordWrapping", false);
+        Write("enableAutoSizing", true);
+        Write("fontSizeMin", 0.1f);
+        Write("fontSizeMax", 10f);
+        Choose("alignment", "Center");
+
+        var rect = (RectTransform)holder.transform;
+        rect.sizeDelta = size;
+        rect.localPosition = position;
+        // Text reads from -Z, and the plate faces +Z.
+        rect.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+        return new SpawnedPart(holder.name, "SignalBlack", -1, holder.GetComponent<MeshRenderer>());
     }
 
     private static SpawnedPart Box(Transform root, Vector3 position, Vector3 size, string material, ModelLibrary models)
