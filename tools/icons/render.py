@@ -104,7 +104,7 @@ def semaphore():
     """As on rulebook charts: the round lamps of the other styles on the mast, and behind each a red arm to the driver's right,
     level for red, half raised for yellow, upright for green, dropped for lunar. The arms and the lamps are layers of their own,
     so that no arm lies over a lamp."""
-    length = 56
+    length = 44
     for kind, count_most in (('mast', 3), ('dwarf', 2)):
         dwarf = kind == 'dwarf'
         # The radius of a lamp, which is also the width of an arm, and where the heads are.
@@ -113,7 +113,7 @@ def semaphore():
         def mast(count):
             lowest = top + (count - 1) * pitch
             # A dwarf stands right below its lowest lamp; the room under its foot is for a dropped arm.
-            icon = Icon(lowest + 62 if dwarf else 256)
+            icon = Icon(lowest + 52 if dwarf else 256)
             foot = lowest + r + 3 if dwarf else icon.height - 14
             half = 20 if dwarf else 24
             icon.line((64, top), (64, foot + 2), 9, BLACK)
@@ -137,9 +137,9 @@ def semaphore():
                                   for along, across in ((a, near), (b, near), (b, far), (a, far))], colour)
 
                 # The arm hangs to one side of its pivot, which is at the middle of the lamp, clear of the mast.
-                strip(0, length + 3, 3, r + 3, BLACK)
-                strip(0, length, 6, r, RED)
-                strip(length * .68, length * .82, 6, r, WHITE)
+                strip(0, length + 3, 3, r, BLACK)
+                strip(0, length, 6, r - 3, RED)
+                strip(length * .68, length * .82, 6, r - 3, WHITE)
                 yield f'semaphore_{kind}_arm_{i}_{state}', icon, {}
 
             icon = Icon(300)
