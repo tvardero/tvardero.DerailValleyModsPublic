@@ -23,10 +23,14 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>Where a plate below the lowest head goes on the mast, if there is a mast.</summary>
     protected Vector3? MarkerMount;
 
-    private SpawnedModel? _mast;
+    /// <summary>Whether this is a mast hung on a tunnel wall, built of dwarf units.</summary>
+    private bool _hung;
 
-    /// <summary>Where the heads are on the mast, from the top.</summary>
-    private Vector3[] _headMounts = [];
+    /// <summary>The box around a hung signal's units.</summary>
+    private Bounds _extent;
+
+    /// <summary>Where the back of their black cases is.</summary>
+    private float _back;
 
     /// <summary>Which set of the rulebook the signal follows.</summary>
     private SignalType _type;
@@ -62,17 +66,20 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     protected static bool FlashOn => Time.unscaledTime % (FLASH_HALF_PERIOD * 2f) < FLASH_HALF_PERIOD;
 
+    /// <param name="onWall">Whether a mast hangs on a tunnel wall, which takes dwarf units. It shows what a mast shows.</param>
     /// <param name="reach">The routes the signal can ever have. It is built without what it then never shows.</param>
-    public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, RouteReach reach, ModelLibrary models,
+    public static SignalStyle Create(HeadStyle style, Rulebook rulebook, bool dwarf, bool onWall, RouteReach reach, ModelLibrary models,
                                      GameGlare glare, Transform root)
     {
+        var hung = onWall && !dwarf;
         // B&O signals have their own aspects, and always the one head.
         if (style == HeadStyle.ColourPosition)
         {
-            var position = new ColourPositionStyle(dwarf, reach, Rulebooks.ColourPosition(rulebook), models, glare, root)
+            var position = new ColourPositionStyle(dwarf, hung, reach, Rulebooks.ColourPosition(rulebook), models, glare, root)
             {
                 _headStyle = style, _dwarf = dwarf, _reach = reach, Heads = 1,
             };
+            if (hung) position.Hang();
             position.MarkDistant();
             return position;
         }
@@ -113,13 +120,13 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
         SignalStyle created = style switch
         {
-            HeadStyle.PositionLight or HeadStyle.ColourPositionPrr => new PositionLightStyle(dwarf, style == HeadStyle.ColourPositionPrr,
+            HeadStyle.PositionLight or HeadStyle.ColourPositionPrr => new PositionLightStyle(dwarf, hung, style == HeadStyle.ColourPositionPrr,
                 Enumerable.Range(0, heads).Select(head => states.Select(s => s[head].Colour).Where(c => c != HeadColour.Off)
                                                                     .Distinct().ToArray()).ToArray(),
                 models, glare, root),
-            HeadStyle.Searchlight => new SearchlightStyle(dwarf, heads, models, glare, root),
-            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, colours, models, glare, root),
-            _ => new MultiChamberStyle(dwarf, colours, models, glare, root),
+            HeadStyle.Searchlight => new SearchlightStyle(dwarf, hung, heads, models, glare, root),
+            HeadStyle.Semaphore => new SemaphoreStyle(dwarf, hung, colours, models, glare, root),
+            _ => new MultiChamberStyle(dwarf, hung, colours, models, glare, root),
         };
         created._headStyle = style;
         created._dwarf = dwarf;
@@ -130,6 +137,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         created._reach = reach;
         created._rulebook = rulebook;
         created.Heads = heads;
+        if (hung) created.Hang();
         created.MarkDistant();
         return created;
     }
@@ -152,51 +160,54 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         if (_reach.HasFlag(RouteReach.Distant) && MarkerMount is { } mount) Spawn("Marker_D", mount);
     }
 
-    /// <summary>
-    /// Takes the mast away and hangs the heads, at half their height, from a bracket that reaches into the wall beside them.
-    /// Signals without a mast are dwarfs, which stay on the ground.
-    /// </summary>
-    /// <param name="reach">How far the bracket goes towards the wall.</param>
-    /// <returns>The height of the middle of the heads, or null for a dwarf.</returns>
-    public float? MountOnWall(float reach)
+    /// <summary>Measures the units of a hung signal, before anything is added to them.</summary>
+    private void Hang()
     {
-        if (_mast == null) return null;
+        _hung = true;
+        var first = true;
+        foreach (var part in Parts)
+        {
+            var mesh = part.Renderer.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var bounds = new Bounds(Root.InverseTransformPoint(part.Renderer.transform.TransformPoint(mesh.center)), mesh.size);
+            if (first) _extent = bounds;
+            else _extent.Encapsulate(bounds);
+            first = false;
+            if (part.Material == "SignalBlack") _back = Math.Min(_back, bounds.min.z);
+        }
 
-        foreach (var part in _mast.Parts) Parts.Remove(part);
-        _mast.Root.SetActive(false);
-        _mast.Root.transform.SetParent(null);
-        UnityEngine.Object.Destroy(_mast.Root);
-        _mast = null;
-
-        var top = _headMounts.Max(m => m.y);
-        var bottom = _headMounts.Min(m => m.y);
-        var middle = (top + bottom) / 2f;
-        var drop = middle / 2f;
-        // What hangs below the heads, such as a distant's plate, needs the pipe too.
-        var low = GroupOf(_reach) != SignalGroup.ControlPoint && MarkerMount is { } marker ? Math.Min(marker.y, bottom) : bottom;
-
-        // Behind the heads, whose backs are at the mast's axis. +X is towards the track.
-        const float THICKNESS = 0.12f;
-        const float BEHIND = -0.1f;
-        AddSteel(new Vector3(0f, (top + low) / 2f, BEHIND), new Vector3(THICKNESS, top - low + THICKNESS, THICKNESS));
-        foreach (var height in new[] { top, bottom }.Distinct())
-            AddSteel(new Vector3(-reach / 2f, height, BEHIND), new Vector3(reach, THICKNESS, THICKNESS));
-
-        Root.localPosition += Vector3.down * drop;
-        return middle - drop;
+        // A distant's plate and a number plate hang below the bracket.
+        MarkerMount = new Vector3(0f, _extent.min.y - WallBracket.PLATE_DROP, 0f);
     }
 
-    private void AddSteel(Vector3 position, Vector3 size)
+    /// <summary>
+    /// Puts a hung signal on a bracket on the wall beside it, with its middle at half the height of a mast's heads. Other
+    /// signals stay where they are.
+    /// </summary>
+    /// <param name="rock">How far the wall is from a point of the signal, sideways away from the track.</param>
+    /// <returns>The height of the middle of the signal, or null if it does not hang.</returns>
+    public float? MountOnWall(Func<Vector3, float> rock)
     {
-        var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        box.name = "Bracket";
-        UnityEngine.Object.Destroy(box.GetComponent<Collider>());
-        box.transform.SetParent(Root, false);
-        box.transform.localPosition = position;
-        box.transform.localScale = size;
-        var renderer = box.GetComponent<MeshRenderer>();
-        renderer.sharedMaterial = Models.GetMaterial("SignalSteel");
-        Parts.Add(new SpawnedPart(box.name, "SignalSteel", -1, renderer));
+        if (!_hung) return null;
+
+        var height = MastMiddle() / 2f;
+        Root.localPosition += Vector3.up * (height - _extent.center.y);
+
+        var group = GroupOf(_reach);
+        Parts.AddRange(WallBracket.Build(Root, Models, _extent, _back, rock, group != SignalGroup.ControlPoint,
+            group == SignalGroup.Intermediate));
+        return height;
+    }
+
+    /// <summary>The height of the middle of the heads on the mast the signal would otherwise stand on.</summary>
+    private float MastMiddle()
+    {
+        var mast = _headStyle == HeadStyle.ColourPosition ? "CPL_Mast"
+            : $"Mast_{Heads}Head"; // semaphores too: their own masts are taller, for the arms to clear cars
+        var heights = Models.Mounts(mast)
+                            .Where(m => m.Key is "Mount_Top" or "Mount_Middle" or "Mount_Bottom")
+                            .Select(m => m.Value.y)
+                            .ToArray();
+        return (heights.Max() + heights.Min()) / 2f;
     }
 
     /// <summary>
@@ -282,21 +293,17 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         return model;
     }
 
+    /// <summary>Spawns a dwarf model or, for a hung signal, the copy of it that tunnel masts have.</summary>
+    protected SpawnedModel SpawnDwarf(string name, bool hung, Vector3 position = default) =>
+        Spawn(hung ? "Tunnel_" + name : name, position);
+
     /// <summary>Spawns a mast and returns the places for its heads, from the top.</summary>
     protected Vector3[] SpawnMast(int heads, string kind = "Mast")
     {
         var mast = Spawn($"{kind}_{heads}Head");
         MarkerMount = mast.Mounts["Mount_Marker"];
         string[] places = heads switch { 1 => ["Top"], 2 => ["Top", "Bottom"], _ => ["Top", "Middle", "Bottom"] };
-        _mast = mast;
-        return _headMounts = places.Select(place => mast.Mounts["Mount_" + place]).ToArray();
-    }
-
-    /// <summary>For styles that hang things on a mast themselves.</summary>
-    protected void StandsOn(SpawnedModel mast, Vector3[] heads)
-    {
-        _mast = mast;
-        _headMounts = heads;
+        return places.Select(place => mast.Mounts["Mount_" + place]).ToArray();
     }
 
     /// <summary>Lights the <see cref="SignalLamp.Wanted" /> lamps of a group, after the others have mostly gone dark.</summary>
@@ -317,12 +324,20 @@ internal sealed class MultiChamberStyle : SignalStyle
     private readonly List<(HeadColour[] Colours, SignalLamp[] Lamps)> _heads = [];
 
     /// <param name="dwarf">Whether this is a dwarf.</param>
+    /// <param name="hung">Whether this is a mast hung on a wall.</param>
     /// <param name="colours">The lenses of each head, from the top.</param>
-    public MultiChamberStyle(bool dwarf, string[] colours, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public MultiChamberStyle(bool dwarf, bool hung, string[] colours, ModelLibrary models, GameGlare glare, Transform root)
+        : base(models, glare, root)
     {
-        if (dwarf)
+        if (hung && colours.Length > 2)
         {
-            var model = Spawn($"Dwarf{colours.Length}_" + string.Join("_", colours.Select(c => c.Length)));
+            StackDwarfUnits(colours);
+            return;
+        }
+
+        if (dwarf || hung)
+        {
+            var model = SpawnDwarf($"Dwarf{colours.Length}_" + string.Join("_", colours.Select(c => c.Length)), hung);
             for (var i = 0; i < colours.Length; i++)
             {
                 var head = i == 0 ? "Top" : "Bottom";
@@ -338,6 +353,31 @@ internal sealed class MultiChamberStyle : SignalStyle
         {
             var names = Enumerable.Range(1, colours[i].Length).Select(n => $"Lens_{n}").ToArray();
             AddHead(Spawn($"Head_{colours[i].Length}Light", mounts[i]), names, colours[i]);
+        }
+    }
+
+    // As tools/models/build.py makes the dwarf units.
+    private const float UNIT_PITCH = 0.254f;
+    private const float UNIT_GAP = 0.127f;
+
+    /// <summary>A dwarf of three heads, put together from single units.</summary>
+    private void StackDwarfUnits(string[] colours)
+    {
+        var heights = new float[colours.Length];
+        var at = 0f;
+        for (var i = colours.Length - 1; i >= 0; i--)
+        {
+            Spawn("Tunnel_DwarfStem", Vector3.up * at);
+            var half = colours[i].Length * UNIT_PITCH / 2f;
+            heights[i] = at + UNIT_GAP + half;
+            at = heights[i] + half;
+        }
+
+        // From the top, as the heads are counted.
+        for (var i = 0; i < colours.Length; i++)
+        {
+            var names = ModelColours[colours[i].Length - 1].Select(c => $"Lens_Top_{Colour(c)}").ToArray();
+            AddHead(Spawn($"Tunnel_DwarfHead_{colours[i].Length}", Vector3.up * heights[i]), names, colours[i]);
         }
     }
 
@@ -384,11 +424,12 @@ internal sealed class SearchlightStyle : SignalStyle
 
     private readonly List<Head> _heads = [];
 
-    public SearchlightStyle(bool dwarf, int heads, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public SearchlightStyle(bool dwarf, bool hung, int heads, ModelLibrary models, GameGlare glare, Transform root)
+        : base(models, glare, root)
     {
-        if (dwarf)
+        if (dwarf || hung)
         {
-            var model = Spawn($"Searchlight_Dwarf{heads}");
+            var model = SpawnDwarf($"Searchlight_Dwarf{heads}", hung);
             for (var i = 1; i <= heads; i++) AddHead(model, $"Lens_{i}");
             return;
         }
@@ -474,8 +515,11 @@ internal sealed class SearchlightStyle : SignalStyle
 /// </summary>
 internal sealed class PositionLightStyle : SignalStyle
 {
+    /// <summary>Whether the lamps are those of a dwarf, which a mast hung on a wall has too.</summary>
     private readonly bool _isDwarf;
+
     private readonly bool _coloured;
+    private readonly bool _hung;
 
     private readonly List<(string Place, SignalLamp Lamp)[]> _heads = [];
 
@@ -484,19 +528,23 @@ internal sealed class PositionLightStyle : SignalStyle
     /// <param name="dwarf">Whether this is a dwarf.</param>
     /// <param name="coloured">Whether this is the colour position light.</param>
     /// <param name="shown">What each head can show, from the top. Places that never light get no lamp.</param>
-    public PositionLightStyle(bool dwarf, bool coloured, HeadColour[][] shown, ModelLibrary models, GameGlare glare, Transform root)
-        : base(models, glare, root)
+    public PositionLightStyle(bool dwarf, bool hung, bool coloured, HeadColour[][] shown, ModelLibrary models, GameGlare glare,
+                              Transform root) : base(models, glare, root)
     {
-        _isDwarf = dwarf;
+        _isDwarf = dwarf || hung;
         _coloured = coloured;
+        _hung = hung;
 
-        SpawnedModel? body = dwarf ? Spawn($"PRR_Dwarf{shown.Length}") : null;
-        var mounts = dwarf ? [] : SpawnMast(shown.Length);
+        SpawnedModel? body = _isDwarf ? SpawnDwarf($"PRR_Dwarf{shown.Length}", hung) : null;
+        var mounts = _isDwarf ? [] : SpawnMast(shown.Length);
 
         for (var head = 0; head < shown.Length; head++)
         {
             var model = body ?? Spawn(head == 0 ? "PRR_Head_Top" : "PRR_Head_Bottom", mounts[head]);
-            var prefix = !dwarf ? "Mount_" : head == 0 ? "Mount_Top_" : "Mount_Bottom_";
+            var prefix = !_isDwarf ? "Mount_"
+                : head == 0 ? "Mount_Top_"
+                : head == shown.Length - 1 ? "Mount_Bottom_"
+                : "Mount_Middle_";
             var at = body == null ? mounts[head] : Vector3.zero;
 
             _heads.Add(shown[head]
@@ -543,7 +591,7 @@ internal sealed class PositionLightStyle : SignalStyle
 
     private SignalLamp AddLamp(Vector3 position, string place)
     {
-        var model = Spawn(_isDwarf ? "PRR_Lamp_Dwarf" : "PRR_Lamp_Mast", position);
+        var model = _isDwarf ? SpawnDwarf("PRR_Lamp_Dwarf", _hung, position) : Spawn("PRR_Lamp_Mast", position);
         var renderer = model.Renderer("Lens_1");
         // An unlit lens of a mast has the tint of the one colour it shows. The others look dark.
         var tint = _isDwarf ? HeadColour.Lunar
@@ -556,7 +604,7 @@ internal sealed class PositionLightStyle : SignalStyle
         return lamp;
     }
 
-    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf, _coloured, HeadsFor(indication));
+    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf && !_hung, _coloured, HeadsFor(indication));
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {
@@ -603,6 +651,7 @@ internal sealed class ColourPositionStyle : SignalStyle
     ];
 
     private readonly bool _isDwarf;
+    private readonly bool _hung;
     private readonly bool _isDistant;
     private readonly SignalGroup _group;
     private readonly CplRulebook _book;
@@ -617,10 +666,11 @@ internal sealed class ColourPositionStyle : SignalStyle
 
     public override float ExtraTrackDistance => 0.2f;
 
-    public ColourPositionStyle(bool dwarf, RouteReach reach, CplRulebook book, ModelLibrary models, GameGlare glare, Transform root)
-        : base(models, glare, root)
+    public ColourPositionStyle(bool dwarf, bool hung, RouteReach reach, CplRulebook book, ModelLibrary models, GameGlare glare,
+                               Transform root) : base(models, glare, root)
     {
         _isDwarf = dwarf;
+        _hung = hung;
         _isDistant = reach.HasFlag(RouteReach.Distant);
         _group = GroupOf(reach);
         _book = book;
@@ -628,19 +678,19 @@ internal sealed class ColourPositionStyle : SignalStyle
         // Pairs and marker lamps that can never light are left out. Only a distant goes without the red pair.
         var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i, _group)).ToArray();
         var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour))
-            .Concat(_isDistant ? [] : ['R'])
+            .Concat(_isDistant && !hung ? [] : ['R']) // every dwarf model has the red pair
             .ToArray();
         var lit = aspects.Aggregate(CplMarkers.O, (all, a) => all | a.Markers);
         var pairs = Pairs.First(p => colours.All(p.Contains));
         var top = Positions(lit, 'T');
         var bottom = Positions(lit, 'B');
 
-        if (dwarf)
+        if (dwarf || hung)
         {
             (_top, _bottom) = DwarfMarkers.First(m => top.All(m.Top.Contains) && bottom.All(m.Bottom.Contains));
             // A head without any marker lamps has no model of its own, so it keeps the middle one above.
             if (_top.Length + _bottom.Length == 0) _top = "M";
-            var model = Spawn($"CPL_Dwarf_{pairs}_{(_top.Length > 0 ? _top : "0")}_{(_bottom.Length > 0 ? _bottom : "0")}");
+            var model = SpawnDwarf($"CPL_Dwarf_{pairs}_{(_top.Length > 0 ? _top : "0")}_{(_bottom.Length > 0 ? _bottom : "0")}", hung);
             AddPairs(model, pairs);
             foreach (var position in _top) AddMarker(model, 'T', position, 'T');
             foreach (var position in _bottom) AddMarker(model, 'B', position, 'B');
@@ -655,10 +705,6 @@ internal sealed class ColourPositionStyle : SignalStyle
             _bottom = bottom.Length > 0 ? Bars.First(b => bottom.All(b.Contains)) : "";
             AddBar(mast, "Mount_Bar_Top", 'T', _top);
             AddBar(mast, "Mount_Bar_Bottom", 'B', _bottom);
-            List<Vector3> carried = [mast.Mounts["Mount_Top"]];
-            if (_top.Length > 0) carried.Add(mast.Mounts["Mount_Bar_Top"]);
-            if (_bottom.Length > 0) carried.Add(mast.Mounts["Mount_Bar_Bottom"]);
-            StandsOn(mast, carried.ToArray());
         }
 
         _target = _main.Select(m => m.Lamp).ToArray();
@@ -750,15 +796,17 @@ internal sealed class SemaphoreStyle : SignalStyle
     private readonly bool[] _plain;
 
     /// <param name="dwarf">Whether this is a dwarf.</param>
+    /// <param name="hung">Whether this is a mast hung on a wall.</param>
     /// <param name="colours">The roundels of each arm, from the top.</param>
-    public SemaphoreStyle(bool dwarf, string[] colours, ModelLibrary models, GameGlare glare, Transform root) : base(models, glare, root)
+    public SemaphoreStyle(bool dwarf, bool hung, string[] colours, ModelLibrary models, GameGlare glare, Transform root)
+        : base(models, glare, root)
     {
         _plain = colours.Select(c => c == "R").ToArray();
 
-        if (dwarf)
+        if (dwarf || hung)
         {
             var kinds = string.Concat(_plain.Select(plain => plain ? 'R' : 'A'));
-            var body = Spawn($"Semaphore_Dwarf{colours.Length}" + (_plain.Contains(true) ? $"_{kinds}" : ""));
+            var body = SpawnDwarf($"Semaphore_Dwarf{colours.Length}" + (_plain.Contains(true) ? $"_{kinds}" : ""), hung);
             for (var i = 0; i < colours.Length; i++)
             {
                 var lens = body.Renderer($"Lens_{i + 1}");
@@ -768,8 +816,13 @@ internal sealed class SemaphoreStyle : SignalStyle
                     continue;
                 }
 
-                var mount = colours.Length == 1 ? "Mount_Pivot" : i == 0 ? "Mount_Pivot_Top" : "Mount_Pivot_Bottom";
-                var arm = Spawn($"Semaphore_DwarfArm_{colours[i]}", body.Mounts[mount]);
+                var mount = colours.Length == 1 ? "Mount_Pivot"
+                    : i == 0 ? "Mount_Pivot_Top"
+                    : i == colours.Length - 1 ? "Mount_Pivot_Bottom"
+                    : "Mount_Pivot_Middle";
+                // Every dwarf arm has the red roundel, which a distant's heads may go without.
+                var roundels = string.Concat("GYRL".Where(c => c == 'R' || colours[i].Contains(c)));
+                var arm = SpawnDwarf($"Semaphore_DwarfArm_{roundels}", hung, body.Mounts[mount]);
                 AddArm(arm, Vector3.zero, lens);
             }
 

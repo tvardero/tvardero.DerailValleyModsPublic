@@ -40,6 +40,9 @@ internal static class TunnelProbe
         return true;
     }
 
+    /// <summary>How far the rock or anything else solid is in a direction.</summary>
+    public static float? Distance(Vector3 from, Vector3 direction, float reach) => Nearest(from, direction, reach)?.distance;
+
     /// <summary>The nearest solid part of the world. Vehicles and loose things have a rigid body, and the player a controller.</summary>
     private static RaycastHit? Nearest(Vector3 from, Vector3 direction, float reach)
     {

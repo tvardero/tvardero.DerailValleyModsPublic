@@ -19,10 +19,19 @@ internal sealed class ModelLibrary(string modPath)
     private readonly Dictionary<string, ModelFile> _models = [];
     private readonly Dictionary<string, Material> _materials = [];
 
-    public SpawnedModel Spawn(string name, Transform parent, Vector3 position = default)
+    /// <summary>The places a model has for other parts.</summary>
+    public IReadOnlyDictionary<string, Vector3> Mounts(string name) => Load(name).Mounts;
+
+    private ModelFile Load(string name)
     {
         if (!_models.TryGetValue(name, out var model))
             _models.Add(name, model = ModelFile.Load(Path.Combine(modPath, "Models", name + ".ussm")));
+        return model;
+    }
+
+    public SpawnedModel Spawn(string name, Transform parent, Vector3 position = default)
+    {
+        var model = Load(name);
 
         var root = new GameObject(name);
         root.transform.SetParent(parent, false);

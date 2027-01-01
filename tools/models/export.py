@@ -47,7 +47,8 @@ def aspects(colours):
 
 
 def export(name, build_model, *args, without=None):
-    """Writes one model, leaving out the objects whose names start with `without`."""
+    """Writes one model, leaving out the objects whose names start with `without`. Models of dwarfs are also written as
+    Tunnel_ ones, the copies that tunnel masts are built of, without what anchors a dwarf to the ground."""
     build.reset()
     build_model(*args)
     bpy.context.view_layer.update()
@@ -60,6 +61,12 @@ def export(name, build_model, *args, without=None):
                 meshes.append((o.name, material, list(verts), index))
         elif o.type == 'EMPTY' and o.name.startswith('Mount_'):
             mounts.append((o.name, unity(o.location)))
+    if name.startswith(('Dwarf', 'Searchlight_Dwarf', 'PRR_Dwarf', 'PRR_Lamp_Dwarf', 'Semaphore_Dwarf', 'CPL_Dwarf')):
+        write('Tunnel_' + name, [m for m in meshes if m[1] not in ('SignalConcrete', 'SignalBolt')], mounts)
+    write(name, meshes, mounts)
+
+
+def write(name, meshes, mounts):
     with open(os.path.join(ASSETS, 'Models', name + '.ussm'), 'wb') as f:
         f.write(b'USSM' + struct.pack('<ii', 1, len(meshes)))
         for mesh_name, material, verts, index in meshes:
@@ -106,6 +113,23 @@ for top in (1, 2, 3, 4):
 export('Searchlight_Head', build.build_searchlight)
 for n in (1, 2):
     export(f'Searchlight_Dwarf{n}', build.build_searchlight_dwarf, n)
+
+# Dwarfs of three heads, which only tunnel masts have. The multi-chamber one is stacked by the mod.
+for n, colours in enumerate(('R', 'YR', 'GYR', 'GYRL'), 1):
+    export(f'Tunnel_DwarfHead_{n}', build.build_dwarf_head, colours)
+export('Tunnel_DwarfStem', build.build_dwarf_stem)
+export('Tunnel_Searchlight_Dwarf3', build.build_searchlight_dwarf, 3)
+export('Tunnel_PRR_Dwarf3', build.build_prr_dwarf3)
+for kinds in ('AAA', 'AAR', 'ARA', 'ARR', 'RAA', 'RAR', 'RRA', 'RRR'):  # A an arm, R a plain red lamp, from the top
+    plain = tuple(i for i, head in enumerate(kinds) if head == 'R')
+    export('Tunnel_Semaphore_Dwarf3' + (f'_{kinds}' if plain else ''), build.build_semaphore_dwarf, '3', 3, plain, without='Arm')
+
+# Tunnel wall bracket.
+for name, piece in (('Beam', build.wall_beam), ('Plate', build.wall_plate), ('Gusset', build.wall_gusset),
+                    ('Shelf', build.wall_shelf), ('Strap', build.wall_strap), ('Pipe', build.wall_pipe),
+                    ('PlateClamp', build.wall_plate_clamp)):
+    export(f'Wall_{name}', build.piece(piece))
+export('Wall_Bolt', build.wall_bolt)
 
 # Colour position light (B&O). Pairs that can never light get a metal cover.
 export('CPL_Mast', build.build_cpl_mast)

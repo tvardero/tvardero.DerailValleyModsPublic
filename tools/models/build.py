@@ -432,6 +432,18 @@ def build_marker_plate(kind):
         p.finish(f'Body_LOD{q}',sign_mats())
 
 # ---- searchlight style: one lens per head, the colour is changed in game ----
+# Tunnel walls hang masts of three heads as dwarfs of three heads. The mod stacks those of the unit heads and stems, so
+# that not every mix of chamber counts needs a model of its own.
+def build_dwarf_head(cols):
+    """One dwarf unit. Origin = its centre, on the post's axis."""
+    for q in(0,1,2):
+        p=Part(q); L=[]; head(p,L,0,DW,cols,'Top',DW['d']/2); p.finish(f'Body_LOD{q}')
+    for x in L: lens(*x)
+def build_dwarf_stem():
+    """The piece of post below a unit, as long as the gap between units. Origin = its lower end."""
+    for q in(0,1,2):
+        p=Part(q); p.cyl((0,0,-.005),(0,0,5*IN+.005),.06,STEEL); p.finish(f'Body_LOD{q}')
+
 def searchlight(p,z,yf,yb,r,case,hl):
     """Mechanism case, bezel and hood. The black background plate is made by the caller."""
     seg={0:32,1:16,2:8}[p.q]
@@ -643,6 +655,58 @@ def build_prr_dwarf2():
         p.finish(f'Body_LOD{q}')
     mounts(prr_square('Top',ped+h-.24,yf,False)+prr_square('Bottom',ped+.24,yf,True))
 
+def build_prr_dwarf3():
+    """Three sets of lamps on one upright backboard, for tunnel walls."""
+    ped=4*IN; w=.24; h=1.36; yf=-.06
+    for q in(0,1,2):
+        p=Part(q); seg={0:6,1:3,2:1}[q]; p.box(-.14,.14,-.14,.14,0,.02,STEEL)
+        p.cyl((0,.03,.01),(0,.03,ped+.1),.06,STEEL)
+        c=.06; shape=[]
+        for cx,cz,a0 in((w-c,ped+h-c,0),(-w+c,ped+h-c,90),(-w+c,ped+c,180),(w-c,ped+c,270)):
+            shape+=[(cx+c*cos(math.radians(a0+90*i/seg)),cz+c*sin(math.radians(a0+90*i/seg))) for i in range(seg+1)]
+        plate(p,shape,yf,BLACK,.02)
+        p.box(-.17,.17,yf+.02,.09,ped+.08,ped+h-.08,BLACK,.02)     # lamp case behind
+        p.finish(f'Body_LOD{q}')
+    mounts(prr_square('Top',ped+h-.24,yf,False)+prr_square('Middle',ped+h/2,yf,True)+prr_square('Bottom',ped+.24,yf,True))
+
+# ---- tunnel wall bracket: pieces that Rendering/WallBracket.cs puts together. +x is towards the wall, +y is back ----
+def piece(p_fn):
+    def build():
+        for q in(0,1,2):
+            p=Part(q); p_fn(p); p.finish(f'Body_LOD{q}')
+    return build
+def wall_beam(p):
+    """I-section, 1 m long; the mod stretches it."""
+    for z in(-.05,.038): p.box(0,1,-.04,.04,z,z+.012,STEEL)
+    p.box(0,1,-.008,.008,-.04,.04,STEEL)
+def wall_plate(p):
+    """Bolted to the rock. Origin = where the beam meets it."""
+    p.box(-.022,.02,-.1,.1,-.15,.15,STEEL,.004)
+    p.box(-.04,-.02,-.055,.055,-.068,.068,STEEL)                              # weld collar
+    for y in(-.068,.068):
+        for z in(-.112,.112): screw(p,(-.022,y,z),(-1,0,0),.016,.014)
+def wall_gusset(p):
+    """Corner plate below a beam. Origin = the corner, the legs go towards the wall and down."""
+    extrude(p,[(0,0),(.24,0),(.24,-.035),(.035,-.24),(0,-.24)],[],-.007,.007,STEEL)
+def wall_shelf(p):
+    """The plate a unit stands on, 1 m from back to front; the mod stretches it. Origin = top, back edge."""
+    p.box(-.18,.18,-1,0,-.022,0,STEEL)
+def wall_strap(p):
+    """Holds a unit to the post: lies on the back of its case. Origin = the middle of the face that touches it."""
+    p.box(-.15,.15,0,.014,-.028,.028,STEEL,.003)
+    for x in(-.115,.115): screw(p,(x,.014,0),(0,1,0),.013,.011)
+def wall_pipe(p):
+    """Post for a plate below the signal, 1 m up; the mod stretches it."""
+    p.cyl((0,0,0),(0,0,1),.055,STEEL,seg={0:16,1:8,2:6}[p.q])
+def wall_plate_clamp(p):
+    """Carries a number plate, whose back is 96 mm in front of the pipe."""
+    p.cyl((0,0,-.045),(0,0,.045),.07,STEEL,seg={0:16,1:8,2:6}[p.q])
+    p.box(-.06,.06,-.085,-.03,-.035,.035,STEEL)
+    p.box(-.13,.13,-.096,-.082,-.05,.05,STEEL)
+    for x in(-.098,.098): screw(p,(x,-.082,0),(0,1,0),.011,.009)
+def wall_bolt():
+    p=Part(0); screw(p,(0,0,0),(0,0,1),.016,.012); p.finish('Body_LOD0')
+
 # ---- upper quadrant semaphores ---------------------------------------------
 # Arm angle from horizontal, to the driver's right: stop 0, approach +45, clear +90, restricting -45.
 ASPECT_ANGLE=dict(Stop=0,Approach=45,Clear=90,Restricting=-45)
@@ -764,7 +828,7 @@ def build_semaphore_dwarf(n,arms=1,plain=()):
     and each arm has its own lamp; the upper arm and lamp are the Top head."""
     global PIVOT
     aspects=DWARF_ASPECTS[n]; rs=SEMA_DWARF[0]; rl=.06; ya=-.12; step=1.05
-    heads=[.56+step*i for i in range(arms)][::-1]; top=heads[0]; tags=['Top','Bottom'] if arms==2 else ['']
+    heads=[.56+step*i for i in range(arms)][::-1]; top=heads[0]; tags={1:[''],2:['Top','Bottom'],3:['Top','Middle','Bottom']}[arms]
     lamps=[(polar(rs,LAMP_DEG)[0],polar(rs,LAMP_DEG)[1]+z) for z in heads]
     for q in(0,1,2):
         p=Part(q); seg={0:24,1:12,2:8}[q]; foundation(p,.24)
@@ -788,7 +852,7 @@ def build_semaphore_dwarf(n,arms=1,plain=()):
         if i in plain:
             lens(str(i+1),'R',(0,-.191,z),SEMA_DWARF[1]); continue
         # Only the lowest head can show restricting, so the arm above it has no lunar roundel.
-        own=DWARF_ASPECTS['3'] if tag=='Top' and 'Restricting' in aspects else aspects
+        own=DWARF_ASPECTS['3'] if tag in('Top','Middle') and 'Restricting' in aspects else aspects
         PIVOT=(0,ya,z); build_arm('Square',own,SEMA_DWARF,.72,tag); mounts([('Pivot'+('_'+tag if tag else ''),PIVOT)])
         lens(str(i+1),'C',(lx,ya+.024,lz),rl)
 

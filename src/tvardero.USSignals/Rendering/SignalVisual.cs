@@ -20,6 +20,10 @@ internal sealed class SignalVisual : MonoBehaviour
     private const float PROBE_DISTANCE = 300f; // the game loads tunnels only around the player
     private const float PROBE_INTERVAL = 2f;
 
+    // From the middle of the track to a signal on a tunnel wall, the same for every style. The widest unit reaches 31 cm
+    // towards the track, and trains 1.75 m from its middle.
+    private const float TUNNEL_DISTANCE = 2.15f;
+
     private static readonly HashSet<SignalVisual> Alive = [];
     private static Settings _settings = null!;
     private static ModelLibrary _models = null!;
@@ -181,12 +185,14 @@ internal sealed class SignalVisual : MonoBehaviour
                 return;
             }
 
-            _style = SignalStyle.Create(_builtStyle, _builtRulebook, Dwarf, _builtReach, _models, _glare, _view.transform);
+            _style = SignalStyle.Create(_builtStyle, _builtRulebook, Dwarf, _wall != null, _builtReach, _models, _glare,
+                _view.transform);
             _style.Reserved = _style.Stuck && IsReserved();
             _style.Show(_indication);
             SetHoverImages(_style);
             // +X is towards the track.
-            _view.transform.localPosition = Vector3.left * _style.ExtraTrackDistance;
+            var extra = _wall != null && !Dwarf ? TUNNEL_DISTANCE - PackBuilder.TrackDistance : _style.ExtraTrackDistance;
+            _view.transform.localPosition = Vector3.left * extra;
             if (_plate is var (origin, number)) _style.Number(origin, number);
             if (_wall is { } wall) MountOnWall(wall);
             AddLevelsOfDetail(_view, _style.Parts);
@@ -201,9 +207,20 @@ internal sealed class SignalVisual : MonoBehaviour
 
     private void MountOnWall(float wall)
     {
-        // Into the rock, within the length of a bracket.
-        var reach = Mathf.Clamp(wall - PackBuilder.TrackDistance - _style!.ExtraTrackDistance + 0.2f, 1f, 2f);
-        if (_style.MountOnWall(reach) is not { } height) return;
+        var view = _view!.transform;
+        // Where the wall was found to be, for a ray that misses.
+        var usual = wall - TUNNEL_DISTANCE;
+
+        // The rock is uneven, so every part of the bracket looks for its own piece of it, from out over the track.
+        float Rock(Vector3 point)
+        {
+            const float OUT = 1.2f;
+            var from = view.TransformPoint(point + Vector3.right * OUT);
+            var hit = TunnelProbe.Distance(from, view.TransformDirection(Vector3.left), OUT + 4f);
+            return Mathf.Clamp(hit - OUT ?? usual, 0.3f, 4f);
+        }
+
+        if (_style!.MountOnWall(Rock) is not { } height) return;
 
         // Where the player points to see what the signal shows.
         var box = GetComponent<BoxCollider>();
