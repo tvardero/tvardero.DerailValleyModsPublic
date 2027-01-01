@@ -707,6 +707,17 @@ def build_arm(kind,aspects,dim,k,tag=''):
         p=Part(q); casting(p,aspects,rs,rr,x0,w,k)
         blade(p,kind,x0,L,w)
         o=p.finish(f'Arm{"_"+tag if tag else ""}_LOD{q}',arm_mats(aspects)); o.location=PIVOT
+def motor_case(p,ya,z,k):
+    """Cast motor housing on the mast, behind the pivot and above the lamp: rounded top, bolted door at the back."""
+    n={0:32,1:16,2:10}[p.q]; w=.13*k; z0=z-.07*k; zc=z+.09*k; y0=ya+.016; y1=MAST_R+.05*k
+    def outline(i): return hull([(s*(w-.025*k),z0+.025*k,.025*k-i) for s in(-1,1)]+[(0,zc,w-i)],n)
+    extrude(p,outline(0),[],y0,y1,BLACK)
+    for a,b in((y0+.02,y0+.045),(y1-.045,y1-.02)):                          # raised ribs
+        extrude(p,outline(-.008*k),[],a,b,BLACK)
+    if p.q<2: extrude(p,outline(.018*k),[],y1,y1+.018,BLACK)                  # door
+    if p.q==0:
+        for x in(-1,1):
+            for zz in(z0+.045*k,zc+.035*k): p.cyl((x*(w-.045*k),y1+.014,zz),(x*(w-.045*k),y1+.03,zz),.012*k,STEEL,seg=6)
 SEMA=(.25,.08,1.40,.12)                                                       # roundel orbit, radius, arm length, half width
 SEMA_DWARF=(.21,.068,.66,.065)
 def build_semaphore(kind,n):
@@ -722,6 +733,7 @@ def build_semaphore(kind,n):
         p.cyl((lx,ya+.025,lz),(lx,-MAST_R+.03,lz),rl+.03,BLACK,seg=seg)                 # lamp housing
         if q<2: p.cyl((lx,-MAST_R+.03,lz),(lx,-MAST_R+.06,lz),rl+.008,BLACK,seg=seg)
         for x in(-.055,.055): bolt(p,x,.05,ya+.014)
+        motor_case(p,ya,0,1)
         p.finish(f'Body_LOD{q}')
     build_arm(kind,aspects,SEMA,1)
     mounts([('Pivot',PIVOT)])
@@ -743,7 +755,7 @@ def build_semaphore_dwarf(n,arms=1):
         p.cyl((0,0,top+.19),(0,0,top+.23),.088,BLACK,seg=seg)
         if q<2: bmesh.ops.create_icosphere(p.bm,subdivisions=2 if q==0 else 1,radius=.075,matrix=Matrix.Translation((0,0,top+.28)))
         for z,(lx,lz) in zip(heads,lamps):
-            p.box(-.075,.075,ya+.014,-.02,z-.085,z+.085,BLACK,.035)
+            p.box(-.075,.075,ya+.014,-.02,z-.085,z+.085,BLACK,.035); motor_case(p,ya,z,.75)
             p.cyl((lx,ya+.025,lz),(lx,.04,lz),rl+.03,BLACK,seg=seg); p.box(0,lx,-.045,.045,lz-.055,lz+.055,BLACK,.025)
         for f in p.bm.faces:
             if f.calc_center_median().z>top+.23: f.material_index=BLACK
