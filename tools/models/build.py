@@ -84,8 +84,13 @@ class Part:
         o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o)
         return o
 
+TUNNEL=False                 # export.py sets it for the models of tunnel masts
+TUNNEL_HOOD=.035
+
 def hood(p,cx,yf,cz,r,L):
-    """Cutaway visor: long at the top, short at the bottom, open underneath. Closed thin shell."""
+    """Cutaway visor: long at the top, short at the bottom, open underneath. Closed thin shell. In a tunnel there is no
+    rain or sun to keep out, so there every lamp has the same very short one."""
+    if TUNNEL: L=TUNNEL_HOOD
     n={0:20,1:10,2:6}[p.q]; a0=math.radians(-55); a1=pi-a0; t=.004
     def ln(a): return L*(.42+.58*(sin(a)-sin(a0))/(1-sin(a0)))
     secs=[]
@@ -565,15 +570,17 @@ def dwarf_speed(p,L,z,yf,tag,lamps,in_body):
         if not (x==0 and in_body): p.box(x-.085,x+.085,yf,yf+.11,z-.085,z+.085,BLACK,.012)
         if p.q<2: p.cyl((x,yf,z),(x,yf-.018,z),r+.012,BLACK,r2=r+.007); hood(p,x,yf-.002,z,r+.014,.10)
         L[f'{tag}{"LMR".index(k)+1}']=('Y' if k=='R' else 'L',(x,yf-.019,z),r)
-def build_cpl_dwarf(colours,top,bottom):
-    ped=4*IN; R=.27; yf=-.06; z=ped+R+(.18 if bottom else 0); L={}; zb=z-R-.085
+def build_cpl_dwarf(colours,top,bottom,apart=False):
+    """With apart, as tunnel masts have it, the bottom middle lamp is a lamp of its own on a neck below a round target."""
+    ped=4*IN; R=.27; yf=-.06; gap=.08 if apart else 0; z=ped+R+(.18+gap if bottom else 0); L={}; zb=z-R-.085-gap
     for q in(0,1,2):
         p=Part(q); seg={0:40,1:20,2:10}[q]
         foundation(p,.24); p.box(-.14,.14,-.14,.14,0,.02,STEEL); p.cyl((0,.03,.01),(0,.03,(zb if bottom else z)-.02),.06,STEEL)
-        shape=[(0,z,R)]+([(k*.07,zb-.055,.035) for k in(-1,1)] if bottom else [])   # one body incl. middle speed lamp
+        merged=bottom and not apart
+        shape=[(0,z,R)]+([(k*.07,zb-.055,.035) for k in(-1,1)] if merged else [])   # one body incl. middle speed lamp
         extrude(p,hull(shape,seg),[],yf-.012,yf+.02,BLACK)
         p.cyl((0,yf+.02,z),(0,.1,z),.19,BLACK,seg=seg//2)
-        if bottom: p.box(-.095,.095,yf+.02,.07,zb-.075,zb+.09,BLACK,.012)
+        if merged: p.box(-.095,.095,yf+.02,.07,zb-.075,zb+.09,BLACK,.012)
         cpl_lamps(p,L,z,yf,.18,.05,.07,colours)
         if top:
             dwarf_speed(p,L,z+R+.09,yf,'T',top,False)
@@ -581,7 +588,7 @@ def build_cpl_dwarf(colours,top,bottom):
             p.box(min(xs)-.09,max(xs)+.09,yf+.02,yf+.09,z+R-.012,z+R+.015,BLACK,.006)
             p.box(-.055,.055,yf+.02,.07,z+.15,z+R+.05,BLACK,.012)  # neck from the target casing to the lamps
         if bottom:
-            dwarf_speed(p,L,zb,yf-.012,'B',bottom,True)
+            dwarf_speed(p,L,zb,yf-.012,'B',bottom,merged)
             p.box(-.055,.055,yf+.02,.07,zb+.06,z-.15,BLACK,.012)   # the same neck downwards
             xs=[DWARF_DX*('LMR'.index(k)-1) for k in bottom]
             if max(xs+[0])>min(xs+[0]): p.box(min(xs+[0]),max(xs+[0]),-.005,.045,zb-.03,zb+.03,BLACK,.006)
@@ -654,20 +661,6 @@ def build_prr_dwarf2():
         p.box(-.17,.17,yf+.02,.09,ped+.08,ped+h-.08,BLACK,.02)     # lamp case behind
         p.finish(f'Body_LOD{q}')
     mounts(prr_square('Top',ped+h-.24,yf,False)+prr_square('Bottom',ped+.24,yf,True))
-
-def build_prr_dwarf3():
-    """Three sets of lamps on one upright backboard, for tunnel walls."""
-    ped=4*IN; w=.24; h=1.36; yf=-.06
-    for q in(0,1,2):
-        p=Part(q); seg={0:6,1:3,2:1}[q]; p.box(-.14,.14,-.14,.14,0,.02,STEEL)
-        p.cyl((0,.03,.01),(0,.03,ped+.1),.06,STEEL)
-        c=.06; shape=[]
-        for cx,cz,a0 in((w-c,ped+h-c,0),(-w+c,ped+h-c,90),(-w+c,ped+c,180),(w-c,ped+c,270)):
-            shape+=[(cx+c*cos(math.radians(a0+90*i/seg)),cz+c*sin(math.radians(a0+90*i/seg))) for i in range(seg+1)]
-        plate(p,shape,yf,BLACK,.02)
-        p.box(-.17,.17,yf+.02,.09,ped+.08,ped+h-.08,BLACK,.02)     # lamp case behind
-        p.finish(f'Body_LOD{q}')
-    mounts(prr_square('Top',ped+h-.24,yf,False)+prr_square('Middle',ped+h/2,yf,True)+prr_square('Bottom',ped+.24,yf,True))
 
 # ---- tunnel wall bracket: pieces that Rendering/WallBracket.cs puts together. +x is towards the wall, +y is back ----
 def piece(p_fn):

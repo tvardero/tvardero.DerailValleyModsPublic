@@ -46,9 +46,10 @@ def aspects(colours):
     return tuple(a for a, c in build.ROUNDEL_COL.items() if c in colours)
 
 
-def export(name, build_model, *args, without=None):
+def export(name, build_model, *args, without=None, scale=1):
     """Writes one model, leaving out the objects whose names start with `without`. Models of dwarfs are also written as
     Tunnel_ ones, the copies that tunnel masts are built of, without what anchors a dwarf to the ground."""
+    build.TUNNEL = name.startswith('Tunnel_')
     build.reset()
     build_model(*args)
     bpy.context.view_layer.update()
@@ -61,9 +62,14 @@ def export(name, build_model, *args, without=None):
                 meshes.append((o.name, material, list(verts), index))
         elif o.type == 'EMPTY' and o.name.startswith('Mount_'):
             mounts.append((o.name, unity(o.location)))
-    if name.startswith(('Dwarf', 'Searchlight_Dwarf', 'PRR_Dwarf', 'PRR_Lamp_Dwarf', 'Semaphore_Dwarf', 'CPL_Dwarf')):
-        write('Tunnel_' + name, [m for m in meshes if m[1] not in ('SignalConcrete', 'SignalBolt')], mounts)
+    if scale != 1:
+        meshes = [(n, m, [(tuple(c * scale for c in p), normal, uv) for p, normal, uv in v], i) for n, m, v, i in meshes]
+        mounts = [(n, tuple(c * scale for c in p)) for n, p in mounts]
+    if build.TUNNEL:
+        meshes = [m for m in meshes if m[1] not in ('SignalConcrete', 'SignalBolt')]
     write(name, meshes, mounts)
+    if name.startswith(('Dwarf', 'Searchlight_Dwarf', 'Semaphore_Dwarf')):
+        export('Tunnel_' + name, build_model, *args, without=without, scale=scale)
 
 
 def write(name, meshes, mounts):
@@ -119,7 +125,11 @@ for n, colours in enumerate(('R', 'YR', 'GYR', 'GYRL'), 1):
     export(f'Tunnel_DwarfHead_{n}', build.build_dwarf_head, colours)
 export('Tunnel_DwarfStem', build.build_dwarf_stem)
 export('Tunnel_Searchlight_Dwarf3', build.build_searchlight_dwarf, 3)
-export('Tunnel_PRR_Dwarf3', build.build_prr_dwarf3)
+# PRR tunnel heads are the mast's, made small.
+PRR_TUNNEL = .6  # as Rendering/Styles.cs has it
+export('Tunnel_PRR_Head_Top', build.build_prr_head, False, scale=PRR_TUNNEL)
+export('Tunnel_PRR_Head_Bottom', build.build_prr_head, True, scale=PRR_TUNNEL)
+export('Tunnel_PRR_Lamp_Dwarf', build.build_prr_lamp, 'Mast', scale=PRR_TUNNEL)
 for kinds in ('AAA', 'AAR', 'ARA', 'ARR', 'RAA', 'RAR', 'RRA', 'RRR'):  # A an arm, R a plain red lamp, from the top
     plain = tuple(i for i, head in enumerate(kinds) if head == 'R')
     export('Tunnel_Semaphore_Dwarf3' + (f'_{kinds}' if plain else ''), build.build_semaphore_dwarf, '3', 3, plain, without='Arm')
@@ -140,7 +150,9 @@ for pairs in ('GYRL', 'YRL', 'GYR', 'YR'):
     # The marker lamps above and below, as Rendering/Styles.cs picks them.
     for top, bottom in (('M', ''), ('', 'M'), ('M', 'M'), ('LM', ''), ('', 'LM'), ('LM', 'M'), ('M', 'LM'), ('LM', 'LM'),
                         ('LMR', 'LMR')):
-        export(f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}', build.build_cpl_dwarf, pairs, top, bottom)
+        name = f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}'
+        export(name, build.build_cpl_dwarf, pairs, top, bottom)
+        export('Tunnel_' + name, build.build_cpl_dwarf, pairs, top, bottom, True)
 
 # PRR position light: blank heads and dwarfs with places for lamps (Rendering/Styles.cs puts them on).
 export('PRR_Head_Top', build.build_prr_head, False)

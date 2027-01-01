@@ -32,6 +32,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>Where the back of their black cases is.</summary>
     private float _back;
 
+    /// <summary>The heights at which the bracket straps a hung signal. Without any it picks its own.</summary>
+    protected float[] Straps = [];
+
     /// <summary>Which set of the rulebook the signal follows.</summary>
     private SignalType _type;
 
@@ -200,7 +203,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         Root.localPosition += Vector3.up * (height - _extent.center.y);
 
         var group = GroupOf(_reach);
-        Parts.AddRange(WallBracket.Build(Root, Models, _extent, _back, rock, group != SignalGroup.ControlPoint,
+        Parts.AddRange(WallBracket.Build(Root, Models, _extent, _back, Straps, rock, group != SignalGroup.ControlPoint,
             group == SignalGroup.Intermediate));
         return height;
     }
@@ -365,7 +368,7 @@ internal sealed class MultiChamberStyle : SignalStyle
 
     // As tools/models/build.py makes the dwarf units.
     private const float UNIT_PITCH = 0.254f;
-    private const float UNIT_GAP = 0.127f;
+    public const float UNIT_GAP = 0.127f;
 
     /// <summary>A dwarf of three heads, put together from single units.</summary>
     private void StackDwarfUnits(string[] colours)
@@ -522,7 +525,10 @@ internal sealed class SearchlightStyle : SignalStyle
 /// </summary>
 internal sealed class PositionLightStyle : SignalStyle
 {
-    /// <summary>Whether the lamps are those of a dwarf, which a mast hung on a wall has too.</summary>
+    // The heads of a mast hung on a wall are the mast's own, made small (tools/models/export.py), as far apart as dwarf units.
+    private const float TUNNEL_SCALE = 0.6f;
+    private const float TUNNEL_RADIUS = 0.5f * TUNNEL_SCALE;
+
     private readonly bool _isDwarf;
 
     private readonly bool _coloured;
@@ -533,25 +539,23 @@ internal sealed class PositionLightStyle : SignalStyle
     public override float ExtraTrackDistance => _isDwarf ? 0f : 0.2f;
 
     /// <param name="dwarf">Whether this is a dwarf.</param>
+    /// <param name="hung">Whether this is a mast hung on a wall.</param>
     /// <param name="coloured">Whether this is the colour position light.</param>
     /// <param name="shown">What each head can show, from the top. Places that never light get no lamp.</param>
     public PositionLightStyle(bool dwarf, bool hung, bool coloured, HeadColour[][] shown, ModelLibrary models, GameGlare glare,
                               Transform root) : base(models, glare, root)
     {
-        _isDwarf = dwarf || hung;
+        _isDwarf = dwarf;
         _coloured = coloured;
         _hung = hung;
 
-        SpawnedModel? body = _isDwarf ? SpawnDwarf($"PRR_Dwarf{shown.Length}", hung) : null;
-        var mounts = _isDwarf ? [] : SpawnMast(shown.Length);
+        SpawnedModel? body = dwarf ? Spawn($"PRR_Dwarf{shown.Length}") : null;
+        var mounts = dwarf ? [] : hung ? StackHeads(shown.Length) : SpawnMast(shown.Length);
 
         for (var head = 0; head < shown.Length; head++)
         {
-            var model = body ?? Spawn(head == 0 ? "PRR_Head_Top" : "PRR_Head_Bottom", mounts[head]);
-            var prefix = !_isDwarf ? "Mount_"
-                : head == 0 ? "Mount_Top_"
-                : head == shown.Length - 1 ? "Mount_Bottom_"
-                : "Mount_Middle_";
+            var model = body ?? SpawnDwarf(head == 0 ? "PRR_Head_Top" : "PRR_Head_Bottom", hung, mounts[head]);
+            var prefix = !_isDwarf ? "Mount_" : head == 0 ? "Mount_Top_" : "Mount_Bottom_";
             var at = body == null ? mounts[head] : Vector3.zero;
 
             _heads.Add(shown[head]
@@ -560,6 +564,24 @@ internal sealed class PositionLightStyle : SignalStyle
                        .Select(place => (place, AddLamp(at + model.Mounts[prefix + place], place)))
                        .ToArray());
         }
+    }
+
+    /// <summary>The places of the small heads, from the top, on one post that stands on the bracket.</summary>
+    private Vector3[] StackHeads(int heads)
+    {
+        var places = new Vector3[heads];
+        var at = 0f;
+        for (var i = heads - 1; i >= 0; i--)
+        {
+            places[i] = Vector3.up * (at + MultiChamberStyle.UNIT_GAP + TUNNEL_RADIUS);
+            at = places[i].y + TUNNEL_RADIUS;
+        }
+
+        var post = Models.Spawn("Tunnel_DwarfStem", Root);
+        post.Root.transform.localScale = new Vector3(1f, places[0].y / MultiChamberStyle.UNIT_GAP, 1f);
+        Parts.AddRange(post.Parts);
+        Straps = places.Select(p => p.y).ToArray();
+        return places;
     }
 
     /// <summary>The lamps lit for a colour on a head, counted from the top.</summary>
@@ -598,7 +620,8 @@ internal sealed class PositionLightStyle : SignalStyle
 
     private SignalLamp AddLamp(Vector3 position, string place)
     {
-        var model = _isDwarf ? SpawnDwarf("PRR_Lamp_Dwarf", _hung, position) : Spawn("PRR_Lamp_Mast", position);
+        var model = _isDwarf ? Spawn("PRR_Lamp_Dwarf", position)
+            : Spawn(_hung ? "Tunnel_PRR_Lamp_Dwarf" : "PRR_Lamp_Mast", position);
         var renderer = model.Renderer("Lens_1");
         // An unlit lens of a mast has the tint of the one colour it shows. The others look dark.
         var tint = _isDwarf ? HeadColour.Lunar
@@ -611,7 +634,7 @@ internal sealed class PositionLightStyle : SignalStyle
         return lamp;
     }
 
-    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf && !_hung, _coloured, HeadsFor(indication));
+    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf, _coloured, HeadsFor(indication));
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {

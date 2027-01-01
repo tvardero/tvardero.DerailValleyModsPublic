@@ -25,17 +25,19 @@ internal sealed class WallBracket
 
     /// <param name="signal">The box around the signal.</param>
     /// <param name="back">Where the back of its case is.</param>
+    /// <param name="straps">The heights of the straps around the case. Without any, it gets one or two by its height.</param>
     /// <param name="rock">How far the wall is from a point, towards -X.</param>
     /// <param name="plate">Whether a plate hangs below.</param>
     /// <param name="board">Whether that plate is a number plate, which needs a clamp of its own.</param>
     public static IReadOnlyList<SpawnedPart> Build(Transform root, ModelLibrary models, Bounds signal, float back,
-                                                   Func<Vector3, float> rock, bool plate, bool board)
+                                                   float[] straps, Func<Vector3, float> rock, bool plate, bool board)
     {
         var bracket = new WallBracket(root, models);
         var post = signal.min.z - POST_BEHIND;
         var foot = signal.min.y;
         var lower = foot - SHELF - HALF_BEAM;
-        var upper = foot + signal.size.y * 0.75f;
+        // The post reaches the highest strap.
+        var upper = straps.Length > 0 ? straps.Max() : foot + signal.size.y * 0.75f;
 
         // The post, and the two arms to the wall with their corner plates.
         bracket.Beam(new Vector3(0f, lower - HALF_BEAM, post), new Vector3(0f, upper + HALF_BEAM, post));
@@ -54,9 +56,10 @@ internal sealed class WallBracket
             bracket.Spawn("Wall_Bolt", new Vector3(x, foot, signal.center.z));
 
         // Straps across the back of the case, each on a stud through from the post.
-        foreach (var at in signal.size.y > 0.8f ? new[] { 0.35f, 0.75f } : [0.75f])
+        if (straps.Length == 0)
+            straps = (signal.size.y > 0.8f ? new[] { 0.35f, 0.75f } : [0.75f]).Select(at => foot + signal.size.y * at).ToArray();
+        foreach (var y in straps)
         {
-            var y = foot + signal.size.y * at;
             bracket.Beam(new Vector3(0f, y, post), new Vector3(0f, y, 0f));
             bracket.Spawn("Wall_Strap", new Vector3(0f, y, back));
         }
