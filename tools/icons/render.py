@@ -1,6 +1,7 @@
 """Draws the hover images DV Signals shows for a pointed at signal. Usage: python render.py
 Needs `pip install pillow`. Flat drawings in the manner of rulebook aspect charts: a thin black mast with coloured circles,
-rays around a flashing lamp. Every head state is drawn on every head, so a rulebook change needs no new images. Run again when
+rays around a flashing lamp. The pictures come in layers, which Hud/HudIcons.cs puts together with their top edges in line:
+the signal as built, then one picture for each thing on it, so that a rulebook can give any head any light. Run again when
 a style, a colour or the look of a signal changes. Names are read by Hud/HudIcons.cs.
 A flashing lamp is one lit frame with rays."""
 import math, os
@@ -30,68 +31,108 @@ class Icon:
     def circle(self, x, y, r, fill, outline=None, width=0):
         self.draw.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill, outline, round(width * S))
 
+    def rays(self, x, y, r):
+        """The mark of a flashing lamp, to both sides of it."""
+        for angle in (-35, 0, 35, 145, 180, 215):
+            dx, dy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+            self.line((x + dx * (r + 4), y + dy * (r + 4)), (x + dx * (r + 17), y + dy * (r + 17)), 5, BLACK)
+
     def lamp(self, x, y, r, state):
-        if state.startswith('F'):        # rays to both sides
-            for angle in (-35, 0, 35, 145, 180, 215):
-                dx, dy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-                self.line((x + dx * (r + 4), y + dy * (r + 4)), (x + dx * (r + 17), y + dy * (r + 17)), 5, BLACK)
+        if state.startswith('F'):
+            self.rays(x, y, r)
         self.circle(x, y, r, COLOURS[state[-1]], BLACK, 5)
 
     def mast(self, x, top, dwarf):
+        """A dwarf has no pole to speak of: its height puts the foot right below the lowest thing on it."""
         bottom = self.height - 6
-        half = 20 if dwarf else 24
+        half, foot = (20, 14) if dwarf else (24, 20)
         self.line((x, top), (x, bottom - 8), 9, BLACK)
-        self.polygon([(x - half, bottom), (x - 5, bottom - 20), (x + 5, bottom - 20), (x + half, bottom)], BLACK)
+        self.polygon([(x - half, bottom), (x - 5, bottom - foot), (x + 5, bottom - foot), (x + half, bottom)], BLACK)
 
-    def save(self, name, rim=True):
-        """Without a rim the picture is a layer to put on another one."""
+    def save(self, name, rim=True, under=None):
+        """Without a rim the picture is a layer to put on another one. A layer with a rim of its own is told what it goes on,
+        so that the rim does not run across that."""
         image = self.image.resize((W, self.height), Image.LANCZOS)
         if not rim:
             image.save(os.path.join(OUT, name + '.png'), optimize=True)
             return
         # A white rim, so that the black drawing also shows against a dark background.
         rim = image.getchannel('A').filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(.6))
-        under = Image.new('RGBA', image.size, WHITE + (0,))
-        under.putalpha(rim.point(lambda a: a * 230 // 255))
-        Image.alpha_composite(under, image).quantize(128, Image.Quantize.FASTOCTREE).save(os.path.join(OUT, name + '.png'), optimize=True)
+        rim = rim.point(lambda a: a * 230 // 255)
+        if under:
+            covered = under.image.resize((W, under.height), Image.LANCZOS).getchannel('A')
+            whole = Image.new('L', image.size)
+            whole.paste(covered, (0, 0))
+            rim = ImageChops.multiply(rim, ImageChops.invert(whole))
+        behind = Image.new('RGBA', image.size, WHITE + (0,))
+        behind.putalpha(rim)
+        Image.alpha_composite(behind, image).quantize(128, Image.Quantize.FASTOCTREE).save(os.path.join(OUT, name + '.png'), optimize=True)
 
 
-def height(dwarf, heads=2):
-    return 160 if dwarf else 300 if heads == 3 else 256
+def lights():
+    """Multi-chamber and searchlight signals: one circle per head, each touching the next. Yields the name and picture of each layer, and how to save
+    it."""
+    for kind, count in (('mast', 1), ('mast', 2), ('mast', 3), ('dwarf', 1), ('dwarf', 2)):
+        dwarf = kind == 'dwarf'
+        r, top, pitch = (23, 36, 43) if dwarf else (26, 36, 49)
+        lowest = top + (count - 1) * pitch
+        icon = Icon(lowest + r + 18 if dwarf else 300 if count == 3 else 256)
+        icon.mast(64, top, dwarf)
+        for i in range(count):
+            icon.lamp(64, top + i * pitch, r, 'O')
+        yield f'lights_{kind}_base_{count}', icon, {}
+
+    for kind, count in (('mast', 3), ('dwarf', 2)):
+        r, top, pitch = (23, 36, 43) if kind == 'dwarf' else (26, 36, 49)
+        for i, state in product(range(count), STATES):
+            if state == 'O':
+                continue
+            y = top + i * pitch
+            icon = Icon(300)
+            if state.startswith('F'):   # only the rays have a rim: the lamp is within the one below
+                icon.rays(64, y, r)
+                rim = icon.image.getchannel('A').filter(ImageFilter.MaxFilter(6 * S + 1))
+                behind = Image.new('RGBA', icon.image.size, WHITE + (0,))
+                behind.putalpha(rim.point(lambda a: a * 230 // 255))
+                icon.image = Image.alpha_composite(behind, icon.image)
+                icon.draw = ImageDraw.Draw(icon.image)
+            icon.circle(64, y, r, COLOURS[state[-1]], BLACK, 5)
+            yield f'lights_{kind}_{i}_{state}', icon, dict(rim=False)
 
 
-def lights(dwarf, heads):
-    """Multi-chamber and searchlight signals: one circle per head."""
-    icon = Icon(height(dwarf, len(heads)))
-    r, top, pitch = (23, 36, 58) if dwarf else (26, 36, 62)
-    icon.mast(64, top, dwarf)
-    for i, state in enumerate(heads):
-        icon.lamp(64, top + i * pitch, r, state)
-    return icon
-
-
-def semaphore(dwarf, heads):
+def semaphore():
     """Arm to the driver's right: level for red, half raised for yellow, upright for green, dropped for lunar."""
-    icon = Icon(196 if dwarf else height(False, len(heads)))   # room above for an upright arm
-    post, top, pitch, length = (48, 54, 84, 40) if dwarf else (46, 72, 84 if len(heads) == 3 else 108, 60)
-    icon.mast(post, top - 17, dwarf)                  # ends just above the top arm, as on the model
-    for i, state in enumerate(heads):
-        y = top + i * pitch
-        angle = math.radians(dict(R=0, Y=45, G=90, L=-45, O=0)[state[-1]])
-        u, v = (math.cos(angle), -math.sin(angle)), (math.sin(angle), math.cos(angle))
+    for kind, counts in (('mast', (1, 2)), ('mast3', (3,)), ('dwarf', (1, 2))):
+        dwarf = kind == 'dwarf'
+        post, top, pitch, length = (48, 54, 84, 40) if dwarf else (46, 72, 84 if kind == 'mast3' else 108, 60)
 
-        def at(along, across):
-            return post + u[0] * along + v[0] * across, y + u[1] * along + v[1] * across
+        def mast(count):
+            # The dwarf leaves room below its lowest arm for the lamp and a dropped arm.
+            icon = Icon(top + (count - 1) * pitch + 50 if dwarf else 300 if kind == 'mast3' else 256)
+            icon.mast(post, top - 17, dwarf)          # ends just above the top arm, as on the model
+            return icon
 
-        def strip(a, b, half, colour):
-            icon.polygon([at(a, -half), at(b, -half), at(b, half), at(a, half)], colour)
+        for count in counts:
+            yield f"semaphore_{'dwarf' if dwarf else 'mast'}_base_{count}", mast(count), {}
 
-        strip(-4, length + 3, 13, BLACK)
-        strip(3, length, 10, RED)
-        strip(length * .6, length * .76, 10, WHITE)
-        icon.lamp(post - 14, y + 14, 14, state)
-        icon.circle(post, y, 5, GREY, BLACK, 2)
-    return icon
+        for i, state in product(range(max(counts)), STATES):
+            icon = Icon(300)
+            y = top + i * pitch
+            angle = math.radians(dict(R=0, Y=45, G=90, L=-45, O=0)[state[-1]])
+            u, v = (math.cos(angle), -math.sin(angle)), (math.sin(angle), math.cos(angle))
+
+            def at(along, across):
+                return post + u[0] * along + v[0] * across, y + u[1] * along + v[1] * across
+
+            def strip(a, b, half, colour):
+                icon.polygon([at(a, -half), at(b, -half), at(b, half), at(a, half)], colour)
+
+            strip(-4, length + 3, 13, BLACK)
+            strip(3, length, 10, RED)
+            strip(length * .6, length * .76, 10, WHITE)
+            icon.lamp(post - 14, y + 14, 14, state)
+            icon.circle(post, y, 5, GREY, BLACK, 2)
+            yield f'semaphore_{kind}_{i}_{state}', icon, dict(under=mast(max(counts)))
 
 
 def colour_position(dwarf):
@@ -111,9 +152,14 @@ def colour_position(dwarf):
         for side in (1, -1):
             lamp(icon, 64 + side * x, centre - side * y, target * .2, colour)
 
+    def base_height(bottom):
+        if not dwarf:
+            return 256
+        return (rows['B'] + 14 if bottom else centre + target) + 18
+
     pairs = (('G', 90), ('Y', 45), ('R', 0), ('L', 135))
     for top, bottom in product(('', 'M', 'LM', 'MR', 'LMR'), repeat=2):
-        icon = Icon(height(dwarf))
+        icon = Icon(base_height(bottom))
         icon.mast(64, rows['T'], dwarf)
         icon.circle(64, centre, target, BLACK)
         for _, degrees in pairs:
@@ -128,12 +174,12 @@ def colour_position(dwarf):
         yield f'{kind}_base_{top or "0"}_{bottom or "0"}', icon, True
 
     for colour, degrees in pairs:
-        icon = Icon(height(dwarf))
+        icon = Icon(base_height('M'))
         pair(icon, degrees, colour)
         yield f'{kind}_pair_{colour}', icon, False
 
     for (tag, y), (place, x) in product(rows.items(), places.items()):
-        icon = Icon(height(dwarf))
+        icon = Icon(base_height('M'))
         lamp(icon, x, y, 9, 'Y' if place == 'R' else 'L')
         yield f'{kind}_lamp_{tag}{place}', icon, False
 
@@ -147,10 +193,10 @@ def position_light(dwarf, pot=False, three=False):
     """PRR pictures come in layers too: the dark signal with one or two heads, then each head lit in each way, so that a
     PRR rulebook can give any head any light. The one head dwarf, the pot, has a shape of its own."""
     kind = 'prr_pot' if pot else 'prr_dwarf' if dwarf else 'prr_mast3' if three else 'prr_mast'
-    # The pot sits low, on its short foot.
-    centres = (114,) if pot else (40, 92) if dwarf else (50, 128, 206) if three else (50, 128)
+    # The pot stands on its own foot.
+    centres = (30,) if pot else (40, 92) if dwarf else (50, 128, 206) if three else (50, 128)
     tags = ('top',) if pot else ('top', 'middle', 'bottom') if three else ('top', 'bottom')
-    size = 300 if three else height(dwarf)
+    size = 76 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
 
     def places(lower, colour, coloured):
         if lower and colour == 'R':
@@ -214,10 +260,8 @@ def main():
 
     plate_d().save('plate_d')
 
-    for style, paint in (('lights', lights), ('semaphore', semaphore)):
-        for kind, count in (('mast', 1), ('mast', 2), ('mast', 3), ('dwarf', 1), ('dwarf', 2)):
-            for heads in product(STATES, repeat=count):
-                paint(kind == 'dwarf', heads).save('_'.join((style, kind) + heads))
+    for name, icon, how in (*lights(), *semaphore()):
+        icon.save(name, **how)
 
     for dwarf in (False, True):
         for name, icon, rim in (*colour_position(dwarf), *position_light(dwarf), *(position_light(True, True) if dwarf else position_light(False, three=True))):

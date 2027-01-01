@@ -3,8 +3,8 @@ using UnityEngine;
 namespace tvardero.USSignals.Hud;
 
 /// <summary>
-/// The hover images, drawn ahead of time by tools/icons/render.py. Multi-chamber and searchlight signals share theirs: at that
-/// size both are a coloured circle per head.
+/// The hover images, put together from layers drawn ahead of time by tools/icons/render.py: the signal as built and one picture
+/// for each thing on it. Multi-chamber and searchlight signals share theirs: at that size both are a coloured circle per head.
 /// </summary>
 internal static class HudIcons
 {
@@ -20,9 +20,16 @@ internal static class HudIcons
     /// <param name="heads">What each head of the signal shows, from the top.</param>
     public static Sprite Get(HeadStyle style, bool dwarf, params HeadState[] heads)
     {
-        var name = $"{(style == HeadStyle.Semaphore ? "semaphore" : "lights")}_{(dwarf ? "dwarf" : "mast")}_"
-                   + string.Join("_", heads.Select(Code));
-        return Sprites.TryGetValue(name, out var sprite) && sprite != null ? sprite : Make(name, Load(name));
+        var semaphore = style == HeadStyle.Semaphore;
+        var look = semaphore ? "semaphore" : "lights";
+        var mast = dwarf ? "dwarf" : "mast";
+        // Three arms sit closer together than two.
+        var kind = semaphore && !dwarf && heads.Length == 3 ? "mast3" : mast;
+        // A dark arm is still an arm, but a dark light is part of the signal as built.
+        var shown = heads.Select((head, i) => (head, name: $"{look}_{kind}_{i}_{Code(head)}"))
+                         .Where(h => semaphore || h.head.Colour != HeadColour.Off)
+                         .Select(h => h.name);
+        return Layered($"{look}_{mast}_base_{heads.Length}", shown.ToList());
     }
 
     /// <summary>
@@ -139,8 +146,11 @@ internal static class HudIcons
         {
             var over = Load(layer);
             var above = over.GetPixels32();
-            for (var i = 0; i < pixels.Length; i++)
-                pixels[i] = Color32.Lerp(pixels[i], new Color32(above[i].r, above[i].g, above[i].b, 255), above[i].a / 255f);
+            // The top edges are in line, and rows are counted from the bottom. What sticks out below is empty.
+            var shift = (texture.height - over.height) * texture.width;
+            for (var i = Math.Max(0, -shift); i < above.Length; i++)
+                pixels[i + shift] = Color32.Lerp(pixels[i + shift], new Color32(above[i].r, above[i].g, above[i].b, 255),
+                                                 above[i].a / 255f);
             UnityEngine.Object.Destroy(over);
         }
 
