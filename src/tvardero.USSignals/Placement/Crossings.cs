@@ -6,13 +6,13 @@ internal readonly record struct Crossing(int Track, double Distance, int Other, 
 
 internal static class Crossings
 {
-    private const double CELL = 20.0;
+    private const double CELL = 16.0;
 
     /// <summary>Tracks farther apart in height than this cross on a bridge.</summary>
     private const double SAME_LEVEL = 2.0;
 
     /// <summary>Tracks that meet this near the end of one are joined there, and do not cross.</summary>
-    private const double JOINT = 0.5;
+    private const double JOINT = 3.0;
 
     public static List<Crossing> Find(TrackLayout layout)
     {

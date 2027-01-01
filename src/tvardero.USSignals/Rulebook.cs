@@ -113,18 +113,18 @@ internal sealed class Rulebook
 
     private static SignalPlacementVariables ReadVariables(JObject set)
     {
-        var properties = typeof(SignalPlacementVariables).GetProperties().ToDictionary(p => Key(p.Name));
-        OnlyKeys(set, properties.Keys.ToArray());
+        var properties = typeof(SignalPlacementVariables).GetProperties().Where(p => p.CanWrite).ToDictionary(p => Key(p.Name));
+        OnlyKeys(set, properties.Keys.Concat(SignalPlacementVariables.Retired).ToArray());
 
         var variables = new SignalPlacementVariables();
         foreach (var entry in set.Properties())
         {
-            var property = properties[entry.Name];
+            if (!properties.TryGetValue(entry.Name, out var property)) continue;
             var whole = property.PropertyType == typeof(int);
             var number = entry.Value.Type == JTokenType.Integer || (!whole && entry.Value.Type == JTokenType.Float)
-                ? (float)entry.Value
-                : 0f;
-            if (number <= 0f) throw Error(entry.Value, $"expected a {(whole ? "whole number" : "number")} above zero");
+                ? (double)entry.Value
+                : 0.0;
+            if (number <= 0.0) throw Error(entry.Value, $"expected a {(whole ? "whole number" : "number")} above zero");
             property.SetValue(variables, Convert.ChangeType(number, property.PropertyType));
         }
 

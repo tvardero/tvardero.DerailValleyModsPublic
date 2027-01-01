@@ -54,7 +54,7 @@ internal static class SignalReach
     public static RouteReach[] Of(SignalPlan plan)
     {
         var layout = plan.Map.Layout;
-        var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
+        var signalled = new HashSet<(int, int)>(plan.Signals.Where(s => s.Switch >= 0).Select(s => (s.Switch, s.Port)));
         var next = plan.Signals.Select(_ => new HashSet<(bool Diverging, (int, int) Signal)>()).ToArray();
         var entry = new bool[plan.Signals.Count];
 
@@ -64,7 +64,9 @@ internal static class SignalReach
                           {
                               var reach = RouteReach.None;
                               var passed = new HashSet<int>();
-                              Follow(layout, plan.Map, signalled, (signal.Switch, signal.Port), false, [], [], next[i], passed, ref reach);
+                              // Without a switch ahead there is one way, to the end of the track.
+                              if (signal.Switch < 0) reach = RouteReach.Straight;
+                              else Follow(layout, plan.Map, signalled, (signal.Switch, signal.Port), false, [], [], next[i], passed, ref reach);
                               entry[i] = passed.Any(t => plan.Map.Tracks[t].InStation && !legs.Contains(t));
 
                               // A mast with one route has no diverging aspects in DV Signals, so it treats every route as straight.

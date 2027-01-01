@@ -20,7 +20,7 @@ A small but complete rulebook. `//` comments are allowed.
   "name": "my-rules",
   "signalType": "route",
   "signalPlacementVariables": {
-    "trainLength": 300
+    "trainLength": 400
   },
   "controlPoint": {
     "mast1": {
@@ -164,30 +164,20 @@ signal.
 
 | Name | Default | Meaning |
 |---|---|---|
-| `trainLength` | 200 | Track between two switches shorter than this cannot hold a train, so it gets no signals. |
+| `trainLength` | 300 | A block at least this long fits a train, which can stop before the next signal. |
+| `locoLength` | 25 | A yard block at least this long fits a locomotive. |
+| `minBlockLength` | 600 | The braking distance of a train. |
+| `trainWidth` | 3.5 | The width of the room a train takes, loads included. |
+| `passthroughLength` | 100 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. |
+| `mastOffset` | 0.1 | From the side of a train to the near edge of a mast. |
+| `dwarfOffset` | 0.1 | The same for a dwarf. |
+| `mastWidth` | 0.61 | The width of a mast with its head. |
+| `dwarfWidth` | 0.23 | The width of a dwarf. |
 | `maxDistantDistance` | 800 | How far before its signal a distant stands, if there is room. |
 | `minDistantDistance` | 400 | The closest a distant may move to its signal where there is less room. |
 | `distantSwitchGap` | 100 | Track kept between a distant and the switch behind which the signal before it stands. |
-| `signalOffset` | 2 | How far to the side of its track a signal stands. |
-| `facingSwitchGap` | 12 | How near the signal may stand to a switch it guards on the single track side. |
-| `trailingSwitchGap` | 8 | The same on the side of a leg. |
-| `signalSearchLength` | 250 | How much farther than that a clear place for a signal is looked for. |
-| `crossingReach` | 200 | A signal stands behind every rail crossing within this of where it would be, seen from the trains it holds, and behind the next one within this of that, so that no train waits on a crossing or between two. |
-| `sharedLeadLength` | 40 | A lead shorter than this cannot serve all the tracks behind it with one signal. |
-| `yardLeadLength` | 34 | The same for the lead out of a yard, which can be shorter. |
-| `departureLeadLength` | 250 | The same for yards with passenger platforms, and yards with outbound tracks that run through to the mainline. Trains depart from those, so only a long lead takes the signals off the tracks. |
-| `runTrackLength` | 300 | A road through a station at least this long between two switches is a run track, signalled at both ends. |
-| `sharedLeadTracks` | 4 | Where this many numbered tracks join, their lead takes the signal even if it is a mainline through the station. |
-| `handThrownSwitches` | 8 | A part of the railway behind a single lead with at most this many switches is hand-thrown. |
-| `passthroughLength` | 100 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. |
-| `ladderReach` | 600 | A yard's ladder is no farther than this from the end of its passthrough track. |
-| `trackClearance` | 3.8 | How far the track beside a signal's own must be from the place where the signal stands. |
-| `tightTrackClearance` | 3.2 | Some yard tracks are closer together than the usual clearance. |
-| `squeezedTrackClearance` | 2.9 | The last resort for a dwarf between the closest yard tracks. |
-| `squeezedSignalOffset` | 1.75 | How far to the side a dwarf stands where there is no room at `signalOffset`, and its clearance then. |
-| `mastClearance` | 2.3 | How far a mast must stand from the other tracks. |
-| `dwarfClearance` | 1.8 | The same for a dwarf. |
-| `mastExtraDistance` | 30 | In a yard, a mast that would have to stand this much farther back than a dwarf gives way to the dwarf. |
+
+Names that earlier versions had, such as `signalOffset` or `trackClearance`, are accepted and do nothing.
 
 ## B&O and PRR files
 

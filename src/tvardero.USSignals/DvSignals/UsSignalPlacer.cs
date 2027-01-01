@@ -150,7 +150,7 @@ public static class UsSignalPlacer
                 builder.AddGroup(registry, junction.Key, junction);
 
             _logger.Log($"Placed {plan.Signals.Count(s => !s.Dwarf)} mast and {plan.Signals.Count(s => s.Dwarf)} dwarf signals at "
-                        + $"{world.Junctions.Count} junctions. No room for {plan.NoRoom}.");
+                        + $"{world.Junctions.Count} junctions. {plan.NoRoom} of them have no room where they stand.");
 
             if (plan.Signals.Count > 0)
             {
@@ -265,8 +265,9 @@ public static class UsSignalPlacer
 
         public void AddGroup(IDictionary registry, int switchIndex, IEnumerable<(PlannedSignal, RouteReach, string)> signals)
         {
-            var junction = _world.Junctions[switchIndex];
-            object? facing = null;
+            var junction = switchIndex < 0 ? null : _world.Junctions[switchIndex];
+            var facingSignals = new List<object>();
+            var advance = new List<object>();
             var trailing = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(_trackController));
 
             foreach (var (signal, reach, name) in signals)
@@ -278,20 +279,37 @@ public static class UsSignalPlacer
                     ((Component)instance).gameObject.AddComponent<CrossingGuard>().Tracks = signal.Crossed.Select(t => _world.Tracks[t]).ToArray();
                 visual.gameObject.AddComponent<HudLabel>().Text = name;
 
+                if (switchIndex < 0)
+                {
+                    // Nothing but the end of the track ahead: the block is the signal's own track.
+                    Create(_trackController, instance, _world.Tracks[signal.Track],
+                        Enum.Parse(_direction, signal.AwayIsForward ? "In" : "Out"), placement);
+                    continue;
+                }
+
+                // The first of two signals before one switch is not listed in its group, so DV Signals looks past it to the second.
                 if (signal.Port == 0)
                 {
-                    facing = Create(_junctionController, instance, junction, null, placement);
+                    var made = Create(_junctionController, instance, junction, null, placement);
+                    (signal.Advance ? advance : facingSignals).Add(made);
                     continue;
                 }
 
                 // The block of a trailing signal starts on the junction's own leg track.
                 var leg = _world.Tracks[_world.Layout.Switches[switchIndex].Ports[signal.Port].Track];
-                trailing.Add(Create(_trackController, instance, leg, Enum.Parse(_direction, "In"), placement));
+                var controller = Create(_trackController, instance, leg, Enum.Parse(_direction, "In"), placement);
+                if (signal.Advance) advance.Add(controller);
+                else trailing.Add(controller);
             }
+
+            if (junction == null) return;
 
             var constructor = _group.GetConstructors().First(c => c.GetParameters() is [_, _, var last]
                                                                  && last.ParameterType.IsInstanceOfType(trailing));
-            registry.Add(junction, constructor.Invoke([junction, facing, trailing]));
+            var group = constructor.Invoke([junction, facingSignals.Count > 0 ? facingSignals[0] : null, trailing]);
+            registry.Add(junction, group);
+            // The group only lists the signals DV Signals finds, but the others show its switch all the same.
+            foreach (var controller in advance) controller.GetType().GetProperty("Group")!.SetValue(controller, group);
         }
 
         /// <summary>
@@ -325,11 +343,15 @@ public static class UsSignalPlacer
             var track = _world.Tracks[signal.Track];
             var point = _world.Points[signal.Track].GetValue(signal.Point);
             var made = Instantiate(definition, track, point, signal.Point, signal.AwayIsForward);
-            if (signal.Offset is { } offset) StandNearer((SignalControllerDefinition)made.Instance, (float)offset);
+            var instance = (SignalControllerDefinition)made.Instance;
+            instance.gameObject.AddComponent<OwnSignal>();
+            // A style wider than the rules count with keeps the distance it was made for.
+            var offset = signal.Dwarf ? (float)signal.Offset : Mathf.Max((float)signal.Offset, Mathf.Abs(instance.Offset));
+            StandAt(instance, offset);
             return made;
         }
 
-        private static void StandNearer(SignalControllerDefinition instance, float distance)
+        private static void StandAt(SignalControllerDefinition instance, float distance)
         {
             var offset = Mathf.Sign(instance.Offset) * distance;
             instance.transform.position += instance.transform.right * (offset - instance.Offset);

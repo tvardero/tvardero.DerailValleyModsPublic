@@ -31,7 +31,7 @@ internal static class SignalNames
     public static string? Station(SignalPlan plan, PlannedSignal signal)
     {
         var info = plan.Map.Tracks[signal.Track];
-        if (info.Station != null || info.Post >= 0) return info.Station;
+        if (info.Station != null || info.Post >= 0 || signal.Switch < 0) return info.Station;
 
         // A switch of a station, on a track that is not part of it.
         return plan.Map.Tracks[plan.Map.Layout.Switches[signal.Switch].Ports[0].Track].Station;
@@ -44,6 +44,7 @@ internal static class SignalNames
 
         var info = plan.Map.Tracks[signal.Track];
         if (info.Post >= 0) return $"P{info.Post + 1}";
+        if (signal.Switch < 0) return "ML";
 
         // A switch of a post, on a track that is not part of it.
         var at = plan.Map.Tracks[plan.Map.Layout.Switches[signal.Switch].Ports[0].Track];

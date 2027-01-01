@@ -31,8 +31,6 @@ internal sealed class TrackInfo
     /// <summary>The open line, or the way through a station and to its passenger platforms.</summary>
     public bool Mainline;
 
-    public TrackKind Kind;
-
     public bool InStation => Category is TrackCategory.Station or TrackCategory.Yard or TrackCategory.ExtraYard or TrackCategory.Service;
 
     public bool OpenLine => Category is TrackCategory.Mainline or TrackCategory.Post;
@@ -56,7 +54,15 @@ internal sealed partial class StationMap
     private const double SHUNTING_LIMIT = 300.0;
     private const double BALLOON_SEARCH = 600.0;
     private const int MAX_LIMIT_ROUNDS = 20;
-    private const double MIN_BLOCK_LENGTH = 600.0;
+
+    /// <summary>A service point this near a track is on it.</summary>
+    private const double SERVICE_POINT_REACH = 2.0;
+
+    /// <summary>
+    /// Shunting limits and balloon track detection, which turn plain roads between two limits of one station into station tracks,
+    /// are off on trial, as on the community map fork.
+    /// </summary>
+    private static readonly bool BalloonTracks = false;
 
     private static readonly Regex YardName = new(@"\[(#)\]|\[(Y)\][_-]\[(.*?)\][_-]\[((.*?)[_-](.*?)[_-](.*?)|.*)\]");
 
@@ -75,6 +81,9 @@ internal sealed partial class StationMap
     private readonly Parsed[] _parsed;
     private readonly List<Points> _switches = [];
     private readonly Points?[] _switchOf;
+
+    /// <summary>Tracks with a service point on them.</summary>
+    private readonly HashSet<int> _serviceTracks = [];
 
     private readonly record struct Parsed(bool Yard, string? Station, string? Designation, string? Name, string? Usage, bool Turntable);
 
@@ -124,14 +133,16 @@ internal sealed partial class StationMap
     /// <param name="platforms">
     /// Further passenger platforms, separated by ";": track ids such as "HB-F1LP", or places "x,y,z" next to a track.
     /// </param>
-    public static StationMap Build(TrackLayout layout, SignalPlacementVariables variables, string platforms = "")
+    /// <param name="servicePoints">Where there is a repair, diesel or charger point. A track with one is a service track.</param>
+    public static StationMap Build(TrackLayout layout, SignalPlacementVariables variables, string platforms = "",
+                                   IEnumerable<Point3>? servicePoints = null)
     {
         var map = new StationMap(layout, variables);
         map.FindPlatforms(platforms);
+        foreach (var at in servicePoints ?? []) map._serviceTracks.Add(map.TrackAt(at));
         map.Categorise();
         map.FindPosts();
         map.FindMainline();
-        map.FindKinds();
         map.Crossings = Placement.Crossings.Find(layout).ToLookup(c => c.Track);
         map.StationsWithYards = new HashSet<string>(map.Tracks.Where(t => t.Category is TrackCategory.Yard or TrackCategory.ExtraYard && t.Station != null)
                                                        .Select(t => t.Station!));
@@ -191,13 +202,44 @@ internal sealed partial class StationMap
         return new Parsed(true, Group(3), Group(4), Group(5), Group(7), false);
     }
 
-    private int End(int track, bool start) => start ? _ends[track].A : _ends[track].B;
+    /// <summary>The track nearest to a place, or -1.</summary>
+    private int TrackAt(Point3 at)
+    {
+        var best = -1;
+        var nearest = SERVICE_POINT_REACH;
+        for (var t = 0; t < _count; t++)
+        foreach (var p in Layout.Tracks[t].Points)
+        {
+            var away = Math.Sqrt((p.X - at.X) * (p.X - at.X) + (p.Z - at.Z) * (p.Z - at.Z));
+            if (away < nearest) (best, nearest) = (t, away);
+        }
 
-    private int Other(int track, int node) => _ends[track].A != node ? _ends[track].A : _ends[track].B;
+        return best;
+    }
+
+    public int Count => _count;
+
+    /// <summary>The tracks that have an end at this point.</summary>
+    public IReadOnlyList<int> Touching(int node) => _touching[node];
+
+    public int Nodes => _touching.Length;
+
+    /// <summary>The points at the start and the end of a track.</summary>
+    public (int A, int B) Ends(int track) => _ends[track];
+
+    public double Length(int track) => _length[track];
+
+    public bool IsNamedYard(int t) => _parsed[t] is { Yard: true, Station: not null, Name: not null };
+
+    /// <summary>Whether a switch with this toe sorts into a yard.</summary>
+    public bool IsYardSwitch(int node) => _switches.Any(sw => sw.Toe == node
+        && sw.Tracks.Any(t => Tracks[t].Category is TrackCategory.Yard or TrackCategory.ExtraYard));
+
+    public int End(int track, bool start) => start ? _ends[track].A : _ends[track].B;
+
+    public int Other(int track, int node) => _ends[track].A != node ? _ends[track].A : _ends[track].B;
 
     private bool IsJunction(int t) => _switchOf[t] != null;
-
-    private bool IsNamedYard(int t) => _parsed[t] is { Yard: true, Station: not null, Name: not null };
 
     private bool IsAbandonedName(int t) => _parsed[t] is { Yard: true, Station: not null, Name: "Abandoned" };
 
@@ -210,7 +252,7 @@ internal sealed partial class StationMap
     private bool IsServiceName(int t)
     {
         var p = _parsed[t];
-        return p.Turntable || IsParking(t)
+        return p.Turntable || (_serviceTracks.Contains(t) && !IsExtraYard(t)) || IsParking(t)
                || (p is { Yard: true, Station: not null } && (p.Usage == "D" || p.Name == "M" || p.Name?.StartsWith("T") == true));
     }
 
@@ -242,6 +284,8 @@ internal sealed partial class StationMap
 
             var everyStationTrack = new HashSet<int>(taken.Where(t => !abandoned.Contains(t)).Concat(stations.Keys));
             var names = StationNames(yards, stations, everyStationTrack);
+            if (!BalloonTracks) break;
+
             var added = false;
             foreach (var road in RoadsBetweenLimits(everyStationTrack, names, spurs))
             {
@@ -495,7 +539,7 @@ internal sealed partial class StationMap
                 (string Station, string Yard)? found = null;
 
                 bool UnnamedOf(int node, string station) =>
-                    _touching[node].Any(o => Array.IndexOf(sw.Tracks, o) < 0 && Unnamed(o) && _parsed[o].Station == station);
+                    _touching[node].Any(o => Array.IndexOf(sw.Tracks, o) < 0 && !excluded.Contains(o) && Unnamed(o) && _parsed[o].Station == station);
 
                 foreach (var group in toe.Concat(heels.SelectMany(h => h)))
                 {

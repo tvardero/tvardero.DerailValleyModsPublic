@@ -80,7 +80,10 @@ internal sealed class SignPlanner
 
     private void YardLimits()
     {
-        var signals = _plan.Signals.ToDictionary(s => (s.Switch, s.Port));
+        // Of two signals before one switch, the first a train meets is the entry signal.
+        var signals = _plan.Signals.OrderBy(s => s.Advance)
+                           .GroupBy(s => (s.Switch, s.Port))
+                           .ToDictionary(g => g.Key, g => g.Last());
 
         for (var s = 0; s < _layout.Switches.Count; s++)
         {

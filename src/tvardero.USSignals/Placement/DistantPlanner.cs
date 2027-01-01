@@ -22,11 +22,14 @@ internal static class DistantPlanner
     {
         var (layout, variables) = (plan.Map.Layout, plan.Map.Variables);
         double maxDistance = variables.MaxDistantDistance, minDistance = variables.MinDistantDistance;
-        var signalled = new HashSet<(int, int)>(plan.Signals.Select(s => (s.Switch, s.Port)));
+        var signalled = new HashSet<(int, int)>(plan.Signals.Where(s => s.Switch >= 0).Select(s => (s.Switch, s.Port)));
         var distants = new List<PlannedDistant>();
 
         for (var home = 0; home < plan.Signals.Count; home++)
         {
+            // Of two signals before one switch, only the first a train meets is announced.
+            if (!plan.Signals[home].Advance && plan.Signals.Any(s => s.Advance && (s.Switch, s.Port) == (plan.Signals[home].Switch, plan.Signals[home].Port)))
+                continue;
             var (line, length) = Behind(layout, plan.Map, signalled, plan.Signals[home], maxDistance + variables.DistantSwitchGap);
             var limit = Math.Min(maxDistance, length - variables.DistantSwitchGap);
             if (limit < minDistance) continue;
@@ -142,8 +145,9 @@ internal static class DistantPlanner
         if (size < 1e-6) return false;
 
         // The signal faces the train, which comes from farther back, and stands on the train's right.
-        var (sx, sz) = (p.X - z / size * variables.SignalOffset, p.Z + x / size * variables.SignalOffset);
+        var (sx, sz) = (p.X - z / size * variables.MastSide, p.Z + x / size * variables.MastSide);
 
+        var clearance = (variables.TrainWidth + variables.MastWidth) / 2;
         for (var t = 0; t < layout.Tracks.Count; t++)
         {
             if (t == spot.Track) continue;
@@ -151,7 +155,7 @@ internal static class DistantPlanner
             foreach (var other in layout.Tracks[t].Points)
             {
                 var (dx, dz) = (other.X - sx, other.Z - sz);
-                if (dx * dx + dz * dz < variables.MastClearance * variables.MastClearance && Math.Abs(other.Y - p.Y) < 4.0) return false;
+                if (dx * dx + dz * dz < clearance * clearance && Math.Abs(other.Y - p.Y) < 4.0) return false;
             }
         }
 

@@ -86,8 +86,28 @@ internal sealed class WorldTracks
         _trackIndex[track] = index = Tracks.Count;
         Tracks.Add(track);
         Points.Add(points);
-        Layout.Tracks.Add(new Track(((Component)track).name, positions));
+        var name = ((Component)track).name;
+        Layout.Tracks.Add(new Track(name, positions) { Speed = TrackSpeed.Of(name, Curve(track)) });
         return index;
+    }
+
+    /// <summary>The bezier curve the game lays the track along.</summary>
+    private static List<CurvePoint> Curve(object track)
+    {
+        var curve = track.Get("curve")!;
+        var item = curve.GetType().GetProperty("Item", Reflect.INSTANCE, null, null, [typeof(int)], null)!;
+        var count = Convert.ToInt32(curve.Get("pointCount"));
+
+        return Enumerable.Range(0, count)
+                         .Select(i => item.GetValue(curve, [i]))
+                         .Select(p => new CurvePoint(At(p, "position"), At(p, "globalHandle1"), At(p, "globalHandle2")))
+                         .ToList();
+
+        static Point3 At(object point, string name)
+        {
+            var at = (Vector3)point.Get(name)!;
+            return new Point3(at.x, at.y, at.z);
+        }
     }
 
     private void Connect(int index, bool start)

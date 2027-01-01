@@ -1,40 +1,56 @@
 # Where signals stand
 
-Signals are placed by US practice, worked out from the track when a world loads. The distances and lengths below are the
-defaults: a rulebook can change them with its [placement variables](Adding-a-rulebook.md#placement-variables).
+Signals are placed from the track when a world loads. The distances and lengths below are the defaults: a rulebook can
+change them with its [placement variables](Adding-a-rulebook.md#placement-variables).
 
-- Switches closer together than a train length (the rulebook's `trainLength`, 200 m by default) form one interlocking, with signals only on the tracks that enter it.
-- Every track is sorted into stations (yards, service tracks and the tracks around them), posts (groups of switches on the open
-  line too close for a block between them), spurs, abandoned track and open line. The mainline is the open line and, inside a
-  station, the fastest ways from its passenger platforms and passthrough tracks (named "--", with a way out from both ends) to
-  every line that leaves it. A station with neither has the fastest way from each line that enters it to each neighbouring
-  station beyond it. A yard track on the mainline counts as a passthrough track and has masts where its yard has signals.
-- Each station's tracks are sorted into the mainline, yards the mainline runs through, and the rest. The mainline runs through
-  a yard that has a passenger platform, or has a passthrough track or a track on the mainline and does not head into a dead end
-  (some track of it leads to the mainline from both ends). A yards need the platform. A passthrough track belongs to the yard
-  whose ladder it joins.
-- A yard the mainline runs through has signals on its tracks and ladder. Every other yard and every service area has none
-  inside and none facing in: only one on each way out, at the last place before the mainline that all trains from a track pass.
-- In a yard with signals, tracks that join into one lead share a signal on it. Where a ladder runs straight into the mainline,
-  and in yards that trains depart from, each track has its own. A mainline through a station counts as the lead only where four
-  or more tracks join into it and it is shorter than 300 m. Tracks that lead only to more sidings have none.
-- A station that hangs off a junction by a single line under 300 m, cut off from all other stations, has a signal out on
-  that line and one into the station, and no others, unless the game gives it a passenger platform. A station at the end of a
-  branch line is signalled like any other.
-- Spurs and abandoned track have no signals, not even at their exits. Buffer ends have none.
-- A signalled yard's through track of 100 m or more is signalled at both ends, and so is a road of 300 m or more through a
-  station.
-- A switch area behind a single lead, with up to 8 switches, is hand-thrown and only the lead is signalled.
-- Signals stand on the right, clear of the neighbouring track. Where there is no room anywhere, a dwarf stands nearer its
-  own track, in the middle of the gap to the next one.
-- A signal stands before a rail crossing, never past it or between two close together, so that its block holds them. Crossings
-  at different heights are bridges and do not count. Where there is no room between a crossing and the switch,
-  the signal goes behind the switch. A signal with a crossing between it and its switch shows stop while a train is on the
-  crossed track.
-- The mainline and a yard's through tracks have masts, and so has the exit from a passenger platform (a track named
-  "-LP"). With the Passenger Jobs mod, its platforms count too, rural stations included (read from the mod's station list, so
-  updates and custom stations carry over). In multiplayer the host's list counts for everyone. Everything else has dwarfs. Where no
-  mast fits, a dwarf is used.
+## Station map
+
+Every track is sorted into stations (yards, service tracks and the tracks around them), posts (groups of switches on the open
+line too close for a block between them), spurs, abandoned track and open line.
+
+The mainline is the open line, the posts, passenger platform tracks (with Passenger Jobs, its platforms too) and passthrough
+tracks (named "--", 100 m or longer). In a station it also has every way from one station entry to another, and the shortest
+ways that join its platforms and passthrough tracks to the entries.
+
+## Outside stations
+
+- Spurs have no signals, neither inside nor on their exit to the mainline.
+- A signal stands before every post entry.
+- A post road at least a train long (300 m) has a signal at both of its ends.
+- A signal stands at every station entry.
+- An entry signal with less than 600 m of track before it is left out, as is a signal inside a post with less than 300 m.
+
+## Inside stations
+
+- Mainline passthrough tracks have a signal at both ends. Every segment of 100 m or more of a mainline named yard track, cut by
+  switches and rail crossings, has them too.
+- Switches on the mainline are signalled, except a station's entry switches and yard switches. So are exits from other tracks
+  onto the mainline.
+- Rail crossings are signalled from both sides, on the crossing track only, not on named yard or passthrough tracks.
+- A mainline signal with less than a train length of track before it is left out, unless that track is a named yard or
+  passthrough track. Off the mainline a signal moves back until a locomotive length (25 m) is clear behind it.
+- Of two signals for one direction within 10 m, one is left out.
+
+## Mast or dwarf
+
+- Signals outside stations are masts.
+- In a station, signals off the mainline are dwarfs.
+- A mainline signal is a dwarf only where a mast has no room, and either the track behind it leads to a dead end or trains run
+  at 59 km/h or less up to the next signal.
+
+## Position
+
+- A signal stands to the right of its track, 0.1 m from the room of its train (3.5 m wide).
+- It stands at the first place, going back from what it protects, where its train and the signal are clear of other tracks.
+- A station signal that is not clear within 30 m of where its train is has no room. It stands there anyway.
+- A style whose mast head is wider than 0.61 m keeps the distance it was made for, and can reach closer to the next track.
 - In a tunnel a mast signal has no mast: its heads hang at half their height from a bracket on the wall. Tunnels are found
   once the player is within 300 m. Dwarfs stay on the ground.
+
+## What DV Signals can show
+
+- DV Signals knows one signal on each side of a switch. Where two stand in a row before one switch, the farther one shows
+  what the route beyond the switch allows, and does not see a train standing between the two on the same track. The signals
+  behind it look past it to the nearer one.
+- A signal with a rail crossing or more track between it and its switch shows stop while a train is there.
 - There are no intermediate block signals yet.

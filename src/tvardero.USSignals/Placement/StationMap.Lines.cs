@@ -2,12 +2,6 @@ namespace tvardero.USSignals.Placement;
 
 internal sealed partial class StationMap
 {
-    /// <summary>A curve tighter than this is driven slower.</summary>
-    private const double TIGHT_RADIUS = 170.0;
-
-    /// <summary>How much longer a metre of tight curve takes: 90 km/h against 40.</summary>
-    private const double TIGHT_COST = 90.0 / 40.0;
-
     /// <summary>Stretch of one limit on a track, in metres from the track's start.</summary>
     private readonly record struct Covered(double From, double To, int Source);
 
@@ -212,7 +206,7 @@ internal sealed partial class StationMap
                 {
                     if (sw.Tracks.All(Unused)) Add(sw.Tracks);
                 }
-                else if (Road(t) < MIN_BLOCK_LENGTH)
+                else if (Road(t) < Variables.MinBlockLength)
                 {
                     Add([t]);
                 }
@@ -284,186 +278,5 @@ internal sealed partial class StationMap
 
             number++;
         }
-    }
-
-    /// <summary>
-    /// The mainline is the open line, and inside each station the fastest ways from its passenger platforms and its passthrough
-    /// tracks to every line that leaves it. A passthrough track is one the game names "--" with such a way from both its ends. A
-    /// station with neither has instead the fastest way from every line that enters it to each neighbouring station that can be
-    /// reached through it. Trains do not reverse on these ways.
-    /// </summary>
-    private void FindMainline()
-    {
-        foreach (var info in Tracks) info.Mainline = info.OpenLine;
-
-        var toeTracks = new HashSet<(int Node, int Track)>(
-            Layout.Switches.Select(sw => (End(sw.Ports[0].Track, sw.Ports[0].Start), sw.Ports[0].Track)));
-        var switchNodes = new HashSet<int>(toeTracks.Select(x => x.Node));
-
-        // Trains pass a switch between the single track and one leg.
-        bool CanPass(int node, int from, int to) =>
-            from != to && (!switchNodes.Contains(node) || toeTracks.Contains((node, from)) != toeTracks.Contains((node, to)));
-
-        var cost = Enumerable.Range(0, _count).Select(Cost).ToArray();
-        var stations = Tracks.Where(t => t.InStation && t.Station != null).Select(t => t.Station!).Distinct().ToList();
-
-        foreach (var station in stations)
-        {
-            bool Inside(int t) => Tracks[t].InStation && Tracks[t].Station == station;
-
-            // A way in: the point where open line meets the station, and the station track it leads onto.
-            var entries = new List<(int Node, int Line, int First, HashSet<string> Neighbours)>();
-            for (var first = 0; first < _count; first++)
-            {
-                if (!Inside(first)) continue;
-                foreach (var node in new[] { _ends[first].A, _ends[first].B })
-                {
-                    foreach (var line in _touching[node])
-                    {
-                        if (!Tracks[line].OpenLine || !CanPass(node, line, first)) continue;
-                        entries.Add((node, line, first, Neighbours(line, Other(line, node), station, CanPass)));
-                    }
-                }
-            }
-
-            // Cheapest first, from the states given, with the way to each.
-            (List<(int Track, int Node)> Reached, Dictionary<(int Track, int Node), (int Track, int Node)?> Previous) Search(int track, int node)
-            {
-                // A state is a track and the end it is left by.
-                var previous = new Dictionary<(int Track, int Node), (int Track, int Node)?>();
-                var best = new Dictionary<(int Track, int Node), double>();
-                var open = new SortedSet<(double Cost, int Track, int Node)>();
-                var reached = new List<(int Track, int Node)>();
-
-                void Offer(int track, int node, double total, (int, int)? from)
-                {
-                    if (best.TryGetValue((track, node), out var known) && known <= total) return;
-                    best[(track, node)] = total;
-                    previous[(track, node)] = from;
-                    open.Add((total, track, node));
-                }
-
-                Offer(track, node, cost[track], null);
-                while (open.Count > 0)
-                {
-                    var (total, on, at) = open.Min;
-                    open.Remove(open.Min);
-                    if (total > best[(on, at)]) continue;
-                    reached.Add((on, at));
-
-                    foreach (var next in _touching[at])
-                    {
-                        if (Inside(next) && CanPass(at, on, next)) Offer(next, Other(next, at), total + cost[next], (on, at));
-                    }
-                }
-
-                return (reached, previous);
-            }
-
-            void Mark((int Track, int Node) state, Dictionary<(int Track, int Node), (int Track, int Node)?> previous)
-            {
-                (int Track, int Node)? at = state;
-                while (at is { } here)
-                {
-                    Tracks[here.Track].Mainline = true;
-                    at = previous[here];
-                }
-            }
-
-            bool Leaves((int Track, int Node) state, (int Node, int Line, int First) exit) =>
-                exit.Node == state.Node && exit.First == state.Track && CanPass(state.Node, state.Track, exit.Line);
-
-            var seeded = false;
-            foreach (var seed in All(Inside))
-            {
-                var platform = IsPlatform(seed);
-                var passthrough = Layout.Tracks[seed].Name.Contains("[--]") && TrackLayout.Length(Layout.Tracks[seed]) >= Variables.PassthroughLength;
-                if (!platform && !passthrough) continue;
-
-                var ways = new[] { _ends[seed].A, _ends[seed].B }.Select(node => Search(seed, node)).ToArray();
-                // A track with a way out from one end only is no way through.
-                if (!platform && !ways.All(way => way.Reached.Any(state => entries.Any(e => Leaves(state, (e.Node, e.Line, e.First)))))) continue;
-
-                foreach (var exit in entries)
-                {
-                    foreach (var (reached, previous) in ways)
-                    {
-                        var at = reached.FindIndex(state => Leaves(state, (exit.Node, exit.Line, exit.First)));
-                        if (at < 0) continue;
-                        Mark(reached[at], previous);
-                        seeded = true;
-                    }
-                }
-            }
-
-            if (seeded) continue;
-
-            foreach (var entry in entries)
-            {
-                var (reached, previous) = Search(entry.First, Other(entry.First, entry.Node));
-
-                // The states were reached cheapest first, so the first one that leads somewhere is the fastest way there.
-                var served = new HashSet<string>();
-                foreach (var state in reached)
-                {
-                    foreach (var exit in entries)
-                    {
-                        if (exit.Node == entry.Node || !Leaves(state, (exit.Node, exit.Line, exit.First))) continue;
-                        var fresh = exit.Neighbours.Where(n => !served.Contains(n)).ToList();
-                        if (fresh.Count == 0) continue;
-                        served.UnionWith(fresh);
-                        Mark(state, previous);
-                    }
-                }
-            }
-        }
-    }
-
-    /// <summary>The stations a train reaches first when it leaves <paramref name="station" /> along this line.</summary>
-    private HashSet<string> Neighbours(int line, int node, string station, Func<int, int, int, bool> canPass)
-    {
-        var found = new HashSet<string>();
-        var visited = new HashSet<(int, int)>();
-        var open = new Stack<(int Track, int Node)>([(line, node)]);
-        while (open.Count > 0)
-        {
-            var (track, at) = open.Pop();
-            if (!visited.Add((track, at))) continue;
-
-            foreach (var next in _touching[at])
-            {
-                if (!canPass(at, track, next)) continue;
-                if (Tracks[next].OpenLine) open.Push((next, Other(next, at)));
-                else if (Tracks[next].InStation && Tracks[next].Station is { } other && other != station) found.Add(other);
-            }
-        }
-
-        return found;
-    }
-
-    /// <summary>The length of a track, with its tight curves counted as longer.</summary>
-    private double Cost(int track)
-    {
-        var points = Layout.Tracks[track].Points;
-        var total = 0.0;
-        var last = 0;
-        for (var i = 1; i < points.Length; i++)
-        {
-            var length = TrackLayout.Distance(points[last], points[i]);
-            if (length < 10.0 && i < points.Length - 1) continue;
-
-            // The circle through both ends of the stretch and the point halfway.
-            var middle = points[(last + i) / 2];
-            var (ax, az) = (middle.X - points[last].X, middle.Z - points[last].Z);
-            var (bx, bz) = (points[i].X - points[last].X, points[i].Z - points[last].Z);
-            var cross = Math.Abs(ax * bz - az * bx);
-            var sides = Math.Sqrt((ax * ax + az * az) * (bx * bx + bz * bz)
-                                  * ((bx - ax) * (bx - ax) + (bz - az) * (bz - az)));
-            var tight = cross > 1e-6 && sides / (2 * cross) < TIGHT_RADIUS;
-            total += tight ? length * TIGHT_COST : length;
-            last = i;
-        }
-
-        return total;
     }
 }

@@ -28,13 +28,12 @@ internal static class PlacementDump
             var (ax, az) = (after.X - before.X, after.Z - before.Z);
             if (!signal.AwayIsForward) (ax, az) = (-ax, -az);
             var size = Math.Max(Math.Sqrt(ax * ax + az * az), 1e-9);
-            var offset = signal.Offset ?? plan.Map.Variables.SignalOffset;
-            var (x, z) = (p.X - az / size * offset, p.Z + ax / size * offset);
+            var (x, z) = (p.X - az / size * signal.Offset, p.Z + ax / size * signal.Offset);
 
             // Compass heading of the trains the signal is for: they run towards the switch.
             var heading = (Math.Atan2(-ax, -az) * 180.0 / Math.PI + 360.0) % 360.0;
             var station = plan.Map.Tracks[signal.Track].Station ?? "";
-            var junction = layout.Switches[signal.Switch].Name;
+            var junction = signal.Switch < 0 ? null : layout.Switches[signal.Switch].Name;
 
             json.Append(i == 0 ? "" : ",\n").Append('{')
                 .Append($"\"name\": {Quote(names[i])}, ")
@@ -55,14 +54,9 @@ internal static class PlacementDump
         for (var i = 0; i < plan.Skipped.Count; i++)
         {
             var skipped = plan.Skipped[i];
-            var sw = layout.Switches[skipped.Switch];
-            var port = sw.Ports[skipped.Port];
-            var points = layout.Tracks[port.Track].Points;
-            var p = points[port.Start ? 0 : points.Length - 1];
-
             json.Append(i == 0 ? "" : ",\n").Append('{')
-                .Append($"\"junction\": {Quote(sw.Name)}, \"port\": {skipped.Port}, \"track\": {Quote(skipped.Governs)}, ")
-                .Append($"\"x\": {Number(p.X)}, \"y\": {Number(p.Y)}, \"z\": {Number(p.Z)}, ")
+                .Append($"\"track\": {Quote(skipped.Track)}, ")
+                .Append($"\"x\": {Number(skipped.At.X)}, \"y\": {Number(skipped.At.Y)}, \"z\": {Number(skipped.At.Z)}, ")
                 .Append($"\"reason\": {Quote(skipped.Reason)}}}");
         }
 

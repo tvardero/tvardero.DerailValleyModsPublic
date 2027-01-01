@@ -19,6 +19,9 @@ internal sealed class Track(string name, Point3[] points)
     /// <summary>Densely sampled centre line, from the start of the track to its end.</summary>
     public readonly Point3[] Points = points;
 
+    /// <summary>The highest posted speed along it, in km/h, see <see cref="TrackSpeed" />.</summary>
+    public int Speed;
+
     public Connection Start = Connection.DeadEnd;
     public Connection End = Connection.DeadEnd;
 }
