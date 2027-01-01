@@ -31,6 +31,13 @@ ways that join its platforms and passthrough tracks to the entries.
   passthrough track. Off the mainline a signal moves back until a locomotive length (25 m) is clear behind it.
 - Of two signals for one direction within 10 m, one is left out.
 
+## One signal on a stretch of track
+
+Inside and outside stations, a signal with another for the same direction behind it on the track is left out: no switch
+between the two (rail crossings do not count) and within the length the signal's own check looks at: a train length (300 m) for
+mainline signals inside stations and signals inside posts, a locomotive length (25 m) off the mainline, and the minimal block
+(600 m) for the other signals outside stations.
+
 ## Mast or dwarf
 
 - Signals outside stations are masts.

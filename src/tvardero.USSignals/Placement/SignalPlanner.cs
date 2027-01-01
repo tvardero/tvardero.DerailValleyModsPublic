@@ -58,6 +58,10 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// <item>Signals off the mainline are dwarfs. A mainline one is a dwarf where a mast has no room and either the track behind
 /// it leads to a dead end or trains run at medium speed or less up to the next signal.</item>
 /// </list>
+/// <para>
+/// Anywhere, a signal with another for the same direction behind it on the track, with no switch between and within the length
+/// its check looks at, is dropped.
+/// </para>
 /// </summary>
 internal sealed class SignalPlanner
 {
@@ -144,6 +148,7 @@ internal sealed class SignalPlanner
         RailCrossings();
         SlowToDwarf();
         Doubles();
+        BehindOnTrack();
         return new SignalPlan(Signals(), Once(_dropped), _map);
     }
 
@@ -710,6 +715,64 @@ internal sealed class SignalPlanner
                 if (other.Inside) _standing[(other.Track, other.To)].Remove(other);
             }
         }
+    }
+
+    /// <summary>
+    /// A signal with another one for the same direction behind it on the track, within the length its own check looks at, is
+    /// dropped for that one. Those farther back are settled first, so that a dropped signal drops no other.
+    /// </summary>
+    private void BehindOnTrack()
+    {
+        var settled = new HashSet<Standing>();
+
+        void Settle(Standing s)
+        {
+            if (!settled.Add(s)) return;
+            foreach (var (other, _) in Behind(s)) Settle(other);
+            // The length this signal's check looks at.
+            var reach = s.Inside ? s.OnMain ? _v.TrainLength : _v.LocoLength
+                : s.Rule == POST_ROAD ? _v.TrainLength : _v.MinBlockLength;
+            if (!Behind(s).Any(n => n.Apart <= reach)) return;
+
+            _standing[(s.Track, s.To)].Remove(s);
+            Drop(Beside(PointBefore(s.Track, s.To, s.D), SideOf(s.Dwarf)).Mast, s.Track,
+                $"{s.Rule}: another signal for the same direction stands behind it on the track");
+        }
+
+        foreach (var s in All()) Settle(s);
+    }
+
+    /// <summary>
+    /// The signals for the same direction behind this one on its track, up to the previous switch. Rail crossings do not end the
+    /// track here.
+    /// </summary>
+    private List<(Standing Other, double Apart)> Behind(Standing signal)
+    {
+        var stretch = new List<int>();
+        TrackBefore(signal.Track, signal.To, signal.D, false, stretch);
+
+        var found = new List<(Standing, double)>();
+        var (to, from, travelled) = (signal.To, signal.D, 0.0);
+        for (var i = 0; i < stretch.Count; i++)
+        {
+            var t = stretch[i];
+            if (i > 0)
+            {
+                // Going back, a track is run towards the node it shares with the one before.
+                to = _map.Other(stretch[i - 1], to);
+                from = 0;
+            }
+
+            if (_standing.TryGetValue((t, to), out var list))
+            {
+                foreach (var other in list)
+                    if (other != signal && other.D >= from) found.Add((other, travelled + other.D - from));
+            }
+
+            travelled += _map.Length(t) - from;
+        }
+
+        return found;
     }
 
     private static List<SkippedSignal> Once(List<SkippedSignal> list)
