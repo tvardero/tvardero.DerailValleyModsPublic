@@ -91,7 +91,6 @@ internal static class PackBuilder
         {
             Aspect<TrackReservedAspectDefinition>(signal, "STOP_RESERVED", Indication.Stop),
             Aspect<SpecialRequireReservationAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop),
-            Aspect<SpecialMatchingPathAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop, a => a.Invert = true),
         };
 
         // Never met until CrossingStopPatch answers for it.
@@ -113,11 +112,16 @@ internal static class PackBuilder
             // An occupied block is a stop until the player reserves the route through this signal.
             rules.Add(Aspect<CombinationAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop, a =>
                 a.Conditions = [Occupied(Child(a.gameObject, "Occupied")), NotReserved(a.gameObject)]));
-            rules.Add(Aspect<TrainDetectedAspectDefinition>(signal, "RESTRICTING", Indication.Restricting,
-                a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack));
+            // A switch set against the route needs no reservation.
+            rules.Add(Aspect<CombinationAspectDefinition>(signal, "RESTRICTING", Indication.Restricting, a =>
+            {
+                a.Any = true;
+                a.Conditions = [Occupied(Child(a.gameObject, "Occupied")), Misaligned(Child(a.gameObject, "Misaligned"))];
+            }));
         }
         else
         {
+            rules.Add(Aspect<SpecialMatchingPathAspectDefinition>(signal, "STOP_SPECIAL", Indication.Stop, a => a.Invert = true));
             rules.Add(Aspect<TrainDetectedAspectDefinition>(signal, "STOP_DETECTED", Indication.Stop,
                 a => a.CrossingCheckMode = CrossingCheckMode.WholeTrack));
         }
@@ -248,6 +252,14 @@ internal static class PackBuilder
         var occupied = parent.AddComponent<TrainDetectedAspectDefinition>();
         occupied.CrossingCheckMode = CrossingCheckMode.WholeTrack;
         return occupied;
+    }
+
+    /// <summary>A switch on the way is set against the route.</summary>
+    private static AspectBaseDefinition Misaligned(GameObject parent)
+    {
+        var misaligned = parent.AddComponent<SpecialMatchingPathAspectDefinition>();
+        misaligned.Invert = true;
+        return misaligned;
     }
 
     private static AspectBaseDefinition NotReserved(GameObject parent)

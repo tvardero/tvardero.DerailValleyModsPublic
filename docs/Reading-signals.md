@@ -21,7 +21,7 @@ A signal is for the trains that have it on their right. Point at it to see its p
 | Advance approach restricting | Proceed on the straight route. The next signal shows approach restricting. |
 | Diverging approach restricting | Proceed over a diverging leg. The next signal is at restricting. |
 | Diverging approach diverging | Proceed over a diverging leg. The next signal is set for a diverging route too. |
-| Restricting | The track ahead is occupied. Proceed slowly and be able to stop short of whatever is there. |
+| Restricting | The track ahead is occupied, or a switch is set against you. Proceed slowly and be able to stop short of it. |
 
 What each of them looks like depends on the style of the signal:
 
@@ -43,13 +43,16 @@ approach diverging on two heads.
 
 ![Dwarfs of each style](images/render_dwarfs.png)
 
-## Occupied track and restricting
+## Restricting
+
+A switch set against the route shows restricting, with no reservation needed.
+
 
 A signal in front of an occupied block shows stop. To pass it, reserve its route with the comms radio (signal reserving mode of
-DV Signals). It then shows restricting until the reservation runs out.
+DV Signals). It then shows restricting until the reservation runs out. This also applies when a switch is set against the route.
 
 Only signals at stations, and those in front of them, can show restricting. The others stay at stop while their block is
-occupied, reserved or not, and have no lens for restricting.
+occupied, reserved or not, or a switch is set against the route, and have no lens for restricting.
 
 ## Other reasons for stop
 
