@@ -49,11 +49,13 @@ internal static class NumberPlate
 
         if (FindFont())
         {
-            var size = new Vector2(width - 2f * PIXEL, height / lines.Length);
+            var row = height / lines.Length;
+            var size = new Vector2(width - 2f * PIXEL, row - PIXEL);
+
 
             for (var line = 0; line < lines.Length; line++)
             {
-                var at = new Vector3(0f, height / 2 - (line + 0.5f) * size.y, THICKNESS / 2 + 0.002f);
+                var at = new Vector3(0f, height / 2 - (line + 0.5f) * row, THICKNESS / 2 + 0.002f);
                 yield return Text(root, mount + at, size, lines[line]);
             }
 
@@ -135,6 +137,7 @@ internal static class NumberPlate
         rect.localPosition = position;
         // Text reads from -Z, and the plate faces +Z.
         rect.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        FitText.Add(text, position, size);
 
         return new SpawnedPart(holder.name, "SignalBlack", -1, holder.GetComponent<MeshRenderer>());
     }
