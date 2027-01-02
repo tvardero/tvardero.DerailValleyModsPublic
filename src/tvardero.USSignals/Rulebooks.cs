@@ -50,12 +50,36 @@ internal static class Rulebooks
         using (var reader = new StreamReader(stream))
             _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
-        var folder = Folder = Path.Combine(modPath, "Rulebooks");
+        Folder = Path.Combine(modPath, "Rulebooks");
         _logger = logger;
-        foreach (var type in new[] { SignallingType.Route, SignallingType.None }) 
+        ReadAll();
+    }
+
+    /// <summary>Reads every file of the folder again, so that added, removed and edited ones count without a restart.</summary>
+    /// <returns>What happened, for the player.</returns>
+    public static string Reload()
+    {
+        try
         {
-            LoadCpl(Path.Combine(folder, "BnOStyleHeads"), type, logger);
-            LoadPrr(Path.Combine(folder, "PRRStyleHeads"), type, logger);
+            SignalStyle.Errors.Clear();
+            ReadAll();
+            return Broken.Count == 0
+                ? "Rulebooks read again."
+                : $"Rulebooks read again. {string.Join(" ", Broken.Values)}";
+        }
+        catch (Exception e)
+        {
+            _logger.LogException("Reading rulebooks", e);
+            return $"Rulebooks could not be read: {e.Message}";
+        }
+    }
+
+    private static void ReadAll()
+    {
+        foreach (var type in new[] { SignallingType.Route, SignallingType.None })
+        {
+            LoadCpl(Path.Combine(Folder, "BnOStyleHeads"), type, _logger);
+            LoadPrr(Path.Combine(Folder, "PRRStyleHeads"), type, _logger);
         }
 
         ReadFolder();

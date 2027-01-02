@@ -9,10 +9,12 @@ No build or programming is needed. A rulebook cannot add aspect names or heads.
 2. Copy `Default-RouteSignalling.json`, the file of `Default - route signalling`, to a new file, such as `my-rules.json`.
 3. Change `name` in it. No two files may have the same name.
 4. Edit the rows.
-5. Restart the game, then select the rulebook in the mod's options (Ctrl+F10) and press Save.
+5. Press Refresh in the mod's options, or restart the game, then select the rulebook in the mod's options (Ctrl+F10) and press Save.
 
 To add a file that is somewhere else, press Add in the options and pick it. It is checked, copied into the folder and can be
-selected without a restart. Open folder there shows the folder. Under Proton on Linux both are Wine's own windows, where `Z:`
+selected without a restart. Refresh reads the folder again, and signals in the world take the
+new aspects of the selected rulebook. Which signals are placed, such as by `absStates`, changes when a save is loaded. Open
+folder there shows the folder. Under Proton on Linux both are Wine's own windows, where `Z:`
 is the root of your disk.
 
 ## Example
@@ -188,7 +190,7 @@ A file with an error is not used, and signals show `Default - route signalling`.
 ## B&O and PRR files
 
 These are in `Rulebooks/BnOStyleHeads` and `Rulebooks/PRRStyleHeads`, two files each, for `route` and `none`. They are not listed
-in the options: the `signalType` of the selected rulebook picks one. To change their aspects, edit the file and restart the game.
+in the options: the `signalType` of the selected rulebook picks one. To change their aspects, edit the file and press Refresh.
 A file with an error is replaced by the built-in one, and the options say where the error is.
 
 PRR files are written like any rulebook and may give any head any light. Their models are `mast1`, `mast2`, `dwarf1` (the small

@@ -103,13 +103,15 @@ internal sealed class SignalVisual : MonoBehaviour
     }
 
     /// <summary>Redraws the signals whose look changed in the settings. They keep their aspect.</summary>
-    public static void RebuildAll()
+    /// <param name="all">Redraws the others too, as after the rulebook files were read again.</param>
+    public static void RebuildAll(bool all = false)
     {
         SignalShowcase.Refresh();
         foreach (var visual in Alive.ToArray())
         {
-            if (visual == null || (visual._builtStyle == visual.SelectedStyle
-                                   && visual._builtRulebook == Rulebooks.Get(_settings.Shared.Rulebook) && visual._builtReach == visual.Reach))
+            if (visual == null || (!all && visual._builtStyle == visual.SelectedStyle
+                                        && visual._builtRulebook == Rulebooks.Get(_settings.Shared.Rulebook)
+                                        && visual._builtReach == visual.Reach))
                 continue;
             visual.Build();
             visual.RefreshHighlight();
