@@ -4,7 +4,7 @@
 
 User guide:
 
-- [Using the mod](Using-the-mod.md): options, signs, multiplayer and debugging
+- [Using the mod](Using-the-mod.md): options, signs, multiplayer and reporting issues
 - [Reading signals](Reading-signals.md): what the indications mean and how signals behave
 - [Where signals stand](Signal-placement.md): how signals are placed
 - [Signals by the default rulebook](Rulebook-test.md): multi-chamber, searchlight and semaphore signals

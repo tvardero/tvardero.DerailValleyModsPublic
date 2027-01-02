@@ -31,7 +31,12 @@ What each of them looks like depends on the style of the signal:
 | Colour position light (B&O) | [B&O signals](Rulebook-BnO.md) |
 | Position light (PRR), colour position light (PRR) | [PRR signals](Rulebook-PRR.md) |
 
-Mast and dwarf styles are chosen separately. Both kinds are main signals and follow the same rules.
+Mast and dwarf styles are chosen separately. Both kinds are main signals and follow the same rules. Below, each style shows
+approach diverging on two heads.
+
+![Masts of each style](images/render_masts.png)
+
+![Dwarfs of each style](images/render_dwarfs.png)
 
 ## Occupied track and restricting
 
@@ -74,6 +79,8 @@ With four state block signalling a signal in front of such a line shows advance 
 
 A distant signal has a D plate below its head. It stands on the open line before another signal and tells what that signal shows.
 A distant never shows stop and you may always pass it.
+
+<img src="images/render_distants.png" width="500" alt="Distant signals at approach">
 
 | Indication | Expect at the next signal |
 |---|---|

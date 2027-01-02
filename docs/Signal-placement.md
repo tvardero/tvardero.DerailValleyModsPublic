@@ -45,6 +45,10 @@ mainline signals inside stations and signals inside posts, a locomotive length (
 - A mainline signal is a dwarf only where a mast has no room, and either the track behind it leads to a dead end or trains run
   at 59 km/h or less up to the next signal.
 
+A dwarf has as many heads as its routes need:
+
+<img src="images/render_dwarf_heads.png" width="400" alt="Dwarfs with one, two and three heads">
+
 ## Position
 
 - A signal stands to the right of its track, 0.1 m from the room of its train (3.5 m wide).
@@ -54,6 +58,10 @@ mainline signals inside stations and signals inside posts, a locomotive length (
 - In a tunnel a mast signal has no mast: it is built of dwarf heads, three of them if need be (PRR has no tunnel signal of three heads and keeps its mast), which show what the mast
   would, on a bracket on the wall at half the height of the mast's heads, 2.15 m from the middle of the track in every style. Tunnels are found
   once the player is within 300 m. Dwarfs stay on the ground.
+
+A mast signal in a tunnel, front and side (the wall is a stand-in):
+
+<img src="images/tunnel.png" width="500" alt="A two head signal on a tunnel wall bracket">
 
 ## What DV Signals can show
 

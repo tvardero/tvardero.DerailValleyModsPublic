@@ -20,6 +20,8 @@ Two signs are placed from the track layout. A yard limit sign stands on every li
 yards, beside the entry signal, or before the first switch where there is none. A track end sign stands in the middle of the track
 before every dead end, just in front of its buffer stop where there is one, except at the far ends of turntable stalls.
 
+<img src="images/render_signs.png" width="500" alt="Yard limit and track end signs">
+
 ## Multiplayer
 
 In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, with its
@@ -27,9 +29,13 @@ In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/107
 player's own choice. A player who does not have the host's rulebook file sees `Default - route signalling` instead, with a note in the options.
 Rulebooks with the same name should be the same on every machine.
 
-## Debug
+## Reporting an issue
 
-The "Debug" section of the options has "Dump signal placement". It writes every signal of the loaded world, and every place that
-got none with the reason, and every track with its station, yard or post, to `SignalDump.json` in the mod's folder. Pointing at a
-signal shows its name, the same one as in that file. The
-[community map fork](https://github.com/tvardero/claude-places-signals-dv) draws the file on the map.
+Open an issue on [GitHub](https://github.com/tvardero/tvardero.DerailValleyModsPublic/issues). Say what you saw and at which
+signal: point at it to see its id. Attach these two files, both in `Mods/tvardero.USSignals` in the game's folder:
+
+1. `SignalDump.json`, the signal placement. With the world loaded, open the mod's options (Ctrl+F10), tick "Debug" and press
+   "Dump signal placement". This writes the file.
+2. The file of the rulebook you have selected, from the `Rulebooks` folder (Open folder in the options shows it). For
+   `Default - route signalling` that is `test.json`. With B&O or PRR signals, attach the files in `Rulebooks/BnOStyleHeads` or
+   `Rulebooks/PRRStyleHeads` too. In multiplayer, attach the host's rulebook.
