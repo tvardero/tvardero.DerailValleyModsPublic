@@ -12,7 +12,7 @@ below.
 
 ## Route signalling
 
-The set used with `test` and other `route` rulebooks. A diverging route counts as medium speed.
+The set used with `Default - route signalling` and other `route` rulebooks. A diverging route counts as medium speed.
 
 | Indication | PRR rule | Position light mast | Position light dwarf | Colour position mast | Colour position dwarf |
 |---|---|---|---|---|---|

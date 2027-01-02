@@ -1,6 +1,6 @@
-# Signals by the `test` rulebook
+# Signals by the `Default - route signalling` rulebook
 
-`test` is the rulebook the mod ships with. It decides the aspects of multi-chamber, searchlight and semaphore signals. What the
+`Default - route signalling` is the rulebook the mod ships with, in the file `test.json`. It decides the aspects of multi-chamber, searchlight and semaphore signals. What the
 indications mean is in [Reading signals](Reading-signals.md).
 
 On two heads the top one stands for the straight route and the bottom one for the diverging route. Lights are listed from the
@@ -27,7 +27,7 @@ A semaphore arm shows red when level, yellow when half raised, green when uprigh
 
 The bottom head of a mast is left off where it could only show red, and so is the top head of a dwarf.
 
-`test` has no one head lights for diverging routes, or for approach diverging, diverging approach diverging and
+It has no one head lights for diverging routes, or for approach diverging, diverging approach diverging and
 advance approach diverging, so such signals
 get two heads. A signal with one head shows restricting on it. [B&O](Rulebook-BnO.md) tells of a diverging next signal with its
 left marker lamps.
@@ -45,7 +45,7 @@ left marker lamps.
 | Approach | Y | Y R |
 | Stop and proceed | R | R R |
 
-`test` uses four state block signalling.
+It uses four state block signalling.
 
 ## Distant signals
 

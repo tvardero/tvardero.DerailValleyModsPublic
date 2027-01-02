@@ -9,7 +9,13 @@ namespace tvardero.USSignals;
 /// </summary>
 internal static class Rulebooks
 {
-    public const string DEFAULT = "test";
+    public const string DEFAULT = "Default - route signalling";
+
+    /// <summary>The default rulebook's file, which kept its name so that an update overwrites it.</summary>
+    private const string DEFAULT_FILE = "test.json";
+
+    /// <summary>What the default rulebook was called up to 0.14.0.</summary>
+    private const string OLD_DEFAULT = "test";
 
     private static readonly Dictionary<string, Rulebook> Loaded = new(StringComparer.OrdinalIgnoreCase);
 
@@ -33,7 +39,7 @@ internal static class Rulebooks
     public static void Load(string modPath, UnityModManager.ModEntry.ModLogger logger)
     {
         // Built in too, so that there is always a rulebook to fall back to. A file with the same "name" replaces it.
-        using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream($"{DEFAULT}.json")!)
+        using (var stream = typeof(Rulebooks).Assembly.GetManifestResourceStream(DEFAULT_FILE)!)
         using (var reader = new StreamReader(stream))
             _builtIn = Rulebook.Parse(reader.ReadToEnd());
 
@@ -110,7 +116,7 @@ internal static class Rulebooks
 
         // The mod's own file first, so that a copy of it which kept the name is the one reported.
         var files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
-            .OrderBy(file => !Path.GetFileNameWithoutExtension(file).Equals(DEFAULT, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(file => !IsDefault(file))
             .ThenBy(file => file, StringComparer.OrdinalIgnoreCase);
         var fromFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -124,7 +130,8 @@ internal static class Rulebooks
             }
             catch (Exception e)
             {
-                Broken[Path.GetFileNameWithoutExtension(file)] = $"{Path.GetFileName(file)} has an error. {e.Message}";
+                // A broken default file is told of under the default's name, which the built-in one then stands in for.
+                Broken[IsDefault(file) ? DEFAULT : Path.GetFileNameWithoutExtension(file)] = $"{Path.GetFileName(file)} has an error. {e.Message}";
                 logger.Error($"Rulebook {file} is not used. {e.Message}");
             }
         }
@@ -136,6 +143,14 @@ internal static class Rulebooks
 
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
+
+    private static bool IsDefault(string file) => Path.GetFileName(file).Equals(DEFAULT_FILE, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The name to keep for a saved choice: the default's old name becomes its new one, unless a file of the player's own has it.
+    /// </summary>
+    public static string Renamed(string name) =>
+        name.Equals(OLD_DEFAULT, StringComparison.OrdinalIgnoreCase) && !Loaded.ContainsKey(name) ? DEFAULT : name;
 
     /// <summary>The built-in B&amp;O file, or the one in the folder if it can be used.</summary>
     private static void LoadCpl(string folder, SignallingType type, UnityModManager.ModEntry.ModLogger logger) =>
@@ -195,7 +210,7 @@ internal static class Rulebooks
     /// <summary>Why the named rulebook is not the one in effect, or null if it is.</summary>
     public static string? Problem(string name)
     {
-        // A broken test.json leaves the built-in one, which is worth telling too.
+        // A broken default file leaves the built-in one, which is worth telling too.
         if (Broken.TryGetValue(name, out var error)) return $"{error} Signals show the built-in or default \"{DEFAULT}\" instead.";
         return Loaded.TryGetValue(name, out var rulebook)
             ? rulebook.Warning()

@@ -24,7 +24,7 @@ before every dead end, just in front of its buffer stop where there is one, exce
 
 In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, with its
 `signalPlacementVariables`, and signal styles apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
-player's own choice. A player who does not have the host's rulebook file sees `test` instead, with a note in the options.
+player's own choice. A player who does not have the host's rulebook file sees `Default - route signalling` instead, with a note in the options.
 Rulebooks with the same name should be the same on every machine.
 
 ## Debug

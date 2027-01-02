@@ -6,7 +6,7 @@ searchlight and semaphore signals. [B&O](Rulebook-BnO.md) and [PRR](Rulebook-PRR
 No build or programming is needed. A rulebook cannot add aspect names or heads.
 
 1. Open `Mods/tvardero.USSignals/Rulebooks` in the game's folder.
-2. Copy `test.json` to a new file, such as `my-rules.json`.
+2. Copy `test.json`, the file of `Default - route signalling`, to a new file, such as `my-rules.json`.
 3. Change `name` in it. No two files may have the same name.
 4. Edit the rows.
 5. Restart the game, then select the rulebook in the mod's options (Ctrl+F10) and press Save.
@@ -92,7 +92,7 @@ An unknown name anywhere in the file is an error.
 
 With `none`, a diverging route shows plain clear or approach.
 
-`speed` is not available yet: the file is checked, but signals show `test`. Its row names are an aspect matrix written flat: the
+`speed` is not available yet: the file is checked, but signals show `Default - route signalling`. Its row names are an aspect matrix written flat: the
 speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then what the next signal calls for (`Clear`,
 `ApproachLimited`, `ApproachMedium`, `ApproachSlow`, `ApproachRestricting`, or `Approach` when it is at stop), such as
 `MediumApproachMedium`. Then there are `Restricting` and `Stop`. Only `Stop` is required.
@@ -175,7 +175,7 @@ anything better.
 
 ## Errors
 
-A file with an error is not used, and signals show `test`. The mod's options and the log give the line and the problem.
+A file with an error is not used, and signals show `Default - route signalling`. The mod's options and the log give the line and the problem.
 
 ## Placement variables
 
@@ -218,7 +218,7 @@ row is the light of the main head, then the lit marker lamps: `T` above or `B` b
 
 ## Multiplayer
 
-The host's rulebook applies to everyone, and a player who does not have the file sees `test`. Rulebooks with the same name should
+The host's rulebook applies to everyone, and a player who does not have the file sees `Default - route signalling`. Rulebooks with the same name should
 be the same on every machine. See [Using the mod](Using-the-mod.md#multiplayer).
 
 ## Shipping a rulebook with the mod

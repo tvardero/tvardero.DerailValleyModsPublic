@@ -27,7 +27,7 @@ What each of them looks like depends on the style of the signal:
 
 | Signal style (mod options) | Page |
 |---|---|
-| Multi-chamber, searchlight, semaphore | [`test` rulebook](Rulebook-test.md) |
+| Multi-chamber, searchlight, semaphore | [Default rulebook](Rulebook-test.md) |
 | Colour position light (B&O) | [B&O signals](Rulebook-BnO.md) |
 | Position light (PRR), colour position light (PRR) | [PRR signals](Rulebook-PRR.md) |
 
