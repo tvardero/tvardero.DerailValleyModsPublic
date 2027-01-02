@@ -291,6 +291,14 @@ def plate_d():
     return icon
 
 
+def plate_number():
+    """The number plate of an intermediate signal, blank, which Hud/HudIcons.cs puts on the mast of its picture."""
+    icon = Icon(36)
+    icon.polygon([(40, 3), (88, 3), (88, 33), (40, 33)], BLACK)
+    icon.polygon([(44, 7), (84, 7), (84, 29), (44, 29)], WHITE)
+    return icon
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
@@ -298,6 +306,7 @@ def main():
             os.remove(os.path.join(OUT, f))
 
     plate_d().save('plate_d')
+    plate_number().save('plate_number')
 
     for name, icon, how in (*lights(), *semaphore()):
         icon.save(name, **how)

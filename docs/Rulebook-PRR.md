@@ -33,11 +33,11 @@ sets. The charts show the set for `route` rulebooks, such as `Default - route si
 
 <table>
 <tr>
-<td align="center"><img src="images/prr_position_mast_G_ODOT.png" width="48" alt="Clear"><br>Clear</td>
-<td align="center"><img src="images/prr_position_mast_FG_ODOT.png" width="48" alt="Advance approach"><br>Advance approach</td>
-<td align="center"><img src="images/prr_position_mast_Y_G.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
-<td align="center"><img src="images/prr_position_mast_Y_ODOT.png" width="48" alt="Approach"><br>Approach</td>
-<td align="center"><img src="images/prr_position_mast_R_DOT.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
+<td align="center"><img src="images/prr_position_mast_G_ODOT_N.png" width="48" alt="Clear"><br>Clear</td>
+<td align="center"><img src="images/prr_position_mast_FG_ODOT_N.png" width="48" alt="Advance approach"><br>Advance approach</td>
+<td align="center"><img src="images/prr_position_mast_Y_G_N.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
+<td align="center"><img src="images/prr_position_mast_Y_ODOT_N.png" width="48" alt="Approach"><br>Approach</td>
+<td align="center"><img src="images/prr_position_mast_R_DOT_N.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
 </tr>
 </table>
 
@@ -77,11 +77,11 @@ sets. The charts show the set for `route` rulebooks, such as `Default - route si
 
 <table>
 <tr>
-<td align="center"><img src="images/prr_colour_mast_G_ODOT.png" width="48" alt="Clear"><br>Clear</td>
-<td align="center"><img src="images/prr_colour_mast_FG_ODOT.png" width="48" alt="Advance approach"><br>Advance approach</td>
-<td align="center"><img src="images/prr_colour_mast_Y_G.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
-<td align="center"><img src="images/prr_colour_mast_Y_ODOT.png" width="48" alt="Approach"><br>Approach</td>
-<td align="center"><img src="images/prr_colour_mast_R_DOT.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
+<td align="center"><img src="images/prr_colour_mast_G_ODOT_N.png" width="48" alt="Clear"><br>Clear</td>
+<td align="center"><img src="images/prr_colour_mast_FG_ODOT_N.png" width="48" alt="Advance approach"><br>Advance approach</td>
+<td align="center"><img src="images/prr_colour_mast_Y_G_N.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
+<td align="center"><img src="images/prr_colour_mast_Y_ODOT_N.png" width="48" alt="Approach"><br>Approach</td>
+<td align="center"><img src="images/prr_colour_mast_R_DOT_N.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
 </tr>
 </table>
 

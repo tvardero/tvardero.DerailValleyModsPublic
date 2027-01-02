@@ -27,15 +27,15 @@ indications mean is in [Reading signals](Reading-signals.md).
 
 <table>
 <tr>
-<td align="center"><img src="images/lights_mast_G.png" width="48" alt="Clear"><br>Clear</td>
-<td align="center"><img src="images/lights_mast_FY.png" width="48" alt="Advance approach diverging"><br>Advance approach diverging</td>
-<td align="center"><img src="images/lights_mast_FY.png" width="48" alt="Advance approach restricting"><br>Advance approach restricting</td>
-<td align="center"><img src="images/lights_mast_FY.png" width="48" alt="Advance approach"><br>Advance approach</td>
+<td align="center"><img src="images/lights_mast_G_N.png" width="48" alt="Clear"><br>Clear</td>
+<td align="center"><img src="images/lights_mast_FY_N.png" width="48" alt="Advance approach diverging"><br>Advance approach diverging</td>
+<td align="center"><img src="images/lights_mast_FY_N.png" width="48" alt="Advance approach restricting"><br>Advance approach restricting</td>
+<td align="center"><img src="images/lights_mast_FY_N.png" width="48" alt="Advance approach"><br>Advance approach</td>
 </tr>
 <tr>
-<td align="center"><img src="images/lights_mast_Y_G.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
-<td align="center"><img src="images/lights_mast_Y.png" width="48" alt="Approach"><br>Approach</td>
-<td align="center"><img src="images/lights_mast_R.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
+<td align="center"><img src="images/lights_mast_Y_G_N.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
+<td align="center"><img src="images/lights_mast_Y_N.png" width="48" alt="Approach"><br>Approach</td>
+<td align="center"><img src="images/lights_mast_R_N.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
 </tr>
 </table>
 

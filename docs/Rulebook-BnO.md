@@ -33,11 +33,11 @@ sets. The charts show the set for `route` rulebooks, such as `Default - route si
 
 <table>
 <tr>
-<td align="center"><img src="images/bno_mast_G_TM_top.png" width="48" alt="Clear"><br>Clear</td>
-<td align="center"><img src="images/bno_mast_FG_TM_top.png" width="48" alt="Advance approach"><br>Advance approach</td>
-<td align="center"><img src="images/bno_mast_G_TL_top.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
-<td align="center"><img src="images/bno_mast_Y_TM_top.png" width="48" alt="Approach"><br>Approach</td>
-<td align="center"><img src="images/bno_mast_R_0_top.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
+<td align="center"><img src="images/bno_mast_G_TM_top_N.png" width="48" alt="Clear"><br>Clear</td>
+<td align="center"><img src="images/bno_mast_FG_TM_top_N.png" width="48" alt="Advance approach"><br>Advance approach</td>
+<td align="center"><img src="images/bno_mast_G_TL_top_N.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
+<td align="center"><img src="images/bno_mast_Y_TM_top_N.png" width="48" alt="Approach"><br>Approach</td>
+<td align="center"><img src="images/bno_mast_R_0_top_N.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
 </tr>
 </table>
 

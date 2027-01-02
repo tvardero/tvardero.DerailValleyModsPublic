@@ -261,8 +261,14 @@ internal sealed class SignalVisual : MonoBehaviour
     /// <summary>DV Signals reads the image of the current aspect when the player points at the signal.</summary>
     private void SetHoverImages(SignalStyle style)
     {
-        // As on the model, a D plate tells a distant apart.
-        Sprite Image(Indication indication) => Distant ? HudIcons.WithDistantPlate(style.HoverImage(indication)) : style.HoverImage(indication);
+        // As on the models, a D plate tells a distant apart, and a number plate an intermediate signal.
+        Sprite Image(Indication indication)
+        {
+            var image = style.HoverImage(indication);
+            return Distant ? HudIcons.WithDistantPlate(image)
+                : (_reach & RouteReach.Intermediate) != 0 ? HudIcons.WithNumberPlate(image)
+                : image;
+        }
 
         GetComponent<SignalDefinition>().OffStateHUDSprite = Image(Indication.Stop);
 

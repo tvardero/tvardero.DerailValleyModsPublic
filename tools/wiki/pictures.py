@@ -7,7 +7,8 @@ mod's Assets/Icons as Hud/HudIcons.cs does. Heads are named from the top:
     semaphore_<mast|dwarf>_<heads>              semaphore
     prr_<position|colour>_<mast|dwarf>_<heads>  PRR; one head is the pot on a dwarf
     bno_<mast|dwarf>_<light>_<lit markers or 0>[_top]   B&O; "_top" has marker lamps above the head only
-A PRR lower head that is only a lamp is DOT when lit and ODOT when dark. A trailing _D adds the plate of a distant. Pictures no page asks for any more are removed; those not named like this are
+A PRR lower head that is only a lamp is DOT when lit and ODOT when dark. A trailing _D adds the plate of a distant, _N the number plate
+of an intermediate signal. Pictures no page asks for any more are removed; those not named like this are
 left alone."""
 import glob, os, re
 from PIL import Image
@@ -33,9 +34,11 @@ def layered(base, layers):
     return image
 
 
-def plate_d(image):
-    """As HudIcons.WithDistantPlate: the plate right below the lowest head, on a post made longer where there is no room."""
-    cut, plate_rows, lowest = 19, 47, 15
+def with_plate(image, layer):
+    """As HudIcons.WithPlate: the plate right below the lowest head, on a post made longer where there is no room."""
+    cut, lowest = 19, 15
+    plate = load(layer)
+    plate_rows = plate.height - 1
     width, height = image.size
     flipped = image.transpose(Image.FLIP_TOP_BOTTOM)   # rows are counted from the bottom, as in the mod
     pixels = flipped.load()
@@ -58,7 +61,6 @@ def plate_d(image):
     taller.paste(flipped.crop((0, cut, width, height)), (0, cut + lift))
     result = taller.transpose(Image.FLIP_TOP_BOTTOM)
 
-    plate = load('plate_d')
     whole = Image.new('RGBA', result.size)
     whole.paste(plate, (0, result.height - (head + lift - plate_rows) - plate.height))
     return Image.alpha_composite(result, whole)
@@ -93,8 +95,8 @@ def bno(kind, light, markers, top=False):
 
 def picture(name):
     parts = name.split('_')
-    distant = parts[-1] == 'D'
-    if distant:
+    plate = dict(D='plate_d', N='plate_number').get(parts[-1])
+    if plate:
         parts = parts[:-1]
     style, rest = parts[0], parts[1:]
     if style == 'lights':
@@ -105,7 +107,7 @@ def picture(name):
         image = prr(rest[0], rest[1], rest[2:])
     else:
         image = bno(rest[0], rest[1], rest[2], rest[3:] == ['top'])
-    return plate_d(image) if distant else image
+    return with_plate(image, plate) if plate else image
 
 
 def main():

@@ -75,19 +75,24 @@ internal static class HudIcons
         return Layered($"{kind}_base_{heads.Length}{(dotBelow ? "_dot" : "")}", lit.ToList());
     }
 
+    /// <summary>The picture of a distant: the same signal with the D plate.</summary>
+    public static Sprite WithDistantPlate(Sprite image) => WithPlate(image, "plate_d");
+
+    /// <summary>The picture of an intermediate signal: the same signal with its number plate, left blank.</summary>
+    public static Sprite WithNumberPlate(Sprite image) => WithPlate(image, "plate_number");
+
     /// <summary>
-    /// The picture of a distant: the same signal with the D plate on its mast, right below the lowest head. Where the foot leaves
-    /// no room for the plate there, the picture is made taller by a piece of post.
+    /// The picture with a plate on its mast, right below the lowest head. Where the foot leaves no room for the plate there, the
+    /// picture is made taller by a piece of post.
     /// </summary>
-    public static Sprite WithDistantPlate(Sprite image)
+    private static Sprite WithPlate(Sprite image, string layer)
     {
-        // Rows are counted from the bottom: the ground line ends below CUT, and the plate takes PLATE rows, the lowest of which
-        // may not be under LOWEST.
+        // Rows are counted from the bottom: the ground line ends below CUT, and the lowest row of the plate's picture may not be
+        // under LOWEST.
         const int cut = 19;
-        const int plateRows = 47;
         const int lowest = 15;
 
-        var name = image.name.Substring(PREFIX.Length) + "+plate_d";
+        var name = image.name.Substring(PREFIX.Length) + "+" + layer;
         if (Sprites.TryGetValue(name, out var sprite) && sprite != null) return sprite;
 
         var width = image.texture.width;
@@ -102,6 +107,9 @@ internal static class HudIcons
         while (head < height - 1 && opaque[head] <= 28) head++;
         while (head > cut + 2 && opaque[head - 1] > 20) head--;
 
+        // The plate is as wide as the pictures. Its top row is empty, and may lie over the head.
+        var plate = Load(layer);
+        var plateRows = plate.height - 1;
         var lift = Math.Max(0, lowest + plateRows - head);
         // The piece of post to add is the barest row of it, dark in its middle.
         var post = Enumerable.Range(cut + 2, height - cut - 2)
@@ -115,8 +123,6 @@ internal static class HudIcons
 
         var texture = new Texture2D(width, height + lift, TextureFormat.RGBA32, false);
         texture.SetPixels32(taller);
-        // The plate is as wide as the pictures.
-        var plate = Load("plate_d");
         Draw(texture, plate, head + lift - plateRows);
         UnityEngine.Object.Destroy(plate);
         texture.Apply();
