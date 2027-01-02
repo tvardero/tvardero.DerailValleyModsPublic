@@ -20,7 +20,7 @@ sets. The charts show the set for `route` rulebooks, such as `Default - route si
 | **Approach restricting** | Uses "Clear" | Uses "Diverging clear" |
 | **Approach** | <img src="images/prr_position_mast_G_O.png" width="48" alt="Clear, mast"> <img src="images/prr_position_dwarf_G_O.png" width="48" alt="Clear, dwarf"><br>Clear | <img src="images/prr_position_mast_R_G.png" width="48" alt="Diverging clear, mast"> <img src="images/prr_position_dwarf_R_G.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
 | **Diverging** | <img src="images/prr_position_mast_Y_G.png" width="48" alt="Approach diverging, mast"> <img src="images/prr_position_dwarf_Y_G.png" width="48" alt="Approach diverging, dwarf"><br>Approach diverging | Uses "Diverging approach" |
-| **Restricting** | <img src="images/prr_position_mast_Y_O.png" width="48" alt="Approach, mast"> <img src="images/prr_position_dwarf_Y_O.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/prr_position_mast_R_FY.png" width="48" alt="Diverging approach, mast"> <img src="images/prr_position_dwarf_R_FY.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
+| **Restricting** | Uses "Approach" | Uses "Diverging approach" |
 | **Stop** | <img src="images/prr_position_mast_Y_O.png" width="48" alt="Approach, mast"> <img src="images/prr_position_dwarf_Y_O.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/prr_position_mast_R_FY.png" width="48" alt="Diverging approach, mast"> <img src="images/prr_position_dwarf_R_FY.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
 
 <table>
@@ -64,7 +64,7 @@ sets. The charts show the set for `route` rulebooks, such as `Default - route si
 | **Approach restricting** | Uses "Clear" | Uses "Diverging clear" |
 | **Approach** | <img src="images/prr_colour_mast_G_O.png" width="48" alt="Clear, mast"> <img src="images/prr_colour_dwarf_G_O.png" width="48" alt="Clear, dwarf"><br>Clear | <img src="images/prr_colour_mast_R_G.png" width="48" alt="Diverging clear, mast"> <img src="images/prr_colour_dwarf_R_G.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
 | **Diverging** | <img src="images/prr_colour_mast_Y_G.png" width="48" alt="Approach diverging, mast"> <img src="images/prr_colour_dwarf_Y_G.png" width="48" alt="Approach diverging, dwarf"><br>Approach diverging | Uses "Diverging approach" |
-| **Restricting** | <img src="images/prr_colour_mast_Y_O.png" width="48" alt="Approach, mast"> <img src="images/prr_colour_dwarf_Y_O.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/prr_colour_mast_R_FY.png" width="48" alt="Diverging approach, mast"> <img src="images/prr_colour_dwarf_R_FY.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
+| **Restricting** | Uses "Approach" | Uses "Diverging approach" |
 | **Stop** | <img src="images/prr_colour_mast_Y_O.png" width="48" alt="Approach, mast"> <img src="images/prr_colour_dwarf_Y_O.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/prr_colour_mast_R_FY.png" width="48" alt="Diverging approach, mast"> <img src="images/prr_colour_dwarf_R_FY.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
 
 <table>

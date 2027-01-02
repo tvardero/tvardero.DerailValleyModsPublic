@@ -20,7 +20,7 @@ sets. The charts show the set for `route` rulebooks, such as `Default - route si
 | **Approach restricting** | Uses "Clear" | Uses "Diverging clear" |
 | **Approach** | <img src="images/bno_mast_G_TM.png" width="48" alt="Clear, mast"> <img src="images/bno_dwarf_G_TM.png" width="48" alt="Clear, dwarf"><br>Clear | <img src="images/bno_mast_G_BM.png" width="48" alt="Diverging clear, mast"> <img src="images/bno_dwarf_G_BM.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
 | **Diverging** | <img src="images/bno_mast_G_TL.png" width="48" alt="Approach diverging, mast"> <img src="images/bno_dwarf_G_TL.png" width="48" alt="Approach diverging, dwarf"><br>Approach diverging | <img src="images/bno_mast_G_BL.png" width="48" alt="Diverging approach diverging, mast"> <img src="images/bno_dwarf_G_BL.png" width="48" alt="Diverging approach diverging, dwarf"><br>Diverging approach diverging |
-| **Restricting** | <img src="images/bno_mast_Y_TM.png" width="48" alt="Approach, mast"> <img src="images/bno_dwarf_Y_TM.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/bno_mast_Y_BM.png" width="48" alt="Diverging approach, mast"> <img src="images/bno_dwarf_Y_BM.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
+| **Restricting** | Uses "Approach" | Uses "Diverging approach" |
 | **Stop** | <img src="images/bno_mast_Y_TM.png" width="48" alt="Approach, mast"> <img src="images/bno_dwarf_Y_TM.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/bno_mast_Y_BM.png" width="48" alt="Diverging approach, mast"> <img src="images/bno_dwarf_Y_BM.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
 
 <table>
