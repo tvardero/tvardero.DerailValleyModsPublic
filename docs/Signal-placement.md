@@ -105,6 +105,8 @@ that station in hundreds of metres. `HB E 123` is 12.3 km from HB.
 - An intermediate signal is at stop and proceed while its block is occupied. You may pass it at restricted speed after stopping.
 - The two directions share the track. A train that last moved against a direction holds every signal behind it at stop.
 - A signal in front of a stretch with intermediate signals protects only the first block, so trains can follow each other.
+- Its next signal is then an intermediate one, which never shows diverging or restricting. It is built without what it could only
+  show for such a next signal, for example yellow over yellow.
 
 ## Placement variables
 

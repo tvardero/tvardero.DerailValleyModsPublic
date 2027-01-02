@@ -68,6 +68,7 @@ internal enum RouteReach
 
 /// <summary>
 /// Follows every route from a signal, whatever way the switches are set, up to the next signal or the end of the track.
+/// An intermediate signal of <see cref="BlockPlanner" /> is a next signal too.
 /// Routes into a spur are left out. A route counts as diverging if it runs over the diverging leg of a switch, see <see cref="Turnout" />.
 /// </summary>
 internal static class SignalReach
@@ -97,6 +98,11 @@ internal static class SignalReach
                               return reach;
                           })
                           .ToArray();
+
+        // A route over a stretch with intermediate signals has one of those as its next signal. It never shows diverging or
+        // restricting, and is never the last of its line, so nothing further on changes what can be shown before it.
+        var blocked = new HashSet<(int, int)>(BlockPlanner.Plan(plan).Lines.Select(l => (plan.Signals[l.Home].Switch, plan.Signals[l.Home].Port)));
+        foreach (var ends in next) ends.RemoveWhere(n => blocked.Contains(n.Signal));
 
         // Which of the next signals can show a diverging route is known only now that every signal has its routes.
         var diverging = new HashSet<(int, int)>(plan.Signals
