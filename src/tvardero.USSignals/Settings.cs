@@ -34,6 +34,9 @@ public class Settings : UnityModManager.ModSettings
     public string Rulebook = Rulebooks.DEFAULT;
     public bool Spotlights = true;
 
+    /// <summary>Whether reserving a route also lines its switches. In multiplayer the host does the lining, so theirs counts.</summary>
+    public bool AlignSwitchesOnReserve = true;
+
     /// <summary>The multiplayer host's settings, while we are a client. Never saved, so our own stay as they were.</summary>
     private SharedSettings? _host;
 
@@ -100,6 +103,9 @@ public class Settings : UnityModManager.ModSettings
         if (!following) (MastStyle, DwarfStyle, DistantStyle, AbsStyle) = (mast, dwarf, distant, abs);
         GUI.enabled = true;
 
+        GUI.enabled = !following;
+        AlignSwitchesOnReserve = GUILayout.Toggle(AlignSwitchesOnReserve, "Align switches on reserve");
+        GUI.enabled = true;
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
         GUILayout.Label("Signal looks change when you press Save. Which signals a rulebook places applies when a save is loaded.");
         if (status.Length > 0) GUILayout.Label(status);

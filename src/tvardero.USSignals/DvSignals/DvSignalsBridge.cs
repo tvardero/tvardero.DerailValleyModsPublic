@@ -19,6 +19,7 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
     private readonly CrossingStopPatch _crossings = new(modId, logger);
     private readonly KeepPositionPatch _positions = new(modId, logger);
     private readonly AbsPatch _blocks = new(modId, logger);
+    private readonly AlignSwitchesPatch _align = new(modId, options, logger);
     private SignalPack? _pack;
 
     /// <summary>DV Signals' settings and their field with the selected pack.</summary>
@@ -94,6 +95,7 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
                 _crossings.Install();
                 _positions.Install();
                 _blocks.Install();
+                _align.Install();
             }
             else
             {
@@ -103,6 +105,7 @@ internal sealed class DvSignalsBridge(string modId, Settings options, UnityModMa
                 _crossings.Uninstall();
                 _positions.Uninstall();
                 _blocks.Uninstall();
+                _align.Uninstall();
             }
 
             // Signals already in the world keep every lamp while DV Signals' own code decides what they show.
