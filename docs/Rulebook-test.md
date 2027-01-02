@@ -17,6 +17,7 @@ A semaphore arm shows red when level, yellow when half raised, green when uprigh
 | Diverging clear | R G | <img src="images/lights_mast_R_G.png" width="48" alt="lights_mast_R_G"> | <img src="images/lights_dwarf_R_G.png" width="48" alt="lights_dwarf_R_G"> | <img src="images/semaphore_mast_R_G.png" width="48" alt="semaphore_mast_R_G"> | <img src="images/semaphore_dwarf_R_G.png" width="48" alt="semaphore_dwarf_R_G"> |
 | Diverging approach | R Y | <img src="images/lights_mast_R_Y.png" width="48" alt="lights_mast_R_Y"> | <img src="images/lights_dwarf_R_Y.png" width="48" alt="lights_dwarf_R_Y"> | <img src="images/semaphore_mast_R_Y.png" width="48" alt="semaphore_mast_R_Y"> | <img src="images/semaphore_dwarf_R_Y.png" width="48" alt="semaphore_dwarf_R_Y"> |
 | Approach diverging | Y G | <img src="images/lights_mast_Y_G.png" width="48" alt="lights_mast_Y_G"> | <img src="images/lights_dwarf_Y_G.png" width="48" alt="lights_dwarf_Y_G"> | <img src="images/semaphore_mast_Y_G.png" width="48" alt="semaphore_mast_Y_G"> | <img src="images/semaphore_dwarf_Y_G.png" width="48" alt="semaphore_dwarf_Y_G"> |
+| Advance approach diverging | flashing G, G | <img src="images/lights_mast_FG_G.png" width="48" alt="lights_mast_FG_G"> | <img src="images/lights_dwarf_FG_G.png" width="48" alt="lights_dwarf_FG_G"> | <img src="images/semaphore_mast_FG_G.png" width="48" alt="semaphore_mast_FG_G"> | <img src="images/semaphore_dwarf_FG_G.png" width="48" alt="semaphore_dwarf_FG_G"> |
 | Diverging approach diverging | Y Y | <img src="images/lights_mast_Y_Y.png" width="48" alt="lights_mast_Y_Y"> | <img src="images/lights_dwarf_Y_Y.png" width="48" alt="lights_dwarf_Y_Y"> | <img src="images/semaphore_mast_Y_Y.png" width="48" alt="semaphore_mast_Y_Y"> | <img src="images/semaphore_dwarf_Y_Y.png" width="48" alt="semaphore_dwarf_Y_Y"> |
 | Restricting | R L | <img src="images/lights_mast_R_L.png" width="48" alt="lights_mast_R_L"> <img src="images/lights_mast_L.png" width="48" alt="lights_mast_L"> | <img src="images/lights_dwarf_R_L.png" width="48" alt="lights_dwarf_R_L"> <img src="images/lights_dwarf_L.png" width="48" alt="lights_dwarf_L"> | <img src="images/semaphore_mast_R_L.png" width="48" alt="semaphore_mast_R_L"> <img src="images/semaphore_mast_L.png" width="48" alt="semaphore_mast_L"> | <img src="images/semaphore_dwarf_R_L.png" width="48" alt="semaphore_dwarf_R_L"> <img src="images/semaphore_dwarf_L.png" width="48" alt="semaphore_dwarf_L"> |
 
@@ -32,6 +33,7 @@ left marker lamps.
 |---|---|---|
 | Clear | G | G R |
 | Advance approach | flashing G | flashing G, R |
+| Advance approach diverging | | flashing G, G |
 | Approach diverging | | Y G |
 | Approach | Y | Y R |
 | Stop and proceed | R | R R |

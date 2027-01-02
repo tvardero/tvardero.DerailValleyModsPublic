@@ -140,6 +140,7 @@ internal static class PackBuilder
             Never(signal, AbsBlocks.DIVERGING, Indication.ApproachDiverging),
             Never(signal, AbsBlocks.APPROACH, Indication.Approach),
             Never(signal, AbsBlocks.ADVANCE, Indication.AdvanceApproach),
+            Never(signal, AbsBlocks.ADVANCE_DIVERGING, Indication.AdvanceApproachDiverging),
             Aspect<AlwaysActiveAspectDefinition>(signal, "CLEAR", Indication.Clear),
         ];
         controller.Signals = [signal.definition];
@@ -167,7 +168,8 @@ internal static class PackBuilder
         [
             Next(signal, "DISTANT_RESTRICTING", Indication.ApproachRestricting, "RESTRICTING"),
             Next(signal, "DISTANT_DIVERGING", Indication.ApproachDiverging, NextDiverging),
-            Next(signal, "DISTANT_CLEAR", Indication.ApproachClear, "CLEAR", "APPROACH", "APPROACH_DIVERGING", AbsBlocks.ADVANCE),
+            Next(signal, "DISTANT_CLEAR", Indication.ApproachClear, "CLEAR", "APPROACH", "APPROACH_DIVERGING",
+                "ADVANCE_APPROACH_DIVERGING", AbsBlocks.ADVANCE),
             // Stop, and anything unknown.
             Aspect<AlwaysActiveAspectDefinition>(signal, "DISTANT_APPROACH", Indication.Approach),
         ];
@@ -208,6 +210,13 @@ internal static class PackBuilder
         approachDiverging.Id = "APPROACH_DIVERGING";
         Mark(signal.visual, approachDiverging, Indication.ApproachDiverging);
         aspects.Add(approachDiverging);
+
+        var advanceDiverging = Child(signal.definition.gameObject, "ADVANCE_APPROACH_DIVERGING")
+            .AddComponent<IsNextAspectAnyAspectDefinition>();
+        advanceDiverging.NextIds = ["APPROACH_DIVERGING", AbsBlocks.DIVERGING];
+        advanceDiverging.Id = "ADVANCE_APPROACH_DIVERGING";
+        Mark(signal.visual, advanceDiverging, Indication.AdvanceApproachDiverging);
+        aspects.Add(advanceDiverging);
 
         // In front of four state blocks. Never met until AbsPatch answers for it.
         aspects.Add(Never(signal, AbsBlocks.ADVANCE, Indication.AdvanceApproach));

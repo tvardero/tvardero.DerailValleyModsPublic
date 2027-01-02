@@ -98,7 +98,12 @@ internal sealed class CplRulebook
         };
         row = Rulebook.RowName(Type, indication, group == SignalGroup.Distant);
         if (!rows.ContainsKey(row))
-            row = indication == Indication.StopAndProceed ? nameof(Indication.Stop) : nameof(Indication.Approach);
+            row = indication switch
+            {
+                Indication.StopAndProceed => nameof(Indication.Stop),
+                Indication.AdvanceApproachDiverging => nameof(Indication.Clear),
+                _ => nameof(Indication.Approach),
+            };
         shownAs = names;
         return rows;
     }
@@ -108,8 +113,9 @@ internal sealed class CplRulebook
         Rulebook.OnlyKeys(set, names);
 
         foreach (var name in names)
-            // These two have an Approach to fall back to.
+            // These have an Approach or a Clear to fall back to.
             if (set[name] == null && name is not (nameof(Indication.AdvanceApproach) or nameof(Indication.ApproachDiverging)
+                    or nameof(Indication.AdvanceApproachDiverging)
                     or "ApproachLimited" or "ApproachMedium" or "ApproachSlow") )
                 throw Rulebook.Error(set, $"there is no {name}");
 

@@ -199,7 +199,7 @@ internal sealed class Rulebook
 
     /// <summary>
     /// The model an intermediate signal is built as: the first with a row for everything it can show, or else the first with all
-    /// but ApproachDiverging, which then shows Approach.
+    /// but AdvanceApproachDiverging, which then shows Clear, or else also all but ApproachDiverging, which then shows Approach.
     /// </summary>
     public ModelChoice ChooseIntermediate(IEnumerable<Indication> possible)
     {
@@ -210,7 +210,12 @@ internal sealed class Rulebook
                 return new ModelChoice(model.Type);
 
         foreach (var model in _intermediates)
-            if (needed.All(n => n == nameof(Indication.ApproachDiverging) || model.Rows.ContainsKey(n)))
+            if (needed.All(n => n == nameof(Indication.AdvanceApproachDiverging) || model.Rows.ContainsKey(n)))
+                return new ModelChoice(model.Type);
+
+        foreach (var model in _intermediates)
+            if (needed.All(n => n is nameof(Indication.ApproachDiverging) or nameof(Indication.AdvanceApproachDiverging)
+                                || model.Rows.ContainsKey(n)))
                 return new ModelChoice(model.Type);
 
         return new ModelChoice(_intermediates[0].Type);
@@ -240,6 +245,12 @@ internal sealed class Rulebook
         var needed = possible.Where(i => i != Indication.AdvanceApproach).Select(i => RowName(Type, i)).Distinct().ToArray();
         var models = _models.Where(m => m.Type.IsDwarf() == dwarf).ToArray();
 
+        foreach (var model in models)
+            if (needed.All(model.Rows.ContainsKey))
+                return new ModelChoice(model.Type);
+
+        // A model without it shows Clear, so a rulebook that has no room for it can still be followed.
+        needed = needed.Where(n => n != nameof(Indication.AdvanceApproachDiverging)).ToArray();
         foreach (var model in models)
             if (needed.All(model.Rows.ContainsKey))
                 return new ModelChoice(model.Type);
@@ -317,6 +328,7 @@ internal sealed class Rulebook
         // The rows a model may be without.
         if (!model.Rows.ContainsKey(row) && indication is Indication.AdvanceApproach or Indication.ApproachDiverging)
             row = APPROACH;
+        if (!model.Rows.ContainsKey(row) && indication is Indication.AdvanceApproachDiverging) row = CLEAR;
         return model;
     }
 
@@ -328,7 +340,8 @@ internal sealed class Rulebook
         {
             // On a distant, which has no Clear.
             Indication.ApproachDiverging when distant => nameof(Indication.ApproachClear),
-            Indication.DivergingClear or Indication.ApproachDiverging or Indication.DivergingApproachDiverging => CLEAR,
+            Indication.DivergingClear or Indication.ApproachDiverging or Indication.DivergingApproachDiverging
+                or Indication.AdvanceApproachDiverging => CLEAR,
             Indication.DivergingApproach => APPROACH,
             _ => indication.ToString(),
         };
@@ -350,7 +363,8 @@ internal sealed class Rulebook
         SignallingType.Speed => IntermediateSpeedAspects,
         _ =>
         [
-            CLEAR, nameof(Indication.AdvanceApproach), nameof(Indication.ApproachDiverging), APPROACH, STOP_AND_PROCEED,
+            CLEAR, nameof(Indication.AdvanceApproach), nameof(Indication.AdvanceApproachDiverging),
+            nameof(Indication.ApproachDiverging), APPROACH, STOP_AND_PROCEED,
         ],
     };
 

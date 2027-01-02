@@ -15,6 +15,7 @@ A signal is for the trains that have it on their right. Point at it to see its p
 | Diverging clear | Proceed over a diverging leg of a switch. The next signal lets you continue. |
 | Diverging approach | Proceed over a diverging leg, prepared to stop at the next signal. |
 | Approach diverging | Proceed on the straight route. The next signal is set for a diverging route. |
+| Advance approach diverging | Proceed on the straight route. The next signal shows approach diverging. |
 | Diverging approach diverging | Proceed over a diverging leg. The next signal is set for a diverging route too. |
 | Restricting | The track ahead is occupied. Proceed slowly and be able to stop short of whatever is there. |
 
@@ -56,6 +57,7 @@ An intermediate signal has a number plate below its head.
 |---|---|
 | Clear | Go on. |
 | Advance approach | The signal after next asks for a stop. Four state block signalling only. |
+| Advance approach diverging | The next signal shows approach diverging. |
 | Approach diverging | The signal at the end of the line has a diverging route. |
 | Approach | Be prepared to stop at the next signal. |
 | Stop and proceed | The block is occupied. Stop, then go on at restricted speed. |

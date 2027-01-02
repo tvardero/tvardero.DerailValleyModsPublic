@@ -48,8 +48,12 @@ internal enum RouteReach
     /// <summary>An intermediate signal, the last before a signal that has a diverging route.</summary>
     HomeDiverging = 8192,
 
+    /// <summary>A straight route to a signal that can show approach diverging.</summary>
+    AheadDiverging = 16384,
+
     AnyStraight = Straight | StraightToSignal,
-    All = AnyStraight | Diverging | DivergingToSignal | Restricting | StraightToDiverging | DivergingToDiverging,
+    All = AnyStraight | Diverging | DivergingToSignal | Restricting | StraightToDiverging | DivergingToDiverging
+          | AheadDiverging,
     AnyDistant = Distant | DistantClear | DistantDiverging | DistantRestricting,
 }
 
@@ -90,14 +94,31 @@ internal static class SignalReach
             .Where((_, i) => (reaches[i] & (RouteReach.Diverging | RouteReach.DivergingToSignal)) != 0)
             .Select(s => (s.Switch, s.Port)));
 
+        var announced = plan.Signals.Select((signal, i) =>
+                            {
+                                var reach = reaches[i];
+                                foreach (var (turned, at) in next[i])
+                                {
+                                    if (!diverging.Contains(at)) continue;
+                                    reach |= turned && !OneRoute(signal)
+                                        ? RouteReach.DivergingToDiverging
+                                        : RouteReach.StraightToDiverging;
+                                }
+
+                                return reach;
+                            })
+                            .ToArray();
+
+        // And one further back, which of them can say so.
+        var ahead = new HashSet<(int, int)>(plan.Signals
+            .Where((_, i) => (announced[i] & RouteReach.StraightToDiverging) != 0)
+            .Select(s => (s.Switch, s.Port)));
+
         return plan.Signals.Select((signal, i) =>
                    {
-                       var reach = reaches[i];
-                       foreach (var (turned, at) in next[i])
-                       {
-                           if (!diverging.Contains(at)) continue;
-                           reach |= turned && !OneRoute(signal) ? RouteReach.DivergingToDiverging : RouteReach.StraightToDiverging;
-                       }
+                       var reach = announced[i];
+                       if (next[i].Any(n => (!n.Diverging || OneRoute(signal)) && ahead.Contains(n.Signal)))
+                           reach |= RouteReach.AheadDiverging;
 
                        // Signals at a station, and those in front of one: their routes reach its tracks, past the switches, before another signal.
                        if (entry[i] || SignalNames.Station(plan, signal) != null) reach |= RouteReach.Restricting;

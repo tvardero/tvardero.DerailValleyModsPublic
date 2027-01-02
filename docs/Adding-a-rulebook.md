@@ -87,7 +87,7 @@ An unknown name anywhere in the file is an error.
 
 | `signalType` | Rows of a `controlPoint` set | Rows of a `distant` set |
 |---|---|---|
-| `route` | `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `ApproachDiverging`, `DivergingApproachDiverging`, `Restricting` | `ApproachClear`, `ApproachDiverging`, `ApproachRestricting`, `Approach` |
+| `route` | `Stop`, `Clear`, `Approach`, `DivergingClear`, `DivergingApproach`, `ApproachDiverging`, `AdvanceApproachDiverging`, `DivergingApproachDiverging`, `Restricting` | `ApproachClear`, `ApproachDiverging`, `ApproachRestricting`, `Approach` |
 | `none` | `Stop`, `Clear`, `Approach`, `Restricting` | `ApproachClear`, `ApproachRestricting`, `Approach` |
 
 With `none`, a diverging route shows plain clear or approach.
@@ -118,6 +118,9 @@ and one dwarf are needed. `distant` and `abs` hold `mast1`, `mast2` and `mast3`.
 An `abs` set needs `Clear`, `Approach` and `StopAndProceed`, and with `absStates` 4 `AdvanceApproach`. With `route` it may have
 `ApproachDiverging`, shown by the last intermediate signal before a diverging route; without it that signal shows approach. The
 names for `speed` are `ApproachLimited`, `ApproachMedium` and `ApproachSlow` in its place.
+
+`AdvanceApproachDiverging` is shown by a `controlPoint` or `abs` signal on a straight route whose next signal shows approach
+diverging. It is optional: without it the signal shows `Clear`.
 
 A `controlPoint` set may have `AdvanceApproach`, shown in front of a line with intermediate signals with `absStates` 4. Without
 it the signal shows `Approach` then.

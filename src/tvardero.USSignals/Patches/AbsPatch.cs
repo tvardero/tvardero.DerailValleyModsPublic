@@ -45,7 +45,8 @@ internal sealed class AbsPatch(string id, UnityModManager.ModEntry.ModLogger log
         if (LoadedRailway.Current?.Blocks is not { } blocks) return;
 
         var aspect = __instance.Get("Id") as string;
-        if (aspect is not (AbsBlocks.STOP or AbsBlocks.DIVERGING or AbsBlocks.APPROACH or AbsBlocks.ADVANCE)) return;
+        if (aspect is not (AbsBlocks.STOP or AbsBlocks.DIVERGING or AbsBlocks.APPROACH or AbsBlocks.ADVANCE
+                or AbsBlocks.ADVANCE_DIVERGING)) return;
 
         var signal = __instance.Get("Signal")!;
         if (signal.Get("Controller")?.Get("Definition") is not Component definition) return;
@@ -57,6 +58,7 @@ internal sealed class AbsPatch(string id, UnityModManager.ModEntry.ModLogger log
                 AbsBlocks.STOP => BlockState.Stop,
                 AbsBlocks.DIVERGING => BlockState.ApproachDiverging,
                 AbsBlocks.APPROACH => BlockState.Approach,
+                AbsBlocks.ADVANCE_DIVERGING => BlockState.AdvanceApproachDiverging,
                 _ => BlockState.AdvanceApproach,
             };
         }

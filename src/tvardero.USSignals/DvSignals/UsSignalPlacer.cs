@@ -88,7 +88,8 @@ public static class UsSignalPlacer
             if (LoadedRailway.Current is not { } railway) return;
             var diverging = blocks.Lines.Select(l => (reach[l.Home] & (RouteReach.Diverging | RouteReach.DivergingToSignal)) != 0)
                                   .ToArray();
-            var added = builder.AddIntermediates(blocks.Lines, diverging, variables.AbsStates);
+            var ahead = blocks.Lines.Select(l => (reach[l.Home] & RouteReach.StraightToDiverging) != 0).ToArray();
+            var added = builder.AddIntermediates(blocks.Lines, diverging, ahead, variables.AbsStates);
             railway.Blocks = new AbsBlocks(world, builder.Controllers, blocks.Lines, added, variables.AbsStates);
             _logger.Log($"Placed {blocks.Lines.Sum(l => l.Signals.Count)} intermediate signals on {blocks.Lines.Count} stretches.");
         }
@@ -322,7 +323,8 @@ public static class UsSignalPlacer
         /// <see cref="AbsBlocks" /> says what they show.
         /// </summary>
         /// <returns>The game objects' markers, by line and then in the order a train comes to them.</returns>
-        public List<AbsMarker[]> AddIntermediates(List<PlannedLine> lines, bool[] homeDiverging, int states)
+        public List<AbsMarker[]> AddIntermediates(List<PlannedLine> lines, bool[] homeDiverging, bool[] homeAheadDiverging,
+                                                int states)
         {
             var type = Reflect.Find("Signals.Game.Controllers.BasicSignalController");
             var used = new HashSet<string>();
@@ -346,6 +348,8 @@ public static class UsSignalPlacer
                     var reach = RouteReach.Intermediate;
                     if (states == 4) reach |= RouteReach.FourState;
                     if (k == markers.Length - 1 && homeDiverging[line]) reach |= RouteReach.HomeDiverging;
+                    if (k == markers.Length - 2 && homeDiverging[line]
+                        || k == markers.Length - 1 && homeAheadDiverging[line]) reach |= RouteReach.AheadDiverging;
 
                     var name = $"{lines[line].Origin} {signal.Number}";
                     var unique = name;

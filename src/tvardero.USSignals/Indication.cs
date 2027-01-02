@@ -31,6 +31,9 @@ internal enum Indication
 
     /// <summary>Only on intermediate signals: the block is occupied. Pass at restricted speed after stopping.</summary>
     StopAndProceed,
+
+    /// <summary>The next signal shows <see cref="ApproachDiverging" />, and the route at this one is straight.</summary>
+    AdvanceApproachDiverging,
 }
 
 internal static class Indications
@@ -45,6 +48,7 @@ internal static class Indications
             Indication.Clear or Indication.Approach or Indication.StopAndProceed => true,
             Indication.AdvanceApproach => (reach & RouteReach.FourState) != 0,
             Indication.ApproachDiverging => (reach & RouteReach.HomeDiverging) != 0,
+            Indication.AdvanceApproachDiverging => (reach & RouteReach.AheadDiverging) != 0,
             _ => false,
         }
         : (reach & RouteReach.Distant) != 0
@@ -68,6 +72,7 @@ internal static class Indications
         Indication.Restricting => (reach & RouteReach.Restricting) != 0,
         Indication.Stop => true, // any signal can be a stop
         Indication.AdvanceApproach => (reach & RouteReach.StraightToSignal) != 0,
+        Indication.AdvanceApproachDiverging => (reach & RouteReach.AheadDiverging) != 0,
         _ => false,
     };
 
@@ -82,6 +87,8 @@ internal static class Indications
         if (reach.Possible(indication)) return indication;
         if ((reach & RouteReach.Distant) != 0) return Indication.Approach;
         if (indication == Indication.AdvanceApproach) return reach.Fit(Indication.Approach);
+        // It lets a train go on as clear does.
+        if (indication == Indication.AdvanceApproachDiverging) return reach.Fit(Indication.Clear);
         if ((reach & RouteReach.Intermediate) != 0)
             return indication == Indication.Stop ? Indication.StopAndProceed : Indication.Approach;
         var lower = indication switch

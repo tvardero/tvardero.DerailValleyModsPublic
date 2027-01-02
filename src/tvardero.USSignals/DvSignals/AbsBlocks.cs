@@ -12,6 +12,7 @@ internal enum BlockState
     Clear,
     AdvanceApproach,
     ApproachDiverging,
+    AdvanceApproachDiverging,
     Approach,
     Stop,
 }
@@ -23,7 +24,8 @@ internal enum BlockState
 internal sealed class AbsBlocks
 {
     /// <summary>The ids of the aspects that show a state.</summary>
-    public const string STOP = "ABS_STOP", DIVERGING = "ABS_APPROACH_DIVERGING", APPROACH = "APPROACH", ADVANCE = "ABS_ADVANCE";
+    public const string STOP = "ABS_STOP", DIVERGING = "ABS_APPROACH_DIVERGING", APPROACH = "APPROACH", ADVANCE = "ABS_ADVANCE",
+        ADVANCE_DIVERGING = "ABS_ADVANCE_APPROACH_DIVERGING";
 
     private const float REFRESH = 0.5f;
 
@@ -88,6 +90,7 @@ internal sealed class AbsBlocks
             {
                 Indication.Stop => BlockState.Approach,
                 Indication.DivergingClear => BlockState.ApproachDiverging,
+                Indication.ApproachDiverging => BlockState.AdvanceApproachDiverging,
                 Indication.Approach when _states == 4 => BlockState.AdvanceApproach,
                 _ => BlockState.Clear,
             };
@@ -97,11 +100,13 @@ internal sealed class AbsBlocks
         {
             BlockState.Stop => BlockState.Approach,
             BlockState.Approach when _states == 4 => BlockState.AdvanceApproach,
+            BlockState.ApproachDiverging => BlockState.AdvanceApproachDiverging,
             _ => BlockState.Clear,
         };
     }
 
-    /// <summary>What the signal at the end of a line asks of a train: to stop, a diverging route, approach, or to go on.</summary>
+    /// <summary>What the signal at the end of a line asks of a train: to stop, a diverging route, approach diverging, approach, or to go
+    /// on.</summary>
     private Indication Home(int signal)
     {
         var controller = _controllers[signal];
@@ -111,6 +116,7 @@ internal sealed class AbsBlocks
         var shown = controller.Get("GetControllerSignal")?.Get("CurrentAspect")?.Get("Id") as string;
         if (shown == null || shown.StartsWith("STOP", StringComparison.Ordinal) || shown == "RESTRICTING") return Indication.Stop;
         if (shown.StartsWith("DIVERGING", StringComparison.Ordinal)) return Indication.DivergingClear;
+        if (shown == "APPROACH_DIVERGING") return Indication.ApproachDiverging;
         return shown == APPROACH ? Indication.Approach : Indication.Clear;
     }
 
