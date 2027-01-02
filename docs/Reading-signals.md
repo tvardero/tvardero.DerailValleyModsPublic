@@ -45,11 +45,11 @@ approach diverging on two heads.
 
 ## Restricting
 
-A switch set against the route shows restricting, with no reservation needed.
-
+A switch set against the route shows restricting, with no reservation needed, as long as the block is clear.
 
 A signal in front of an occupied block shows stop. To pass it, reserve its route with the comms radio (signal reserving mode of
-DV Signals). It then shows restricting until the reservation runs out. This also applies when a switch is set against the route.
+DV Signals). It then shows restricting until the reservation runs out.
+This is so even when a switch is also set against the route.
 
 Only signals at stations, and those in front of them, can show restricting. The others stay at stop while their block is
 occupied, reserved or not, or a switch is set against the route, and have no lens for restricting.
