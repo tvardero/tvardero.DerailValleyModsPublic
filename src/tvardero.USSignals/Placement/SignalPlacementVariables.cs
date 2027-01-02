@@ -19,7 +19,7 @@ internal sealed record SignalPlacementVariables
     public double TrainWidth { get; init; } = 3.5;
 
     /// <summary>A "--" track at least this long is a passthrough track, a shorter one is a piece of a ladder.</summary>
-    public double PassthroughLength { get; init; } = 100;
+    public double PassthroughLength { get; init; } = 130;
 
     /// <summary>From the side of a train to the near edge of a mast.</summary>
     public double MastOffset { get; init; } = 0.1;

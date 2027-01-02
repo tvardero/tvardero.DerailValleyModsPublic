@@ -9,7 +9,7 @@ Every track is sorted into stations (yards, service tracks and the tracks around
 line too close for a block between them), spurs, abandoned track and open line.
 
 The mainline is the open line, the posts, passenger platform tracks (with Passenger Jobs, its platforms too) and passthrough
-tracks (named "--", 100 m or longer). In a station it also has every way from one station entry to another, and the shortest
+tracks (named "--", 130 m or longer). In a station it also has every way from one station entry to another, and the shortest
 ways that join its platforms and passthrough tracks to the entries.
 
 ## Outside stations
@@ -22,20 +22,20 @@ ways that join its platforms and passthrough tracks to the entries.
 
 ## Inside stations
 
-- Mainline passthrough tracks have a signal at both ends. Every segment of 100 m or more of a mainline named yard track, cut by
-  switches and rail crossings, has them too.
+- Every segment of 130 m or more of a mainline named yard or passthrough track, cut by switches and rail crossings, has a
+  signal at both ends.
 - Switches on the mainline are signalled, except a station's entry switches and yard switches. So are exits from other tracks
   onto the mainline.
-- Rail crossings are signalled from both sides, on the crossing track only, not on named yard or passthrough tracks.
-- A mainline signal with less than a train length of track before it is left out, unless that track is a named yard or
-  passthrough track. Off the mainline a signal moves back until a locomotive length (25 m) is clear behind it.
+- Rail crossings are signalled on both tracks, from both sides.
+- A mainline signal with less than a train length of track before it is left out, on a named yard or passthrough track with
+  less than a passthrough length (130 m). Off the mainline a signal moves back until a locomotive length (25 m) is clear behind it.
 - Of two signals for one direction within 10 m, one is left out.
 
 ## One signal on a stretch of track
 
 Inside and outside stations, a signal with another for the same direction behind it on the track is left out: no switch
-between the two (rail crossings do not count) and within the length the signal's own check looks at: a train length (300 m) for
-mainline signals inside stations and signals inside posts, a locomotive length (25 m) off the mainline, and the minimal block
+between the two (rail crossings do not count) and within the length the signal's own check looks at: 130 m on named yard and
+passthrough tracks inside stations, a train length (300 m) for other mainline signals there and signals inside posts, a locomotive length (25 m) off the mainline, and the minimal block
 (600 m) for the other signals outside stations.
 
 ## Mast or dwarf
@@ -112,7 +112,7 @@ all numbers are the defaults, and the mod's options and the log say why. In mult
 | `locoLength` | 25 | A yard block at least this long fits a locomotive. |
 | `minBlockLength` | 600 | The braking distance of a train. |
 | `trainWidth` | 3.5 | The width of the room a train takes, loads included. |
-| `passthroughLength` | 100 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. |
+| `passthroughLength` | 130 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. Also the shortest named yard or passthrough segment signalled, and the track its signals need before them. |
 | `mastOffset` | 0.1 | From the side of a train to the near edge of a mast. |
 | `dwarfOffset` | 0.1 | The same for a dwarf. |
 | `mastWidth` | 0.61 | The width of a mast with its head. |

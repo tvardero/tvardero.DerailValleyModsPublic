@@ -49,12 +49,13 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// </list>
 /// <para>Inside stations:</para>
 /// <list type="bullet">
-/// <item>Mainline passthrough tracks are signalled at both ends, and so is every segment that long of a mainline named yard
-/// track.</item>
+/// <item>Every segment at least as long as a passthrough track of a mainline named yard or passthrough track is signalled at
+/// both ends. Switches and crossings cut a track into segments.</item>
 /// <item>Switches on the mainline are signalled, except a station's entry switches and yard switches. Exits from other tracks
-/// onto the mainline and rail crossings are signalled, the latter not on named yard or passthrough tracks.</item>
-/// <item>On the mainline a signal with less than a train length of track before it is dropped, unless that track is a named
-/// yard or passthrough track. Off the mainline one with less than a locomotive length moves back until it has that much.</item>
+/// onto the mainline and all rail crossings are signalled.</item>
+/// <item>On the mainline a signal with less than a train length of track before it is dropped, or on a named yard or
+/// passthrough track with less than a passthrough track length. Off the mainline one with less than a locomotive length moves
+/// back until it has that much.</item>
 /// <item>Signals off the mainline are dwarfs. A mainline one is a dwarf where a mast has no room and either the track behind
 /// it leads to a dead end or trains run at medium speed or less up to the next signal.</item>
 /// </list>
@@ -142,8 +143,7 @@ internal sealed class SignalPlanner
         }
 
         OutsideStations();
-        Passthrough();
-        NamedYardSegments();
+        Segments();
         SwitchesAndExits();
         RailCrossings();
         SlowToDwarf();
@@ -299,6 +299,12 @@ internal sealed class SignalPlanner
         }
     }
 
+    /// <summary>How much track a signal inside a station needs before it.</summary>
+    private double NeededBefore(int track, bool onMain) =>
+        !onMain ? _v.LocoLength
+        : _map.IsNamedYard(track) || _map.IsPassthrough(track) ? _v.PassthroughLength
+        : _v.TrainLength;
+
     private void Add(Standing signal)
     {
         var key = (signal.Track, signal.To);
@@ -358,17 +364,14 @@ internal sealed class SignalPlanner
                 var (mast, _) = Beside(PointBefore(t, to, d - travelled), offset);
                 if (inside)
                 {
-                    var stretch = new List<int>();
-                    var length = TrackBefore(t, to, d - travelled, true, stretch);
+                    var length = TrackBefore(t, to, d - travelled, true);
                     // Off the mainline the locomotive has to stand clear of the switch or crossing behind it too.
                     if (!onMain) length = ClearBefore(t, to, d - travelled);
-                    var needed = onMain ? _v.TrainLength : _v.LocoLength;
-                    // A short mainline signal stays if its track is a named yard or a passthrough one.
-                    var kept = onMain && stretch.Any(x => _map.IsNamedYard(x) || _map.IsPassthrough(x));
-                    if (length < needed && !kept)
+                    var needed = NeededBefore(t, onMain);
+                    if (length < needed)
                     {
                         if (!onMain) return d + length + STEP;
-                        Drop(mast, t, $"{rule}: {length:0} m of mainline track before it, less than a train ({needed:0} m)");
+                        Drop(mast, t, $"{rule}: {length:0} m of mainline track before it, less than {needed:0} m");
                         return null;
                     }
                 }
@@ -502,35 +505,22 @@ internal sealed class SignalPlanner
         return (tracks, ends);
     }
 
-    /// <summary>Passthrough tracks of stations' mainline.</summary>
-    private void Passthrough()
+    /// <summary>
+    /// Named yard and passthrough tracks of the mainline. Switches and crossings cut one into segments, and each segment at
+    /// least as long as a passthrough track is signalled.
+    /// </summary>
+    private void Segments()
     {
         bool Passing(int t) => InStation(t) && _map.Tracks[t].Mainline && _map.IsPassthrough(t);
 
-        var done = new HashSet<int>();
-        for (var first = 0; first < _map.Count; first++)
-        {
-            if (!Passing(first) || done.Contains(first)) continue;
-            foreach (var (t, node) in Road(first, done, Passing).Ends)
-            {
-                if (Leads(t, node)) Stand(t, node, PASSTHROUGH, inside: true);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Named yard tracks of the mainline. Switches and crossings cut one into segments, and each segment at least as long as a
-    /// passthrough track is signalled.
-    /// </summary>
-    private void NamedYardSegments()
-    {
         var segments = new List<((int Track, int Node, double Start) From, (int Track, int Node, double Start) To)>();
         var cut = new HashSet<int>();
         for (var first = 0; first < _map.Count; first++)
         {
             var name = _layout.Tracks[first].Name;
-            bool Same(int t) => _layout.Tracks[t].Name == name && InStation(t) && _map.Tracks[t].Mainline;
-            if (!_map.IsNamedYard(first) || !Same(first) || cut.Contains(first)) continue;
+            var named = _map.IsNamedYard(first);
+            bool Same(int t) => named ? _layout.Tracks[t].Name == name && InStation(t) && _map.Tracks[t].Mainline : Passing(t);
+            if (!(named || _map.IsPassthrough(first)) || !Same(first) || cut.Contains(first)) continue;
             var ends = Road(first, cut, Same).Ends;
 
             // From one end of the road to the other, each end of a segment with how far it is before the node faced.
@@ -607,16 +597,13 @@ internal sealed class SignalPlanner
         }
     }
 
-    /// <summary>
-    /// Rail crossings of stations, from both sides. Named yard tracks and passthrough tracks are not signalled for them, only
-    /// the track that crosses them.
-    /// </summary>
+    /// <summary>Rail crossings of stations, on both tracks and from both sides.</summary>
     private void RailCrossings()
     {
         foreach (var group in _map.Crossings)
         {
             var t = group.Key;
-            if (!InStation(t) || _map.IsNamedYard(t) || _map.IsPassthrough(t)) continue;
+            if (!InStation(t)) continue;
             foreach (var c in group)
             {
                 Stand(t, _map.Ends(t).B, CROSSING, inside: true, start: _map.Length(t) - c.Distance);
@@ -730,7 +717,7 @@ internal sealed class SignalPlanner
             if (!settled.Add(s)) return;
             foreach (var (other, _) in Behind(s)) Settle(other);
             // The length this signal's check looks at.
-            var reach = s.Inside ? s.OnMain ? _v.TrainLength : _v.LocoLength
+            var reach = s.Inside ? NeededBefore(s.Track, s.OnMain)
                 : s.Rule == POST_ROAD ? _v.TrainLength : _v.MinBlockLength;
             if (!Behind(s).Any(n => n.Apart <= reach)) return;
 
