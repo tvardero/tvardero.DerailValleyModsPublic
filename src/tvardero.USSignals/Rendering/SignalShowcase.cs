@@ -15,6 +15,7 @@ internal sealed class SignalShowcase : MonoBehaviour
     private const float ASPECT_TIME = 5f;
     private const float RETRY_TIME = 2f;
     private const float BUILD_DISTANCE = 300f; // the game loads the ground only around the player
+    private const float FURTHER = 30f; // on from the closest spot that fits, away from the office, where there is room
 
     private const float SPACING = 2.5f;
     private const float ROW_SPACING = 5f;
@@ -118,6 +119,10 @@ internal sealed class SignalShowcase : MonoBehaviour
             Status = "Showcase: no room found by the Harbor station office yet.";
             return;
         }
+
+        var away = Vector3.ProjectOnPlane(position - office, Vector3.up).normalized;
+        position += away * FURTHER;
+        if (TunnelProbe.Distance(position + Vector3.up * 20f, Vector3.down, 40f) is { } drop) position.y += 20f - drop;
 
         var root = new GameObject("US signal showcase");
         root.transform.SetPositionAndRotation(position, rotation);
