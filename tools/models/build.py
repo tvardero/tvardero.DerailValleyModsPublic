@@ -218,7 +218,8 @@ def mast(p,ztop):
         p.cyl((0,0,ztop),(0,0,ztop+.05),MAST_R+.008,STEEL,r2=.02)
         p.cyl((0,0,ztop+.04),(0,0,ztop+.3),.035,STEEL,r2=.004)          # finial
 
-def bracket(p,z,n,y_back):
+def bracket(p,z,n,y_back,inlet=None):
+    """inlet is where the conduit enters a case too small to reach the usual place."""
     if p.q==2: return
     for dz in(-1,1):
         zz=z+dz*.10                     # same clamp spacing on every head
@@ -227,7 +228,8 @@ def bracket(p,z,n,y_back):
         for k in(-1,1): screw(p,(k*(MAST_R+.012),0,zz),(k,0,0),.009,.008)
     if p.q==0:                                        # flexible conduit, head to mast
         x=.085; zz=z-n*HI['pitch']/2
-        p.tube([(x,y_back-.08,zz+.03),(x,y_back-.08,zz-.05),(x,y_back-.05,zz-.11),(x*.8,y_back+.02,zz-.14),(x*.5,-.03,zz-.13),(0,0,zz-.12)],.014,BLACK)
+        start=inlet or (x,y_back-.08,zz+.03)
+        p.tube([start,(x,y_back-.08,zz-.05),(x,y_back-.05,zz-.11),(x*.8,y_back+.02,zz-.14),(x*.5,-.03,zz-.13),(0,0,zz-.12)],.014,BLACK)
 
 YB=-(MAST_R+.045)
 def build_mast(n):
@@ -653,7 +655,7 @@ def build_prr_dot():
         p=Part(q); seg={0:32,1:16,2:8}[q]
         plate(p,circle(0,0,.14,seg),yf-.012,BLACK)
         p.cyl((0,yf,0),(0,YB,0),.10,BLACK,seg=seg//2)
-        bracket(p,0,1,YB); p.finish(f'Body_LOD{q}')
+        bracket(p,0,1,YB,inlet=(.04,YB-.07,-.05)); p.finish(f'Body_LOD{q}')
     mounts([('C',(0,yf-.012,0))])
 def build_prr_lamp(kind):
     """Bezel, hood and lens. Origin = the face of the head it sits on."""
