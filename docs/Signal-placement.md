@@ -69,6 +69,9 @@ trains running towards that signal. The first and the last block are at least `m
 at least as long with three state block signalling (`absStates` 3), or half as long with four state (`absStates` 4). There are
 as many blocks as fit.
 
+A line with signals for both directions is split at the same places for both: at each boundary the two signals, or distants,
+stand back to back. There are as many blocks as fit both directions.
+
 - **One block:** a distant stands up to `maxDistantDistance` (600 m) before the signal. There is none if it would be closer than
   `minDistantDistance` (200 m) to that signal or to any signal behind it.
 - **Two blocks:** a distant stands where they meet.

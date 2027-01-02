@@ -40,6 +40,8 @@ internal sealed record BlockPlan(List<PlannedDistant> Distants, List<PlannedLine
 /// <item>A stretch of two blocks has a distant where they meet.</item>
 /// <item>A longer one has an intermediate signal at every block boundary.</item>
 /// </list>
+/// A line with signals for both directions is split once: the boundaries are the same places for both, with the signals back to
+/// back, and the blocks of both are at least as long as said.
 /// Without intermediate signals in the rulebook, every stretch is treated as one block.
 /// </summary>
 internal sealed class BlockPlanner
@@ -77,22 +79,94 @@ internal sealed class BlockPlanner
     {
         var blocks = new BlockPlan([], []);
 
+        var stretches = new Dictionary<int, Stretch>();
         for (var home = 0; home < _plan.Signals.Count; home++)
         {
             var signal = _plan.Signals[home];
             // Of two signals before one switch, only the first a train meets is announced.
             if (!signal.Advance && _plan.Signals.Any(s => s.Advance && (s.Switch, s.Port) == (signal.Switch, signal.Port))) continue;
 
-            var stretch = Behind(signal);
-            var count = _v.Intermediates ? Blocks(stretch.Length) : 1;
-            while (count > 2 && !TryIntermediates(blocks, home, stretch, count)) count--;
+            stretches[home] = Behind(signal);
+        }
 
-            if (count == 2 && Boundary(stretch, stretch.Length / 2, _v.MinBlockLength, stretch.Length - _v.MinBlockLength) is { } middle)
-                blocks.Distants.Add(new PlannedDistant(home, middle.Track, middle.Point, middle.Away, middle.Distance));
-            else if (count <= 2) Distant(blocks, home);
+        var partners = stretches.Keys.ToDictionary(home => home, home => Partner(stretches, home));
+
+        foreach (var home in stretches.Keys)
+        {
+            var partner = partners[home] is var (other, turn) && partners[other] is var (back, _) && back == home
+                ? partners[home]
+                : null;
+
+            // A shared line is split when the first of its two is come to.
+            if (partner is var (first, _) && first < home) continue;
+
+            Split(blocks, stretches, home, partner);
         }
 
         return blocks;
+    }
+
+    /// <summary>The stretch for the other direction over the same line as the one before a signal.</summary>
+    /// <returns>
+    /// Its signal, and the distance back from either signal to a place added to the one from the other. Null if no stretch shares
+    /// more than half of the shorter of the two.
+    /// </returns>
+    private (int Home, double Turn)? Partner(Dictionary<int, Stretch> stretches, int home)
+    {
+        var stretch = stretches[home];
+        (int Home, double Turn)? best = null;
+        var most = 0.0;
+
+        foreach (var other in stretches.Keys)
+        foreach (var a in stretch.Tracks)
+        foreach (var b in stretches[other].Tracks)
+        {
+            if (a.Track != b.Track || a.Away == b.Away) continue;
+
+            // Back from one signal the track is entered at its start, back from the other at its end.
+            var turn = a.From - a.Near + b.From - b.Near + _map.Length(a.Track);
+            var shared = Math.Min(stretch.Length, turn) - Math.Max(0.0, turn - stretches[other].Length);
+            if (shared > most && shared > Math.Min(stretch.Length, stretches[other].Length) / 2) (most, best) = (shared, (other, turn));
+        }
+
+        return best;
+    }
+
+    /// <summary>Divides the line before a signal into blocks, for both directions if it has a partner.</summary>
+    private void Split(BlockPlan blocks, Dictionary<int, Stretch> stretches, int home, (int Home, double Turn)? partner)
+    {
+        var stretch = stretches[home];
+        var length = stretch.Length;
+        // Places along the stretch: what both directions share, and what the blocks are spread evenly over.
+        var (start, end) = (0.0, length);
+        var (from, to) = (0.0, length);
+
+        if (partner is var (other, turn))
+        {
+            var otherHome = length - turn;
+            var otherFar = otherHome + stretches[other].Length;
+            (start, end) = (Math.Max(0.0, otherHome), Math.Min(length, otherFar));
+            (from, to) = (otherHome / 2, (length + otherFar) / 2);
+        }
+
+        var count = _v.Intermediates ? Blocks(end - start) : 1;
+        List<Spot>? boundaries = null;
+        while (count > 1 && (boundaries = Boundaries(stretch, count, start, end, from, to, partner != null)) == null) count--;
+
+        Add(home, boundaries);
+        // The same places seen by the other direction, in the order its trains come to them.
+        if (partner is var (second, sum))
+            Add(second, boundaries?.AsEnumerable().Reverse()
+                                  .Select(s => s with { Away = !s.Away, Distance = sum - s.Distance })
+                                  .ToList());
+
+        void Add(int signal, List<Spot>? places)
+        {
+            if (count > 2) Line(blocks, signal, stretches[signal], places!);
+            else if (count == 2)
+                blocks.Distants.Add(new PlannedDistant(signal, places![0].Track, places[0].Point, places[0].Away, places[0].Distance));
+            else Distant(blocks, signal);
+        }
     }
 
     /// <summary>The shortest block between two intermediate signals.</summary>
@@ -105,25 +179,35 @@ internal sealed class BlockPlanner
         return length < ends ? 1 : 2 + (int)Math.Floor((length - ends) / InnerBlock);
     }
 
-    /// <summary>Puts a signal at every boundary between the blocks, evenly if the end blocks are then long enough.</summary>
-    private bool TryIntermediates(BlockPlan blocks, int home, Stretch stretch, int count)
+    /// <summary>
+    /// The places between <paramref name="count" /> blocks, evenly if the end blocks are then long enough, in the order a train
+    /// comes to them. Null if they do not fit.
+    /// </summary>
+    private List<Spot>? Boundaries(Stretch stretch, int count, double start, double end, double from, double to, bool bothSides)
     {
-        var length = stretch.Length;
-        var end = Math.Max(_v.MinBlockLength, length / count);
-        var inner = (length - 2 * end) / (count - 2);
+        var endBlock = Math.Max(_v.MinBlockLength, (to - from) / count);
+        var inner = count > 2 ? (to - from - 2 * endBlock) / (count - 2) : 0.0;
         var placed = new List<Spot>();
-        var previous = 0.0;
+        var previous = start;
 
         for (var k = 1; k < count; k++)
         {
             // Places are measured from the home signal, boundaries along the stretch.
             var earliest = previous + (k == 1 ? _v.MinBlockLength : InnerBlock);
-            var latest = length - _v.MinBlockLength - (count - 1 - k) * InnerBlock;
-            if (Boundary(stretch, end + (k - 1) * inner, earliest, latest) is not { } spot) return false;
+            var latest = end - _v.MinBlockLength - (count - 1 - k) * InnerBlock;
+            var at = from + endBlock + (k - 1) * inner;
+            if (Boundary(stretch, at, earliest, latest, bothSides) is not { } spot) return null;
             placed.Add(spot);
-            previous = length - spot.Distance;
+            previous = stretch.Length - spot.Distance;
         }
 
+        return placed;
+    }
+
+    /// <summary>A stretch with a signal at every boundary.</summary>
+    private void Line(BlockPlan blocks, int home, Stretch stretch, List<Spot> placed)
+    {
+        var length = stretch.Length;
         var heading = Heading(stretch, home);
         var station = StationBehind(_plan.Signals[home]);
         var signals = placed.Select(spot => new PlannedIntermediate(spot.Track, spot.Point, spot.Away, length - spot.Distance,
@@ -132,24 +216,25 @@ internal sealed class BlockPlanner
         var segments = stretch.Tracks.Select(t =>
         {
             var size = _map.Length(t.Track);
-            // The part of the track behind the signal's end, and the distance along the stretch at which a train enters it.
-            return new LineSegment(t.Track, !t.Away, length - t.From - (t.Near + size), size);
+            // The distance along the stretch at which a train enters the whole track, part of which may be past the home signal.
+            return new LineSegment(t.Track, !t.Away, length - t.From + t.Near - size, size);
         }).ToList();
 
         blocks.Lines.Add(new PlannedLine(home, length, segments, signals, $"{station?.Name ?? "ML"} {heading}"));
-        return true;
+        return;
 
         static string Number(double metres) =>
             ((int)Math.Round(Math.Max(metres, 0) / 100.0, MidpointRounding.AwayFromZero)).ToString();
     }
 
     /// <summary>The place nearest to a boundary, between the two given, where a signal is clear of other tracks.</summary>
-    private Spot? Boundary(Stretch stretch, double at, double earliest, double latest)
+    private Spot? Boundary(Stretch stretch, double at, double earliest, double latest, bool bothSides)
     {
         foreach (var spot in stretch.Spots.Where(s => stretch.Length - s.Distance >= earliest && stretch.Length - s.Distance <= latest)
                                     .OrderBy(s => Math.Abs(stretch.Length - s.Distance - at)))
         {
-            if (Clear(spot)) return spot;
+            // With signals for both directions, one stands on each side of the track.
+            if (Clear(spot) && (!bothSides || Clear(spot with { Away = !spot.Away }))) return spot;
         }
 
         return null;
