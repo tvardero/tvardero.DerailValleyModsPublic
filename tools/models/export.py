@@ -96,7 +96,8 @@ for n in (1, 2, 3):
 # The D plate, which marks a distant signal below its head.
 export('Marker_D', build.build_marker_plate, 'D')
 
-# Signs beside the track (Rendering/SignView.cs). Their origin is the foot of the post, the lettered face towards +Z.
+# Signs beside the track (Rendering/SignView.cs). Their origin is the foot of the post, the front towards +Z. The yard limit
+# sign is lettered on both sides.
 export('Sign_YardLimit', build.build_yardlimit)
 export('Sign_EndOfTrack', build.build_endoftrack)
 

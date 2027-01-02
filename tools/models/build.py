@@ -389,19 +389,31 @@ def rounded(w,h,r,cz,n):
     return [(x+r*cos(math.radians(a+90*i/n)),cz+z+r*sin(math.radians(a+90*i/n))) for x,z,a in corners for i in range(n+1)]
 def clamps(p,r,back,zs):
     """Holds a board on a round post of radius r: at each height a band around the post, bolted to a saddle on the board's back."""
-    for z in zs:
-        p.cyl((0,0,z-.012),(0,0,z+.012),r+.006,STEEL,seg=max(8,p.seg))
-        p.box(-r-.022,r+.022,back-.001,-r*.4,z-.012,z+.012,STEEL,.002)
-        for x in(-r-.014,r+.014): screw(p,(x,-r*.4,z),(0,1,0),.005,.004)
+    for z in zs: band(p,r,z); saddle(p,r,back,z)
+def band(p,r,z):
+    p.cyl((0,0,z-.012),(0,0,z+.012),r+.006,STEEL,seg=max(8,p.seg))
+def saddle(p,r,back,z):
+    p.box(-r-.022,r+.022,back-.001,-r*.4,z-.012,z+.012,STEEL,.002)
+    for x in(-r-.014,r+.014): screw(p,(x,-r*.4,z),(0,1,0),.005,.004)
+def turned_copy(p):
+    """Adds all that the part holds once more, turned half around the post: the same face for the other direction."""
+    bm=p.bm; painted=[f for f in bm.faces if f.tag]
+    made=bmesh.ops.duplicate(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces))
+    bmesh.ops.rotate(bm,verts=[v for v in made['geom'] if isinstance(v,bmesh.types.BMVert)],cent=(0,0,0),matrix=Matrix.Rotation(pi,3,'Z'))
+    for f in painted: made['face_map'][f].tag=True
+    for f in bm.faces: f.normal_update()
 def build_yardlimit():
-    """An A4 sheet on its side: white with a black border, rounded corners and YARD LIMIT in black."""
+    """A4 sheets on their side, one on each side of the post: white with a black border, rounded corners and YARD LIMIT in black."""
     w,h,r,edge,z=.1485,.105,.017,.01,1.35
     for q in(0,1,2):
-        p=Part(q); post(p,z+h+.02); n={0:6,1:3,2:2}[q]
-        clamps(p,.038,YF+.012,(z-.057,z+.057))
+        p=Part(q); n={0:6,1:3,2:2}[q]
+        for c in(z-.057,z+.057): saddle(p,.038,YF+.012,c)
         plate(p,rounded(w,h,r,z,n),YF,BLACK); flat(p,rounded(w-edge,h-edge,r-edge,z,n),YF-.001,WHT)
         if q<2:
             lettering(p,'YARD',.084,0,z+.04,0,YF-.002); lettering(p,'LIMIT',.084,0,z-.04,0,YF-.002)
+        turned_copy(p)
+        post(p,z+h+.02)
+        for c in(z-.057,z+.057): band(p,.038,c)
         p.finish(f'Body_LOD{q}',sign_mats())
 def build_endoftrack():
     """Stands between the rails: a thin post that runs down into the gravel, without a foundation."""
