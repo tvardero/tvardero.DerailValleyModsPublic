@@ -15,7 +15,7 @@ searchlight, colour position light (B&O), semaphore, position light (PRR) or col
 The options also select the [rulebook](Adding-a-rulebook.md), add one from a file, read the files again and open the rulebooks folder.
 
 "Align switches on reserve" (on by default) lines the switches of a route when you reserve it. Turn it off to set every switch
-yourself. It applies at once.
+yourself: reserving a route then fails until its switches are set for it. It applies at once.
 
 Where signals stand is set in a file of its own, not in the options: see
 [placement variables](Signal-placement.md#placement-variables).
