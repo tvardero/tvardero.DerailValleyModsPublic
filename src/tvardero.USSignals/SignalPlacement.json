@@ -10,12 +10,12 @@
   // The least distance along the track between a signal and the switch it stands before.
   "minJunctionClearance": 1.5,
   // The width of the room a train takes, loads included.
-  "trainWidth": 3.5,
+  "trainWidth": 3.4,
   // A "--" track at least this long is a passthrough track, a shorter one is a piece of a ladder.
   "passthroughLength": 130,
   // From the side of a train to the near edge of a mast or a dwarf.
-  "mastOffset": 0.1,
-  "dwarfOffset": 0.1,
+  "mastOffset": 0.2,
+  "dwarfOffset": 0.05,
   // The width of a mast with its head, and of a dwarf.
   "mastWidth": 0.61,
   "dwarfWidth": 0.23,

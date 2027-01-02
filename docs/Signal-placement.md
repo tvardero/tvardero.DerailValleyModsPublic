@@ -56,7 +56,7 @@ A dwarf has as many heads as its routes need:
 
 ## Position
 
-- A signal stands to the right of its track, 0.1 m from the room of its train (3.5 m wide).
+- A signal stands to the right of its track, beside the room of its train (3.4 m wide): a mast 0.2 m from it, a dwarf 0.05 m.
 - It stands at the first place, going back from what it protects, where its train and the signal are clear of other tracks.
 - A station signal that is not clear within 30 m of where its train is has no room. It stands there anyway.
 - A style whose mast head is wider than 0.61 m keeps the distance it was made for, and can reach closer to the next track.
@@ -124,10 +124,10 @@ all numbers are the defaults, and the mod's options and the log say why. In mult
 | `locoLength` | 25 | A yard block at least this long fits a locomotive. |
 | `minBlockLength` | 600 | The braking distance of a train. |
 | `minJunctionClearance` | 1.5 | The least distance along the track between a signal and the switch it stands before. |
-| `trainWidth` | 3.5 | The width of the room a train takes, loads included. |
+| `trainWidth` | 3.4 | The width of the room a train takes, loads included. |
 | `passthroughLength` | 130 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. Also the shortest named yard or passthrough segment signalled, and the track its signals need before them. |
-| `mastOffset` | 0.1 | From the side of a train to the near edge of a mast. |
-| `dwarfOffset` | 0.1 | The same for a dwarf. |
+| `mastOffset` | 0.2 | From the side of a train to the near edge of a mast. |
+| `dwarfOffset` | 0.05 | The same for a dwarf. |
 | `mastWidth` | 0.61 | The width of a mast with its head. |
 | `dwarfWidth` | 0.23 | The width of a dwarf. |
 | `maxDistantDistance` | 600 | How far before its signal a distant stands, if there is room. |
