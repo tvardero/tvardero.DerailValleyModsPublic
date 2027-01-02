@@ -31,6 +31,11 @@ ways that join its platforms and passthrough tracks to the entries.
   less than a passthrough length (130 m). Off the mainline a signal moves back until a locomotive length (25 m) is clear behind it.
 - Of two signals for one direction within 10 m, one is left out.
 
+## Clearance before a switch
+
+A signal stands at least `minJunctionClearance` (1.5 m) before the switch ahead of it, measured along the track. This counts
+from the single-track side as from a leg. Where a train needs more room to be clear of other tracks, the farther place wins.
+
 ## One signal on a stretch of track
 
 Inside and outside stations, a signal with another for the same direction behind it on the track is left out: no switch
@@ -116,6 +121,7 @@ all numbers are the defaults, and the mod's options and the log say why. In mult
 | `trainLength` | 300 | A block at least this long fits a train, which can stop before the next signal. |
 | `locoLength` | 25 | A yard block at least this long fits a locomotive. |
 | `minBlockLength` | 600 | The braking distance of a train. |
+| `minJunctionClearance` | 1.5 | The least distance along the track between a signal and the switch it stands before. |
 | `trainWidth` | 3.5 | The width of the room a train takes, loads included. |
 | `passthroughLength` | 130 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. Also the shortest named yard or passthrough segment signalled, and the track its signals need before them. |
 | `mastOffset` | 0.1 | From the side of a train to the near edge of a mast. |

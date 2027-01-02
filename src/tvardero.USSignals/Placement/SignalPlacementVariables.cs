@@ -15,6 +15,9 @@ internal sealed record SignalPlacementVariables
     /// <summary>The braking distance of a train.</summary>
     public double MinBlockLength { get; init; } = 600;
 
+    /// <summary>The least distance along the track between a signal and the switch ahead of it.</summary>
+    public double MinJunctionClearance { get; init; } = 1.5;
+
     /// <summary>The width of the room a train takes, loads included.</summary>
     public double TrainWidth { get; init; } = 3.5;
 

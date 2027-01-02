@@ -7,6 +7,8 @@
   "locoLength": 25,
   // The braking distance of a train.
   "minBlockLength": 600,
+  // The least distance along the track between a signal and the switch it stands before.
+  "minJunctionClearance": 1.5,
   // The width of the room a train takes, loads included.
   "trainWidth": 3.5,
   // A "--" track at least this long is a passthrough track, a shorter one is a piece of a ladder.

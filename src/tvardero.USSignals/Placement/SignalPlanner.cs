@@ -60,6 +60,9 @@ internal sealed record SignalPlan(List<PlannedSignal> Signals, List<SkippedSigna
 /// it leads to a dead end or trains run at medium speed or less up to the next signal.</item>
 /// </list>
 /// <para>
+/// A signal stands at least the minimal junction clearance before the switch ahead of it, from the toe as from a leg.
+/// </para>
+/// <para>
 /// Anywhere, a signal with another for the same direction behind it on the track, with no switch between and within the length
 /// its check looks at, is dropped.
 /// </para>
@@ -432,7 +435,26 @@ internal sealed class SignalPlanner
             }
         }
 
-        GoBack(first, node, 0, [], null, start);
+        GoBack(first, node, 0, [], null, Math.Max(start, _v.MinJunctionClearance - SwitchAhead(first, node)));
+    }
+
+    /// <summary>
+    /// How far past a node a train on this track comes to a switch: nothing if the node is one. Infinity if the track ends
+    /// first, and the minimal junction clearance or more if the switch is at least that far.
+    /// </summary>
+    private double SwitchAhead(int track, int node)
+    {
+        var seen = new HashSet<int> { track };
+        var (t, at, distance) = (track, node, 0.0);
+        while (_map.Touching(at).Count == 2 && distance < _v.MinJunctionClearance)
+        {
+            var next = _map.Touching(at).First(o => o != t);
+            if (!seen.Add(next)) break;
+            distance += _map.Length(next);
+            (t, at) = (next, _map.Other(next, at));
+        }
+
+        return _map.Touching(at).Count > 2 || distance >= _v.MinJunctionClearance ? distance : double.PositiveInfinity;
     }
 
     private void Drop(Point3 at, int track, string reason) => _dropped.Add(new SkippedSignal(at, _layout.Tracks[track].Name, reason));
