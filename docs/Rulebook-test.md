@@ -15,6 +15,7 @@ Find the next signal's aspect on the left and read across.
 | **Restricting** | <img src="images/lights_mast_Y_R.png" width="32" alt="lights_mast_Y_R"> Approach restricting, Y R | <img src="images/lights_mast_R_Y.png" width="32" alt="lights_mast_R_Y"> Diverging approach restricting, R Y |
 | **Approach** or approach restricting, intermediate signal | <img src="images/lights_mast_FY_R.png" width="32" alt="lights_mast_FY_R"> Advance approach, flashing Y, R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 | **Approach**, signal at a switch | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
+| **Approach restricting**, signal at a switch | <img src="images/lights_mast_FY_R.png" width="32" alt="lights_mast_FY_R"> Advance approach restricting, flashing Y, R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 | **Approach diverging** | <img src="images/lights_mast_FY_G.png" width="32" alt="lights_mast_FY_G"> Advance approach diverging, flashing Y, G | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 | **Any diverging aspect** | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G | <img src="images/lights_mast_Y_Y.png" width="32" alt="lights_mast_Y_Y"> Diverging approach diverging, Y Y |
 | **Clear** or any advance approach | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
@@ -29,7 +30,7 @@ restricting (R L) once you reserve it past an occupied block, if it is a signal 
 | **Stop**, or stop and proceed | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach, Y | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach, Y |
 | **Restricting** |  | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach restricting, Y |
 | **Approach** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach, flashing Y |
-| **Approach restricting** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach restricting, flashing Y |  |
+| **Approach restricting** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach restricting, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach restricting, flashing Y |
 | **Approach diverging** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach diverging, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach diverging, flashing Y |
 | **Any diverging aspect** |  | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G |
 | **Clear** or any advance approach | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G |
@@ -44,7 +45,7 @@ can show approach diverging has two heads: its lower head is red in the other as
 | **Stop** | <img src="images/lights_mast_Y_D.png" width="32" alt="lights_mast_Y_D"> Approach, Y |
 | **Restricting** | <img src="images/lights_mast_Y_D.png" width="32" alt="lights_mast_Y_D"> Approach restricting, Y |
 | **Any diverging aspect** | <img src="images/lights_mast_FY_D.png" width="32" alt="lights_mast_FY_D"> Approach diverging, flashing Y |
-| **Clear**, approach, approach diverging or any advance approach | <img src="images/lights_mast_G_D.png" width="32" alt="lights_mast_G_D"> Approach clear, G |
+| **Clear**, approach, approach diverging, approach restricting or any advance approach | <img src="images/lights_mast_G_D.png" width="32" alt="lights_mast_G_D"> Approach clear, G |
 
 ## Aspects and their lights
 
