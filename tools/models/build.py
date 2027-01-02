@@ -814,7 +814,7 @@ def red_lamp(p,y_back,z,r,L):
     p.cyl((0,yf,z),(0,y_back,z),r+.028,BLACK,seg=n)
     if p.q<2: p.cyl((0,yf+.002,z),(0,yf-.016,z),r+.016,BLACK,r2=r+.012,seg=n)      # bezel
     hood(p,0,yf,z,r+.022,L)
-    return (0,yf-.001,z)
+    return (0,yf-.017,z)                               # in front of the bezel, which is a solid disc
 def build_semaphore_lamp():
     """Stands in for a mast arm that would only ever show red. Origin = mount point, where the arm's pivot would be."""
     rl=SEMA[1]; y_back=-(MAST_R+.05)
@@ -852,7 +852,7 @@ def build_semaphore_dwarf(n,arms=1,plain=()):
         p.finish(f'Body_LOD{q}')
     for i,(z,tag,(lx,lz)) in enumerate(zip(heads,tags,lamps)):
         if i in plain:
-            lens(str(i+1),'R',(0,-.191,z),SEMA_DWARF[1]); continue
+            lens(str(i+1),'R',(0,-.207,z),SEMA_DWARF[1]); continue
         # Only the lowest head can show restricting, so the arm above it has no lunar roundel.
         own=DWARF_ASPECTS['3'] if tag in('Top','Middle') and 'Restricting' in aspects else aspects
         PIVOT=(0,ya,z); build_arm('Square',own,SEMA_DWARF,.72,tag); mounts([('Pivot'+('_'+tag if tag else ''),PIVOT)])
