@@ -147,7 +147,7 @@ public static class UsSignalPlacer
             var world = WorldTracks.Read();
             // Clients place with the host's numbers, whether or not they have its rulebook file.
             var variables = SignalPlacementText.Read(_settings.Shared.Placed) 
-                            ?? SignalPlacementFile.Read() with { Intermediates = Rulebooks.Get(_settings.Shared.Rulebook).HasAbs };
+                            ?? SignalPlacementFile.Read().For(Rulebooks.Get(_settings.Shared.Rulebook));
             // Clients place the same signals as the host, whichever of them has Passenger Jobs.
             var platforms = _settings.FollowingHost ? _settings.Shared.Platforms : PassengerJobs.Platforms(_logger);
             var plan = SignalPlanner.Plan(StationMap.Build(world.Layout, variables, platforms));

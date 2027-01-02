@@ -6,7 +6,7 @@ searchlight and semaphore signals. [B&O](Rulebook-BnO.md) and [PRR](Rulebook-PRR
 No build or programming is needed. A rulebook cannot add aspect names or heads.
 
 1. Open `Mods/tvardero.USSignals/Rulebooks` in the game's folder.
-2. Copy `test.json`, the file of `Default - route signalling`, to a new file, such as `my-rules.json`.
+2. Copy `Default-RouteSignalling.json`, the file of `Default - route signalling`, to a new file, such as `my-rules.json`.
 3. Change `name` in it. No two files may have the same name.
 4. Edit the rows.
 5. Restart the game, then select the rulebook in the mod's options (Ctrl+F10) and press Save.
@@ -106,6 +106,12 @@ speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then w
 }
 ```
 
+### Block signalling states
+
+`"absStates": 4`, next to `name`, gives four state block signalling, and 3, the default, three state. With four state the blocks
+between two intermediate signals may be [half as long](Signal-placement.md#blocks-distants-and-intermediate-signals), and
+`AdvanceApproach` warns one block earlier. It applies when a save is loaded.
+
 ### Models
 
 `controlPoint` holds `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2` and `dwarf3`, the number being the count of heads. At least one mast
@@ -114,7 +120,7 @@ and one dwarf are needed. `distant` and `abs` hold `mast1`, `mast2` and `mast3`.
 An `abs` set needs `Clear`, `Approach` and `StopAndProceed`. With `route` it may have
 `ApproachDiverging`, shown by the last intermediate signal before a diverging route; without it that signal shows approach. The
 names for `speed` are `ApproachLimited`, `ApproachMedium` and `ApproachSlow` in its place. With `route` it may also have
-`ApproachRestricting` and `AdvanceApproachRestricting`. With [four state block signalling](Signal-placement.md#placement-variables) an
+`ApproachRestricting` and `AdvanceApproachRestricting`. With [four state block signalling](#block-signalling-states) an
 `abs` signal also shows `AdvanceApproach`; a model without that row shows approach instead.
 
 `AdvanceApproachDiverging` is shown by a `controlPoint` or `abs` signal on a straight route whose next signal shows approach
@@ -171,8 +177,9 @@ If no model fits, the options and the log report the missing aspect set, and the
 while the route through it is reserved, if a model has a `Restricting` row (it is then built as the first one), and never
 anything better.
 
-Where signals stand is not part of a rulebook: see [placement variables](Signal-placement.md#placement-variables). A
-`signalPlacementVariables` object left in an older rulebook is ignored, with a warning in the log.
+Where signals stand is not part of a rulebook, apart from [`absStates`](#block-signalling-states): see
+[placement variables](Signal-placement.md#placement-variables). Of a `signalPlacementVariables` object left in an older rulebook
+only `absStates` is read, and the log warns about the rest.
 
 ## Errors
 

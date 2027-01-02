@@ -26,6 +26,10 @@ internal static class SignalPlacementFile
         Read();
     }
 
+    /// <summary>These numbers with what the rulebook decides of placement.</summary>
+    public static SignalPlacementVariables For(this SignalPlacementVariables variables, Rulebook rulebook) =>
+        variables with { Intermediates = rulebook.HasAbs, AbsStates = rulebook.AbsStates };
+
     /// <summary>The numbers of the file, with the default for each it lacks, and all defaults if it has an error.</summary>
     public static SignalPlacementVariables Read()
     {
@@ -59,7 +63,9 @@ internal static class SignalPlacementFile
     {
         var set = JObject.Parse(text);
         var properties = typeof(SignalPlacementVariables).GetProperties()
-                                                         .Where(p => p.CanWrite && p.Name != nameof(SignalPlacementVariables.Intermediates))
+                                                         .Where(p => p.CanWrite
+                                                                     && p.Name is not (nameof(SignalPlacementVariables.Intermediates)
+                                                                                       or nameof(SignalPlacementVariables.AbsStates)))
                                                          .ToDictionary(p => Key(p.Name));
         Rulebook.OnlyKeys(set, properties.Keys.Concat(SignalPlacementVariables.Retired).ToArray());
 
@@ -74,8 +80,6 @@ internal static class SignalPlacementFile
             if (number <= 0.0) throw Rulebook.Error(entry.Value, $"expected a {(whole ? "whole number" : "number")} above zero");
             property.SetValue(variables, Convert.ChangeType(number, property.PropertyType));
         }
-
-        if (variables.AbsStates is not (3 or 4)) throw Rulebook.Error(set, $"{Key(nameof(variables.AbsStates))} must be 3 or 4");
 
         return variables.MinDistantDistance <= variables.MaxDistantDistance
             ? variables

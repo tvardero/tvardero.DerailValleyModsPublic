@@ -74,7 +74,8 @@ A mast signal in a tunnel, front and side (the wall is a stand-in):
 
 A stretch of open line before a signal, up to the signal before it, a junction or a station, is divided into blocks for the
 trains running towards that signal. The first and the last block are at least `minBlockLength` (600 m) long. Those between are
-at least as long with three state block signalling (`absStates` 3), or half as long with four state (`absStates` 4). There are
+at least as long with three state block signalling, or half as long with four state (the rulebook's
+[`absStates`](Adding-a-rulebook.md#block-signalling-states)). There are
 as many blocks as fit.
 
 A line with signals for both directions is split at the same places for both: at each boundary the two signals, or distants,
@@ -119,6 +120,5 @@ all numbers are the defaults, and the mod's options and the log say why. In mult
 | `dwarfWidth` | 0.23 | The width of a dwarf. |
 | `maxDistantDistance` | 600 | How far before its signal a distant stands, if there is room. |
 | `minDistantDistance` | 200 | The closest a distant may be to its signal, and to any signal behind it. |
-| `absStates` | 4 | 3 or 4 state block signalling. |
 
 Names that earlier versions had, such as `signalOffset` or `trackClearance`, are accepted and do nothing.

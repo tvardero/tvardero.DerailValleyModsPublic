@@ -41,7 +41,7 @@ internal sealed record SignalPlacementVariables
 
     /// <summary>
     /// 3 or 4: how many states block signalling has. With 4, blocks between intermediate signals may be half a minimal block
-    /// long, and AdvanceApproach warns one block earlier.
+    /// long, and AdvanceApproach warns one block earlier. Set from the rulebook's "absStates".
     /// </summary>
     public int AbsStates { get; init; } = 3;
 
@@ -60,6 +60,6 @@ internal sealed record SignalPlacementVariables
         "signalOffset", "facingSwitchGap", "trailingSwitchGap", "signalSearchLength", "crossingReach", "sharedLeadLength",
         "yardLeadLength", "departureLeadLength", "runTrackLength", "sharedLeadTracks", "handThrownSwitches", "ladderReach",
         "trackClearance", "tightTrackClearance", "squeezedTrackClearance", "squeezedSignalOffset", "mastClearance",
-        "dwarfClearance", "mastExtraDistance", "distantSwitchGap",
+        "dwarfClearance", "mastExtraDistance", "distantSwitchGap", "absStates",
     ];
 }

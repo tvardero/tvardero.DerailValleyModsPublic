@@ -19,7 +19,5 @@
   "dwarfWidth": 0.23,
   // How far before its signal a distant stands if there is room, and the closest it may move to it.
   "maxDistantDistance": 600,
-  "minDistantDistance": 200,
-  // 3 or 4 state block signalling.
-  "absStates": 4
+  "minDistantDistance": 200
 }

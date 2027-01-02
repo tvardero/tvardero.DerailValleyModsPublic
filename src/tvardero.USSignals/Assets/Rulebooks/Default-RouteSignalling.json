@@ -2,6 +2,8 @@
   // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
   "name": "Default - route signalling",
   "signalType": "route",
+  // 3 or 4 state block signalling.
+  "absStates": 4,
   // A signal is built as the first mast or dwarf here that has every aspect it can show.
   "controlPoint": {
     "mast1": {

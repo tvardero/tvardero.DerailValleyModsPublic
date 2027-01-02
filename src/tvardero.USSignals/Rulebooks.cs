@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using tvardero.USSignals.Rendering;
 using UnityModManagerNet;
 
@@ -11,8 +12,14 @@ internal static class Rulebooks
 {
     public const string DEFAULT = "Default - route signalling";
 
-    /// <summary>The default rulebook's file, which kept its name so that an update overwrites it.</summary>
-    private const string DEFAULT_FILE = "test.json";
+    /// <summary>The default rulebook's file.</summary>
+    private const string DEFAULT_FILE = "Default-RouteSignalling.json";
+
+    /// <summary>
+    /// What that file was called up to 0.14.2. An update leaves it in the folder, where it is passed over as long as it has one
+    /// of the default rulebook's names.
+    /// </summary>
+    private const string OLD_DEFAULT_FILE = "test.json";
 
     /// <summary>What the default rulebook was called up to 0.14.0.</summary>
     private const string OLD_DEFAULT = "test";
@@ -75,7 +82,7 @@ internal static class Rulebooks
                     return $"Not added: {Path.GetFileName(target)} is already there with the rulebook \"{old}\". Rename your file.";
 
                 var other = Directory.GetFiles(Folder, "*.json")
-                    .FirstOrDefault(f => !Path.GetFullPath(f).Equals(target, StringComparison.OrdinalIgnoreCase) &&
+                    .FirstOrDefault(f => !Path.GetFullPath(f).Equals(target, StringComparison.OrdinalIgnoreCase) && !IsLeftover(f) &&
                                          name.Equals(NameIn(f), StringComparison.OrdinalIgnoreCase));
                 if (other != null) return $"Not added: {Path.GetFileName(other)} already has the name \"{name}\".";
 
@@ -116,6 +123,7 @@ internal static class Rulebooks
 
         // The mod's own file first, so that a copy of it which kept the name is the one reported.
         var files = (Directory.Exists(folder) ? Directory.GetFiles(folder, "*.json") : [])
+            .Where(file => !IsLeftover(file))
             .OrderBy(file => !IsDefault(file))
             .ThenBy(file => file, StringComparer.OrdinalIgnoreCase);
         var fromFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -140,13 +148,30 @@ internal static class Rulebooks
         {
             if (rulebook.Value.Warning() is { } warning) logger.Warning($"Rulebook {rulebook.Key}: {warning}");
             if (rulebook.Value.HasOldVariables)
-                logger.Warning($"Rulebook {rulebook.Key}: signalPlacementVariables is ignored, the numbers are in SignalPlacement.json.");
+                logger.Warning($"Rulebook {rulebook.Key}: signalPlacementVariables is ignored except absStates, the numbers are in SignalPlacement.json.");
         }
 
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
     private static bool IsDefault(string file) => Path.GetFileName(file).Equals(DEFAULT_FILE, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether this is the default rulebook's file of an older version.</summary>
+    private static bool IsLeftover(string file)
+    {
+        if (!Path.GetFileName(file).Equals(OLD_DEFAULT_FILE, StringComparison.OrdinalIgnoreCase)) return false;
+
+        try
+        {
+            var name = (string?)JObject.Parse(File.ReadAllText(file))["name"];
+            return DEFAULT.Equals(name, StringComparison.OrdinalIgnoreCase) || OLD_DEFAULT.Equals(name, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            // Not readable: it is reported like any other file.
+            return false;
+        }
+    }
 
     /// <summary>
     /// The name to keep for a saved choice: the default's old name becomes its new one, unless a file of the player's own has it.

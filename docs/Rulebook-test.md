@@ -1,6 +1,6 @@
 # Signals by the `Default - route signalling` rulebook
 
-`Default - route signalling` is the rulebook the mod ships with, in the file `test.json`. It decides the aspects of multi-chamber, searchlight and semaphore signals. What the
+`Default - route signalling` is the rulebook the mod ships with, in the file `Default-RouteSignalling.json`. It decides the aspects of multi-chamber, searchlight and semaphore signals. What the
 indications mean is in [Reading signals](Reading-signals.md).
 
 On two heads the top one stands for the straight route and the bottom one for the diverging route. Lights are listed from the

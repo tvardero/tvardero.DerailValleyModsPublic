@@ -33,6 +33,7 @@ internal sealed class Rulebook
     private const string SIGNAL_TYPE = "signalType";
     private const string NAME = "name";
     private const string VARIABLES = "signalPlacementVariables";
+    private const string ABS_STATES = "absStates";
     private const string CLEAR = "Clear";
     private const string APPROACH = "Approach";
     private const string STOP = "Stop";
@@ -93,6 +94,9 @@ internal sealed class Rulebook
     /// </summary>
     public bool HasOldVariables { get; private set; }
 
+    /// <summary>3 or 4: how many states block signalling has.</summary>
+    public int AbsStates { get; private set; } = 3;
+
     /// <summary>Whether distant signals are wanted: the file has their group.</summary>
     public bool HasDistant => _distants.Count > 0;
 
@@ -110,8 +114,16 @@ internal sealed class Rulebook
         var root = JObject.Parse(text);
         var rulebook = new Rulebook { Name = ReadName(root), Type = ReadType(root), _dots = prr };
 
-        OnlyKeys(root, NAME, SIGNAL_TYPE, VARIABLES, CONTROL_POINT, ABS, DISTANT);
-        rulebook.HasOldVariables = root[VARIABLES] != null;
+        OnlyKeys(root, NAME, SIGNAL_TYPE, ABS_STATES, VARIABLES, CONTROL_POINT, ABS, DISTANT);
+        // Up to 0.14.1 it was one of the placement variables, which is still read.
+        var old = root[VARIABLES] as JObject;
+        rulebook.HasOldVariables = root[VARIABLES] != null && (old == null || old.Properties().Any(p => p.Name != ABS_STATES));
+        if ((root[ABS_STATES] ?? old?[ABS_STATES]) is { } states)
+        {
+            rulebook.AbsStates = states.Type == JTokenType.Integer && (int)states is 3 or 4
+                ? (int)states
+                : throw Error(states, $"{ABS_STATES} must be 3 or 4");
+        }
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
         var sets = Object(root, CONTROL_POINT);

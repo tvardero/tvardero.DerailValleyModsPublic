@@ -43,5 +43,5 @@ signal: point at it to see its id. Attach these two files, both in `Mods/tvarder
 1. `SignalDump.json`, the signal placement. With the world loaded, open the mod's options (Ctrl+F10), tick "Debug" and press
    "Dump signal placement". This writes the file.
 2. The file of the rulebook you have selected, from the `Rulebooks` folder (Open folder in the options shows it). For
-   `Default - route signalling` that is `test.json`. With B&O or PRR signals, attach the files in `Rulebooks/BnOStyleHeads` or
+   `Default - route signalling` that is `Default-RouteSignalling.json`. With B&O or PRR signals, attach the files in `Rulebooks/BnOStyleHeads` or
    `Rulebooks/PRRStyleHeads` too. In multiplayer, attach the host's rulebook.
