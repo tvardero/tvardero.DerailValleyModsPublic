@@ -14,6 +14,9 @@ searchlight, colour position light (B&O), semaphore, position light (PRR) or col
 
 The options also select the [rulebook](Adding-a-rulebook.md), add one from a file and open the rulebooks folder.
 
+Where signals stand is set in a file of its own, not in the options: see
+[placement variables](Signal-placement.md#placement-variables).
+
 ## Signs
 
 Two signs are placed from the track layout. A yard limit sign stands on every line from the open line into a station with
@@ -24,8 +27,8 @@ before every dead end, just in front of its buffer stop where there is one, exce
 
 ## Multiplayer
 
-In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook, with its
-`signalPlacementVariables`, and signal styles apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
+In a game with the [Multiplayer](https://www.nexusmods.com/derailvalley/mods/1070) mod, the host's rulebook,
+[placement variables](Signal-placement.md#placement-variables) and signal styles apply to everyone. Players' own saved settings are left as they are. Only "Lamps cast light" is each
 player's own choice. A player who does not have the host's rulebook file sees `Default - route signalling` instead, with a note in the options.
 Rulebooks with the same name should be the same on every machine.
 

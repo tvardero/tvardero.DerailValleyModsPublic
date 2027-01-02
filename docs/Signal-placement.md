@@ -1,7 +1,7 @@
 # Where signals stand
 
-Signals are placed from the track when a world loads. The distances and lengths below are the defaults: a rulebook can
-change them with its [placement variables](Adding-a-rulebook.md#placement-variables).
+Signals are placed from the track when a world loads. The distances and lengths below are the defaults: you can
+change them with the [placement variables](#placement-variables).
 
 ## Station map
 
@@ -95,3 +95,30 @@ that station in hundreds of metres. `HB E 123` is 12.3 km from HB.
 - An intermediate signal is at stop and proceed while its block is occupied. You may pass it at restricted speed after stopping.
 - The two directions share the track. A train that last moved against a direction holds every signal behind it at stop.
 - A signal in front of a stretch with intermediate signals protects only the first block, so trains can follow each other.
+
+## Placement variables
+
+The numbers are in `SignalPlacement.json` in `Mods/tvardero.USSignals` in the game's folder, the same for every rulebook. The mod
+writes the file when it starts if it is not there, so an update keeps your numbers. Delete it to get the defaults back. `//`
+comments are allowed.
+
+Changes apply when a save is loaded. Lengths and distances are in metres, and every number must be above zero.
+`minDistantDistance` cannot be above `maxDistantDistance`. A missing name has its default. With a broken file or an unknown name
+all numbers are the defaults, and the mod's options and the log say why. In multiplayer the host's numbers apply.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `trainLength` | 300 | A block at least this long fits a train, which can stop before the next signal. |
+| `locoLength` | 25 | A yard block at least this long fits a locomotive. |
+| `minBlockLength` | 600 | The braking distance of a train. |
+| `trainWidth` | 3.5 | The width of the room a train takes, loads included. |
+| `passthroughLength` | 100 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. |
+| `mastOffset` | 0.1 | From the side of a train to the near edge of a mast. |
+| `dwarfOffset` | 0.1 | The same for a dwarf. |
+| `mastWidth` | 0.61 | The width of a mast with its head. |
+| `dwarfWidth` | 0.23 | The width of a dwarf. |
+| `maxDistantDistance` | 600 | How far before its signal a distant stands, if there is room. |
+| `minDistantDistance` | 200 | The closest a distant may be to its signal, and to any signal behind it. |
+| `absStates` | 4 | 3 or 4 state block signalling. |
+
+Names that earlier versions had, such as `signalOffset` or `trackClearance`, are accepted and do nothing.

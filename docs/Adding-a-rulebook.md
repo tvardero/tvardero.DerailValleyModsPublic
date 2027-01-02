@@ -23,9 +23,6 @@ A small but complete rulebook. `//` comments are allowed.
 {
   "name": "my-rules",
   "signalType": "route",
-  "signalPlacementVariables": {
-    "trainLength": 400
-  },
   "controlPoint": {
     "mast1": {
       "Stop": ["R"],
@@ -80,7 +77,6 @@ An unknown name anywhere in the file is an error.
 | `signalType` | Required. `route`, `none` or `speed`. |
 | `controlPoint` | Required. The signals at switches. |
 | `distant` | Optional. Without it there are no distant signals. |
-| `signalPlacementVariables` | Optional. [Where signals stand](#placement-variables). |
 | `abs` | Optional. Intermediate block signals. Without it there are none. |
 
 ### Signalling types
@@ -115,10 +111,11 @@ speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then w
 `controlPoint` holds `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2` and `dwarf3`, the number being the count of heads. At least one mast
 and one dwarf are needed. `distant` and `abs` hold `mast1`, `mast2` and `mast3`.
 
-An `abs` set needs `Clear`, `Approach` and `StopAndProceed`, and with `absStates` 4 `AdvanceApproach`. With `route` it may have
+An `abs` set needs `Clear`, `Approach` and `StopAndProceed`. With `route` it may have
 `ApproachDiverging`, shown by the last intermediate signal before a diverging route; without it that signal shows approach. The
 names for `speed` are `ApproachLimited`, `ApproachMedium` and `ApproachSlow` in its place. With `route` it may also have
-`ApproachRestricting` and `AdvanceApproachRestricting`.
+`ApproachRestricting` and `AdvanceApproachRestricting`. With [four state block signalling](Signal-placement.md#placement-variables) an
+`abs` signal also shows `AdvanceApproach`; a model without that row shows approach instead.
 
 `AdvanceApproachDiverging` is shown by a `controlPoint` or `abs` signal on a straight route whose next signal shows approach
 diverging. It is optional: without it the signal shows `Clear`.
@@ -173,34 +170,12 @@ If no model fits, the options and the log report the missing aspect set, and the
 while the route through it is reserved, if a model has a `Restricting` row (it is then built as the first one), and never
 anything better.
 
+Where signals stand is not part of a rulebook: see [placement variables](Signal-placement.md#placement-variables). A
+`signalPlacementVariables` object left in an older rulebook is ignored, with a warning in the log.
+
 ## Errors
 
 A file with an error is not used, and signals show `Default - route signalling`. The mod's options and the log give the line and the problem.
-
-## Placement variables
-
-Lengths and distances are in metres. A missing one has its default. Changes apply when a save is loaded. The rules they belong
-to are in [Where signals stand](Signal-placement.md).
-
-How these decide blocks, distants and intermediate signals is in
-[Where signals stand](Signal-placement.md#blocks-distants-and-intermediate-signals).
-
-| Name | Default | Meaning |
-|---|---|---|
-| `trainLength` | 300 | A block at least this long fits a train, which can stop before the next signal. |
-| `locoLength` | 25 | A yard block at least this long fits a locomotive. |
-| `minBlockLength` | 600 | The braking distance of a train. |
-| `trainWidth` | 3.5 | The width of the room a train takes, loads included. |
-| `passthroughLength` | 100 | A "--" track shorter than this is a piece of a ladder, not a passthrough track. |
-| `mastOffset` | 0.1 | From the side of a train to the near edge of a mast. |
-| `dwarfOffset` | 0.1 | The same for a dwarf. |
-| `mastWidth` | 0.61 | The width of a mast with its head. |
-| `dwarfWidth` | 0.23 | The width of a dwarf. |
-| `maxDistantDistance` | 600 | How far before its signal a distant stands, if there is room. |
-| `minDistantDistance` | 200 | The closest a distant may be to its signal, and to any signal behind it. |
-| `absStates` | 3 | 3 or 4 state block signalling. |
-
-Names that earlier versions had, such as `signalOffset` or `trackClearance`, are accepted and do nothing.
 
 ## B&O and PRR files
 
