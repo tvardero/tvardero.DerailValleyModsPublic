@@ -23,7 +23,8 @@ Where signals stand is set in a file of its own, not in the options: see
 ## Signs
 
 Two signs are placed from the track layout. A yard limit sign stands on every line from the open line into a station with
-yards, beside the entry signal, or before the first switch where there is none. It is lettered on both sides. A track end sign stands in the middle of the track
+yards, beside the entry signal, or before the first switch where there is none. Its other side, which faces the yard, reads END YARD. A track
+end sign stands in the middle of the track
 before every dead end, just in front of its buffer stop where there is one, except at the far ends of turntable stalls.
 
 <img src="images/render_signs.png" width="500" alt="Yard limit and track end signs">
