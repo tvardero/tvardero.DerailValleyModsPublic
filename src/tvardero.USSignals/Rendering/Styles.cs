@@ -339,9 +339,9 @@ internal sealed class MultiChamberStyle : SignalStyle
     public MultiChamberStyle(bool dwarf, bool hung, string[] colours, ModelLibrary models, GameGlare glare, Transform root)
         : base(models, glare, root)
     {
-        if (hung && colours.Length > 2)
+        if ((dwarf || hung) && colours.Length > 2)
         {
-            StackDwarfUnits(colours);
+            StackDwarfUnits(colours, hung);
             return;
         }
 
@@ -369,17 +369,28 @@ internal sealed class MultiChamberStyle : SignalStyle
     // As tools/models/build.py makes the dwarf units.
     private const float UNIT_PITCH = 0.254f;
     public const float UNIT_GAP = 0.127f;
+    private const float BASE_HEIGHT = 0.1016f; // the short pole of a dwarf on the ground
 
-    /// <summary>A dwarf of three heads, put together from single units.</summary>
-    private void StackDwarfUnits(string[] colours)
+    /// <summary>
+    /// A dwarf of three heads, put together from single units. On the ground it stands on a foundation, hung it has a stem below
+    /// the lowest unit too.
+    /// </summary>
+    private void StackDwarfUnits(string[] colours, bool hung)
     {
         var heights = new float[colours.Length];
         var at = 0f;
+        if (!hung)
+        {
+            Spawn("Base_Dwarf");
+            at = BASE_HEIGHT;
+        }
+
         for (var i = colours.Length - 1; i >= 0; i--)
         {
-            Spawn("Tunnel_DwarfStem", Vector3.up * at);
+            var gap = hung || i < colours.Length - 1 ? UNIT_GAP : 0f;
+            if (gap > 0f) SpawnDwarf("DwarfStem", hung, Vector3.up * at);
             var half = colours[i].Length * UNIT_PITCH / 2f;
-            heights[i] = at + UNIT_GAP + half;
+            heights[i] = at + gap + half;
             at = heights[i] + half;
         }
 
@@ -387,7 +398,7 @@ internal sealed class MultiChamberStyle : SignalStyle
         for (var i = 0; i < colours.Length; i++)
         {
             var names = ModelColours[colours[i].Length - 1].Select(c => $"Lens_Top_{Colour(c)}").ToArray();
-            AddHead(Spawn($"Tunnel_DwarfHead_{colours[i].Length}", Vector3.up * heights[i]), names, colours[i]);
+            AddHead(SpawnDwarf($"DwarfHead_{colours[i].Length}", hung, Vector3.up * heights[i]), names, colours[i]);
         }
     }
 

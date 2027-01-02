@@ -117,14 +117,14 @@ for top in (1, 2, 3, 4):
 
 # Searchlight.
 export('Searchlight_Head', build.build_searchlight)
-for n in (1, 2):
+for n in (1, 2, 3):
     export(f'Searchlight_Dwarf{n}', build.build_searchlight_dwarf, n)
 
-# Dwarfs of three heads, which only tunnel masts have. The multi-chamber one is stacked by the mod.
+# Multi-chamber dwarfs of three heads are stacked by the mod.
 for n, colours in enumerate(('R', 'YR', 'GYR', 'GYRL'), 1):
-    export(f'Tunnel_DwarfHead_{n}', build.build_dwarf_head, colours)
-export('Tunnel_DwarfStem', build.build_dwarf_stem)
-export('Tunnel_Searchlight_Dwarf3', build.build_searchlight_dwarf, 3)
+    export(f'DwarfHead_{n}', build.build_dwarf_head, colours)
+export('DwarfStem', build.build_dwarf_stem)
+export('Base_Dwarf', build.build_dwarf_base)
 # PRR tunnel heads are the mast's, made small.
 PRR_TUNNEL = .6  # as Rendering/Styles.cs has it
 export('Tunnel_PRR_Head_Top', build.build_prr_head, False, scale=PRR_TUNNEL)
@@ -132,7 +132,7 @@ export('Tunnel_PRR_Head_Bottom', build.build_prr_head, True, scale=PRR_TUNNEL)
 export('Tunnel_PRR_Lamp_Dwarf', build.build_prr_lamp, 'Mast', scale=PRR_TUNNEL)
 for kinds in ('AAA', 'AAR', 'ARA', 'ARR', 'RAA', 'RAR', 'RRA', 'RRR'):  # A an arm, R a plain red lamp, from the top
     plain = tuple(i for i, head in enumerate(kinds) if head == 'R')
-    export('Tunnel_Semaphore_Dwarf3' + (f'_{kinds}' if plain else ''), build.build_semaphore_dwarf, '3', 3, plain, without='Arm')
+    export('Semaphore_Dwarf3' + (f'_{kinds}' if plain else ''), build.build_semaphore_dwarf, '3', 3, plain, without='Arm')
 
 # Tunnel wall bracket.
 for name, piece in (('Beam', build.wall_beam), ('Plate', build.wall_plate), ('Gusset', build.wall_gusset),

@@ -273,6 +273,15 @@ def build_dwarf(heads):
         for h,c,t in zip(heads,reversed(pos),tags): head(p,L,c,DW,h,t,yb)
         p.finish(f'Body_LOD{q}')
     for x in L: lens(*x)
+def build_dwarf_base():
+    """What a dwarf of stacked units stands on: the foundation and short pole of build_dwarf."""
+    b=FOUND_TOP; ped=4*IN
+    for q in(0,1,2):
+        p=Part(q); foundation(p,.24); p.box(-.14,.14,-.14,.14,b,b+.02,STEEL)
+        anchors(q,.11,b+.02)
+        p.cyl((0,0,b+.01),(0,0,b+ped),.075,STEEL,r2=.065)
+        if q<2: p.cyl((0,0,b+ped-.02),(0,0,b+ped),.095,STEEL)
+        p.finish(f'Body_LOD{q}')
 def build_plate():
     """Blank number plate for intermediate signals; the number can be put on in game."""
     for q in(0,1,2):
@@ -437,8 +446,8 @@ def build_marker_plate(kind):
         p.finish(f'Body_LOD{q}',sign_mats())
 
 # ---- searchlight style: one lens per head, the colour is changed in game ----
-# Tunnel walls hang masts of three heads as dwarfs of three heads. The mod stacks those of the unit heads and stems, so
-# that not every mix of chamber counts needs a model of its own.
+# The mod stacks dwarfs of three heads, and of tunnel masts of three heads, from unit heads and stems, so that not every
+# mix of chamber counts needs a model of its own.
 def build_dwarf_head(cols):
     """One dwarf unit. Origin = its centre, on the post's axis."""
     for q in(0,1,2):

@@ -146,6 +146,8 @@ internal static class Rulebooks
         Prr[type] = LoadOwn(folder, $"PRRStyleHeads-{type}Signalling.json", "PRR", text =>
         {
             var rulebook = Rulebook.Parse(text);
+            if (rulebook.Models(SignalGroup.ControlPoint).Contains(SignalType.Dwarf3))
+                throw new FormatException("PRR signals have no dwarf3.");
             return rulebook.Type == type
                 ? rulebook
                 : throw new FormatException($"This file is for the signalType \"{type.ToString().ToLowerInvariant()}\".");

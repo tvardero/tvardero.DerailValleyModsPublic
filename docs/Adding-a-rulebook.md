@@ -112,7 +112,7 @@ speed at this signal (nothing for normal, `Limited`, `Medium` or `Slow`), then w
 
 ### Models
 
-`controlPoint` holds `mast1`, `mast2`, `mast3`, `dwarf1` and `dwarf2`, the number being the count of heads. At least one mast
+`controlPoint` holds `mast1`, `mast2`, `mast3`, `dwarf1`, `dwarf2` and `dwarf3`, the number being the count of heads. At least one mast
 and one dwarf are needed. `distant` and `abs` hold `mast1`, `mast2` and `mast3`.
 
 An `abs` set needs `Clear`, `Approach` and `StopAndProceed`, and with `absStates` 4 `AdvanceApproach`. With `route` it may have
@@ -197,7 +197,7 @@ in the options: the `signalType` of the selected rulebook picks one. To change t
 A file with an error is replaced by the built-in one, and the options say where the error is.
 
 PRR files are written like any rulebook and may give any head any light. Their models are `mast1`, `mast2`, `dwarf1` (the small
-"pot" dwarf) and `dwarf2` (two sets of lamps on a backboard). There is no `mast3` in them now, but one would work. On a head, `R` is the level lamps (on a lower head the centre lamp alone, which the shipped sets do not use), `Y` the "/" lamps,
+"pot" dwarf) and `dwarf2` (two sets of lamps on a backboard). There is no `mast3` in them now, but one would work; `dwarf3` is not allowed. On a head, `R` is the level lamps (on a lower head the centre lamp alone, which the shipped sets do not use), `Y` the "/" lamps,
 `G` the upright ones and `L` the "\\" ones.
 
 B&O files have one `mast` and one `dwarf` set, and a `distant` one with `mast`. Every row of the signalling type is required. A

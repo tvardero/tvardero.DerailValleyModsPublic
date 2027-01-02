@@ -76,7 +76,7 @@ class Icon:
 def lights():
     """Multi-chamber and searchlight signals: one circle per head, each touching the next. Yields the name and picture of each layer, and how to save
     it."""
-    for kind, count in (('mast', 1), ('mast', 2), ('mast', 3), ('dwarf', 1), ('dwarf', 2)):
+    for kind, count in (('mast', 1), ('mast', 2), ('mast', 3), ('dwarf', 1), ('dwarf', 2), ('dwarf', 3)):
         dwarf = kind == 'dwarf'
         r, top, pitch = (23, 36, 43) if dwarf else (26, 36, 49)
         lowest = top + (count - 1) * pitch
@@ -86,7 +86,7 @@ def lights():
             icon.lamp(64, top + i * pitch, r, 'O')
         yield f'lights_{kind}_base_{count}', icon, {}
 
-    for kind, count in (('mast', 3), ('dwarf', 2)):
+    for kind, count in (('mast', 3), ('dwarf', 3)):
         r, top, pitch = (23, 36, 43) if kind == 'dwarf' else (26, 36, 49)
         for i, state in product(range(count), STATES):
             if state == 'O':
@@ -109,7 +109,7 @@ def semaphore():
     level for red, half raised for yellow, upright for green, dropped for lunar. The arms and the lamps are layers of their own,
     so that no arm lies over a lamp."""
     length = 44
-    for kind, count_most in (('mast', 3), ('dwarf', 2)):
+    for kind, count_most in (('mast', 3), ('dwarf', 3)):
         dwarf = kind == 'dwarf'
         # The radius of a lamp, which is also the width of an arm, and where the heads are.
         r, top, pitch = (23, 60, 58) if dwarf else (26, 60, 71)

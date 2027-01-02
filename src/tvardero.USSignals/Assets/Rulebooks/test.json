@@ -67,6 +67,18 @@
       "DivergingApproach": ["R", "Y"],
       "DivergingApproachDiverging": ["Y", "Y"],
       "Restricting": ["R", "L"]
+    },
+    // The same lights as mast3. The dwarf2 above has every aspect, so this one is only built where a rulebook puts it first.
+    "dwarf3": {
+      "Stop": ["R", "R", "R"],
+      "Clear": ["G", "R", "R"],
+      "AdvanceApproach": ["FG", "R", "R"],
+      "Approach": ["Y", "R", "R"],
+      "ApproachDiverging": ["Y", "G", "R"],
+      "DivergingClear": ["R", "G", "R"],
+      "DivergingApproach": ["R", "Y", "R"],
+      "DivergingApproachDiverging": ["R", "G", "G"],
+      "Restricting": ["R", "R", "L"]
     }
   },
   // Intermediate block signals, on stretches of open line long enough for three blocks or more. Without this group there are none.
