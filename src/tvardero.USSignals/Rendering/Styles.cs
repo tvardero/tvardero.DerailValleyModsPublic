@@ -9,6 +9,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 {
     private const float FLASH_HALF_PERIOD = 0.5f;
 
+    // How much tools/models/build.py has raised every mast. Number plates and tunnel signals did not go up with them.
+    private const float MAST_RAISE = 0.3f;
+
     protected readonly ModelLibrary Models = models;
     protected readonly GameGlare Glare = glare;
     protected readonly Transform Root = root;
@@ -171,7 +174,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     }
 
     /// <summary>Where the number plate goes.</summary>
-    protected virtual Vector3? NumberMount => MarkerMount;
+    protected virtual Vector3? NumberMount => _hung || MarkerMount is not { } mount ? MarkerMount : mount + Vector3.down * MAST_RAISE;
 
     /// <summary>Whether a hung signal clamps to the post of its bracket, rather than stands on its shelf.</summary>
     protected virtual bool Clamped => false;
@@ -221,7 +224,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     {
         if (!_hung) return null;
 
-        var height = MastMiddle() / 2f;
+        var height = (MastMiddle() - MAST_RAISE) / 2f;
         Root.localPosition += Vector3.up * (height - _extent.center.y);
 
         var group = GroupOf(_reach);
@@ -887,7 +890,7 @@ internal sealed class SemaphoreStyle : SignalStyle
 
     // A mast's number plate is far below its marker mount, which is up at the arms.
     protected override Vector3? NumberMount =>
-        !Hung && !Dwarf && MarkerMount is { } mount ? new Vector3(mount.x, PLATE_HEIGHT, mount.z) : MarkerMount;
+        !Hung && !Dwarf && MarkerMount is { } mount ? new Vector3(mount.x, PLATE_HEIGHT, mount.z) : base.NumberMount;
 
     // There is no case to strap: in a tunnel the heads clamp to the post itself.
     protected override bool Clamped => true;

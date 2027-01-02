@@ -9,11 +9,12 @@ IN=.0254
 HI=dict(lens=8.375*IN/2, pitch=11*IN, w=11*IN, d=8*IN, bg=12*IN, hood=14*IN, lens_scale=.784)      # high head
 DW=dict(lens=6.375*IN/2, pitch=10*IN, w=9*IN,  d=8*IN, bg=0,     hood=6.5*IN, lens_scale=.7)     # dwarf unit 10x9x8 in
 MAST_R=5.563*IN/2                 # 5 in pipe
-HEAD_Z=[15*.3048-.2, 10*.3048-.2] # one head: centre 15 ft over rail. Several: lowest 10 ft. Both 20 cm shorter from in game feedback
+MAST_RAISE=.3                     # every mast is this much taller, from in game feedback, as Rendering/Styles.cs has it
+HEAD_Z=[15*.3048-.2+MAST_RAISE, 10*.3048-.2+MAST_RAISE] # one head: centre 15 ft over rail. Several: lowest 10 ft. Both 20 cm shorter from in game feedback
 HEAD_STEP=5*.3048                 # spacing of head centres on one mast
 MARKER_DROP=.95                   # marker mount under the lowest head centre
 MAST_OVER=.75                     # mast above the top head centre, so the pointed cap shows
-SEMA_Z=7.6                        # upper semaphore arm pivot
+SEMA_Z=7.6+MAST_RAISE             # upper semaphore arm pivot
 SEMA_STEP=2.0                     # between the two arm pivots
 FOUND_TOP,FOUND_BOT=0,-2.0        # 2 m, entirely below the origin, for unknown terrain
 # ------------------------------------------------------------------------
