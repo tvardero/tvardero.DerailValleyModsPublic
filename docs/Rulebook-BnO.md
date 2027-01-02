@@ -4,59 +4,51 @@ The main head shows a pair of lamps, whose colour and angle give the basic aspec
 "\\". Small marker lamps above and below the head tell the rest. A marker above means the route here is straight, one below
 means it is diverging. What the indications mean is in [Reading signals](Reading-signals.md).
 
-A signal only has the marker lamps its own routes need, so it may have fewer than in these pictures. Only advance approach flashes.
+A signal only has the marker lamps its own routes need, so it may have fewer than in these pictures.
 
-B&O signals do not take their lights from the rulebook selected in the options. Its `signalType` only picks one of the two sets
-below.
+B&O signals do not take their lights from the rulebook selected in the options. Its `signalType` only picks one of their own two
+sets. The charts show the set for `route` rulebooks, such as `Default - route signalling`.
 
-## Route signalling
+## Aspect chart
 
-The set used with `Default - route signalling` and other `route` rulebooks.
+### Control points, at switches
 
-| Indication | Lit | Mast | Dwarf |
-|---|---|---|---|
-| Stop | red pair | <img src="images/bno_mast_R_0.png" width="48" alt="bno_mast_R_0"> | <img src="images/bno_dwarf_R_0.png" width="48" alt="bno_dwarf_R_0"> |
-| Clear | green pair, top middle | <img src="images/bno_mast_G_TM.png" width="48" alt="bno_mast_G_TM"> | <img src="images/bno_dwarf_G_TM.png" width="48" alt="bno_dwarf_G_TM"> |
-| Advance approach | flashing green pair, top middle | <img src="images/bno_mast_FG_TM.png" width="48" alt="bno_mast_FG_TM"> | <img src="images/bno_dwarf_FG_TM.png" width="48" alt="bno_dwarf_FG_TM"> |
-| Approach | yellow pair, top middle | <img src="images/bno_mast_Y_TM.png" width="48" alt="bno_mast_Y_TM"> | <img src="images/bno_dwarf_Y_TM.png" width="48" alt="bno_dwarf_Y_TM"> |
-| Approach diverging | green pair, top left | <img src="images/bno_mast_G_TL.png" width="48" alt="bno_mast_G_TL"> | <img src="images/bno_dwarf_G_TL.png" width="48" alt="bno_dwarf_G_TL"> |
-| Diverging clear | green pair, bottom middle | <img src="images/bno_mast_G_BM.png" width="48" alt="bno_mast_G_BM"> | <img src="images/bno_dwarf_G_BM.png" width="48" alt="bno_dwarf_G_BM"> |
-| Diverging approach | yellow pair, bottom middle | <img src="images/bno_mast_Y_BM.png" width="48" alt="bno_mast_Y_BM"> | <img src="images/bno_dwarf_Y_BM.png" width="48" alt="bno_dwarf_Y_BM"> |
-| Diverging approach diverging | green pair, bottom left | <img src="images/bno_mast_G_BL.png" width="48" alt="bno_mast_G_BL"> | <img src="images/bno_dwarf_G_BL.png" width="48" alt="bno_dwarf_G_BL"> |
-| Restricting | lunar pair | <img src="images/bno_mast_L_0.png" width="48" alt="bno_mast_L_0"> | <img src="images/bno_dwarf_L_0.png" width="48" alt="bno_dwarf_L_0"> |
-
-There are no rows for the other warnings: approach restricting shows as approach, diverging approach restricting as diverging
-approach, and advance approach diverging and advance approach restricting as clear.
-
-## Signalling type "none"
-
-Used with a rulebook of `signalType` `none`: the route is not told.
-
-| Indication | Lit | Mast | Dwarf |
-|---|---|---|---|
-| Stop | red pair | <img src="images/bno_mast_R_0.png" width="48" alt="bno_mast_R_0"> | <img src="images/bno_dwarf_R_0.png" width="48" alt="bno_dwarf_R_0"> |
-| Clear | green pair, top middle | <img src="images/bno_mast_G_TM.png" width="48" alt="bno_mast_G_TM"> | <img src="images/bno_dwarf_G_TM.png" width="48" alt="bno_dwarf_G_TM"> |
-| Advance approach | flashing green pair, top middle | <img src="images/bno_mast_FG_TM.png" width="48" alt="bno_mast_FG_TM"> | <img src="images/bno_dwarf_FG_TM.png" width="48" alt="bno_dwarf_FG_TM"> |
-| Approach | yellow pair, top middle | <img src="images/bno_mast_Y_TM.png" width="48" alt="bno_mast_Y_TM"> | <img src="images/bno_dwarf_Y_TM.png" width="48" alt="bno_dwarf_Y_TM"> |
-| Restricting | lunar pair | <img src="images/bno_mast_L_0.png" width="48" alt="bno_mast_L_0"> | <img src="images/bno_dwarf_L_0.png" width="48" alt="bno_dwarf_L_0"> |
-
-## Intermediate signals
-
-Masts only, with a number plate that the pictures leave out.
-
-| Indication | Lit | Mast |
+| Next signal | Current is clear | Current is diverging |
 |---|---|---|
-| Stop and proceed | red pair | <img src="images/bno_mast_R_0_top.png" width="48" alt="bno_mast_R_0_top"> |
-| Clear | green pair, top middle | <img src="images/bno_mast_G_TM_top.png" width="48" alt="bno_mast_G_TM_top"> |
-| Advance approach | flashing green pair, top middle | <img src="images/bno_mast_FG_TM_top.png" width="48" alt="bno_mast_FG_TM_top"> |
-| Approach diverging (route only) | green pair, top left | <img src="images/bno_mast_G_TL_top.png" width="48" alt="bno_mast_G_TL_top"> |
-| Approach | yellow pair, top middle | <img src="images/bno_mast_Y_TM_top.png" width="48" alt="bno_mast_Y_TM_top"> |
+| **Clear** | <img src="images/bno_mast_G_TM.png" width="48" alt="Clear, mast"> <img src="images/bno_dwarf_G_TM.png" width="48" alt="Clear, dwarf"><br>Clear | <img src="images/bno_mast_G_BM.png" width="48" alt="Diverging clear, mast"> <img src="images/bno_dwarf_G_BM.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
+| **Approach diverging** | Uses "Clear" | <img src="images/bno_mast_G_BM.png" width="48" alt="Diverging clear, mast"> <img src="images/bno_dwarf_G_BM.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
+| **Approach restricting** | Uses "Clear" | Uses "Diverging clear" |
+| **Approach** | <img src="images/bno_mast_G_TM.png" width="48" alt="Clear, mast"> <img src="images/bno_dwarf_G_TM.png" width="48" alt="Clear, dwarf"><br>Clear | <img src="images/bno_mast_G_BM.png" width="48" alt="Diverging clear, mast"> <img src="images/bno_dwarf_G_BM.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
+| **Diverging** | <img src="images/bno_mast_G_TL.png" width="48" alt="Approach diverging, mast"> <img src="images/bno_dwarf_G_TL.png" width="48" alt="Approach diverging, dwarf"><br>Approach diverging | <img src="images/bno_mast_G_BL.png" width="48" alt="Diverging approach diverging, mast"> <img src="images/bno_dwarf_G_BL.png" width="48" alt="Diverging approach diverging, dwarf"><br>Diverging approach diverging |
+| **Restricting** | <img src="images/bno_mast_Y_TM.png" width="48" alt="Approach, mast"> <img src="images/bno_dwarf_Y_TM.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/bno_mast_Y_BM.png" width="48" alt="Diverging approach, mast"> <img src="images/bno_dwarf_Y_BM.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
+| **Stop** | <img src="images/bno_mast_Y_TM.png" width="48" alt="Approach, mast"> <img src="images/bno_dwarf_Y_TM.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/bno_mast_Y_BM.png" width="48" alt="Diverging approach, mast"> <img src="images/bno_dwarf_Y_BM.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
 
-## Distant signals
+<table>
+<tr>
+<td align="center"><img src="images/bno_mast_L_0.png" width="48" alt="Restricting, mast"> <img src="images/bno_dwarf_L_0.png" width="48" alt="Restricting, dwarf"><br>Restricting</td>
+</tr>
+</table>
 
-| Indication | Lit | Mast |
-|---|---|---|
-| Approach clear | green pair, top middle | <img src="images/bno_mast_G_TM_top_D.png" width="48" alt="bno_mast_G_TM_top_D"> |
-| Approach diverging (route only) | green pair, top left | <img src="images/bno_mast_G_TL_top_D.png" width="48" alt="bno_mast_G_TL_top_D"> |
-| Approach restricting | yellow pair, top middle | <img src="images/bno_mast_Y_TM_top_D.png" width="48" alt="bno_mast_Y_TM_top_D"> |
-| Approach | yellow pair, top middle | <img src="images/bno_mast_Y_TM_top_D.png" width="48" alt="bno_mast_Y_TM_top_D"> |
+### ABS signals, not at switches
+
+<table>
+<tr>
+<td align="center"><img src="images/bno_mast_G_TM_top.png" width="48" alt="Clear"><br>Clear</td>
+<td align="center"><img src="images/bno_mast_FG_TM_top.png" width="48" alt="Advance approach"><br>Advance approach</td>
+<td align="center"><img src="images/bno_mast_G_TL_top.png" width="48" alt="Approach diverging"><br>Approach diverging</td>
+<td align="center"><img src="images/bno_mast_Y_TM_top.png" width="48" alt="Approach"><br>Approach</td>
+<td align="center"><img src="images/bno_mast_R_0_top.png" width="48" alt="Stop and proceed"><br>Stop and proceed</td>
+</tr>
+</table>
+
+### Distant signals
+
+| Next signal | Distant shows |
+|---|---|
+| **Clear** | <img src="images/bno_mast_G_TM_top_D.png" width="48" alt="Approach clear"><br>Approach clear |
+| **Approach diverging** | <img src="images/bno_mast_G_TM_top_D.png" width="48" alt="Approach clear"><br>Approach clear |
+| **Approach restricting** | Uses "Approach clear" |
+| **Approach** | <img src="images/bno_mast_G_TM_top_D.png" width="48" alt="Approach clear"><br>Approach clear |
+| **Diverging** | <img src="images/bno_mast_G_TL_top_D.png" width="48" alt="Approach diverging"><br>Approach diverging |
+| **Restricting** | <img src="images/bno_mast_Y_TM_top_D.png" width="48" alt="Approach"><br>Approach |
+| **Stop** | <img src="images/bno_mast_Y_TM_top_D.png" width="48" alt="Approach"><br>Approach |
