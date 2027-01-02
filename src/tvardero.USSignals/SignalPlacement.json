@@ -1,0 +1,25 @@
+// Where signals stand, for every rulebook. Lengths and distances are in metres. Read when a save is loaded.
+// An update of the mod leaves this file as it is. Delete it to get the defaults back.
+{
+  // A block at least this long fits a train, which can stop before the next signal.
+  "trainLength": 300,
+  // A yard block at least this long fits a locomotive.
+  "locoLength": 25,
+  // The braking distance of a train.
+  "minBlockLength": 600,
+  // The width of the room a train takes, loads included.
+  "trainWidth": 3.5,
+  // A "--" track at least this long is a passthrough track, a shorter one is a piece of a ladder.
+  "passthroughLength": 100,
+  // From the side of a train to the near edge of a mast or a dwarf.
+  "mastOffset": 0.1,
+  "dwarfOffset": 0.1,
+  // The width of a mast with its head, and of a dwarf.
+  "mastWidth": 0.61,
+  "dwarfWidth": 0.23,
+  // How far before its signal a distant stands if there is room, and the closest it may move to it.
+  "maxDistantDistance": 600,
+  "minDistantDistance": 200,
+  // 3 or 4 state block signalling.
+  "absStates": 4
+}

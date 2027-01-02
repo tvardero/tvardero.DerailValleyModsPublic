@@ -45,14 +45,14 @@ public class Settings : UnityModManager.ModSettings
     /// <summary>The platforms of Passenger Jobs the loaded world's signals were placed with, if we placed them.</summary>
     internal string PlacedPlatforms = "";
 
-    /// <summary>The same for the variables of the rulebook.</summary>
+    /// <summary>The same for the placement variables.</summary>
     internal string PlacedVariables = "";
 
     /// <summary>Whether a multiplayer host's settings are in use.</summary>
     internal bool FollowingHost => _host != null;
 
     /// <summary>
-    /// What a client of ours should use. It places its own signals, so it needs the platforms and rulebook variables ours
+    /// What a client of ours should use. It places its own signals, so it needs the platforms and placement variables ours
     /// were placed with, not ones changed since, or ones of its own.
     /// </summary>
     public SharedSettings ForClients => Own with { Platforms = PlacedPlatforms, Placed = PlacedVariables };
@@ -101,7 +101,7 @@ public class Settings : UnityModManager.ModSettings
         GUI.enabled = true;
 
         Spotlights = GUILayout.Toggle(Spotlights, "Lamps cast light");
-        GUILayout.Label("Signal looks change when you press Save. A rulebook's distances apply when a save is loaded.");
+        GUILayout.Label("Signal looks change when you press Save. Which signals a rulebook places applies when a save is loaded.");
         if (status.Length > 0) GUILayout.Label(status);
         foreach (var error in SignalStyle.Errors) GUILayout.Label(error);
 

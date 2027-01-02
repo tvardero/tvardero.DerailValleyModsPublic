@@ -43,6 +43,8 @@
 
     <ItemGroup>
         <EmbeddedResource Include="Assets/Rulebooks/**/*.json" LogicalName="%(Filename).json"/>
+        <!-- Not among the Assets: the mod writes it where it is missing, so that an update never overwrites a player's numbers. -->
+        <EmbeddedResource Include="SignalPlacement.json" LogicalName="SignalPlacement.json"/>
     </ItemGroup>
 
     <ItemGroup>

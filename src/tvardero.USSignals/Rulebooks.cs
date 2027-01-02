@@ -139,6 +139,8 @@ internal static class Rulebooks
         foreach (var rulebook in Loaded)
         {
             if (rulebook.Value.Warning() is { } warning) logger.Warning($"Rulebook {rulebook.Key}: {warning}");
+            if (rulebook.Value.HasOldVariables)
+                logger.Warning($"Rulebook {rulebook.Key}: signalPlacementVariables is ignored, the numbers are in SignalPlacement.json.");
         }
 
         Names = Loaded.Keys.Union(Broken.Keys, StringComparer.OrdinalIgnoreCase).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();

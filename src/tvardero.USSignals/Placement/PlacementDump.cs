@@ -14,7 +14,13 @@ internal static class PlacementDump
     public static string ToJson(SignalPlan plan, Func<int, string?> gameName)
     {
         var layout = plan.Map.Layout;
-        var json = new StringBuilder("{\n\"signals\": [\n");
+        // The numbers the signals were placed with, which for a multiplayer client are the host's.
+        var variables = typeof(SignalPlacementVariables)
+            .GetProperties()
+            .Where(v => v.CanWrite)
+            .Select(v => $"{Quote(char.ToLowerInvariant(v.Name[0]) + v.Name.Substring(1))}: "
+                         + Convert.ToString(v.GetValue(plan.Map.Variables), CultureInfo.InvariantCulture)!.ToLowerInvariant());
+        var json = new StringBuilder($"{{\n\"variables\": {{{string.Join(", ", variables)}}},\n\"signals\": [\n");
         var names = SignalNames.Of(plan);
         var reach = SignalReach.Of(plan);
 

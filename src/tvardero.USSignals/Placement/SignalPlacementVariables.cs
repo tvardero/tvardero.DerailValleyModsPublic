@@ -1,8 +1,8 @@
 namespace tvardero.USSignals.Placement;
 
 /// <summary>
-/// The numbers that decide where signals stand. A rulebook may set them in its "signalPlacementVariables" object, each under
-/// the name of the property in camel case. Lengths and distances are in metres. A change takes a save reload.
+/// The numbers that decide where signals stand, set in SignalPlacement.json in the mod's folder, each under the name of the
+/// property in camel case. Lengths and distances are in metres. A change takes a save reload.
 /// </summary>
 internal sealed record SignalPlacementVariables
 {
@@ -54,7 +54,7 @@ internal sealed record SignalPlacementVariables
     /// <summary>The same for a dwarf.</summary>
     public double DwarfSide => TrainWidth / 2 + DwarfOffset + DwarfWidth / 2;
 
-    /// <summary>Names that rulebooks could set for the placement before this one. They are accepted and do nothing.</summary>
+    /// <summary>Names that could be set for the placement before this one. They are accepted and do nothing.</summary>
     public static readonly string[] Retired =
     [
         "signalOffset", "facingSwitchGap", "trailingSwitchGap", "signalSearchLength", "crossingReach", "sharedLeadLength",

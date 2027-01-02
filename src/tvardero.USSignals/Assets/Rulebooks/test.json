@@ -2,22 +2,6 @@
   // Heads are listed from the top. R red, Y yellow, G green, L lunar, O off; FR, FY, FG, FL flash.
   "name": "Default - route signalling",
   "signalType": "route",
-  // Where signals stand. Lengths and distances in metres, read when a save is loaded. The wiki page "Adding a rulebook" says what each is.
-  "signalPlacementVariables": {
-    "trainLength": 300,
-    "locoLength": 25,
-    "minBlockLength": 600,
-    "trainWidth": 3.5,
-    "passthroughLength": 100,
-    "mastOffset": 0.1,
-    "dwarfOffset": 0.1,
-    "mastWidth": 0.61,
-    "dwarfWidth": 0.23,
-    "maxDistantDistance": 600,
-    "minDistantDistance": 200,
-    // 3 or 4 state block signalling.
-    "absStates": 4
-  },
   // A signal is built as the first mast or dwarf here that has every aspect it can show.
   "controlPoint": {
     "mast1": {

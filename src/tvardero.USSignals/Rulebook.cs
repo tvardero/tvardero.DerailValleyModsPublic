@@ -85,7 +85,11 @@ internal sealed class Rulebook
 
     public SignallingType Type { get; private set; }
 
-    internal SignalPlacementVariables Variables { get; private set; } = new();
+    /// <summary>
+    /// Whether the file still sets placement variables, as rulebooks did up to 0.14.1. They are not read: see
+    /// <see cref="SignalPlacementFile" />.
+    /// </summary>
+    public bool HasOldVariables { get; private set; }
 
     /// <summary>Whether distant signals are wanted: the file has their group.</summary>
     public bool HasDistant => _distants.Count > 0;
@@ -104,7 +108,7 @@ internal sealed class Rulebook
         var rulebook = new Rulebook { Name = ReadName(root), Type = ReadType(root) };
 
         OnlyKeys(root, NAME, SIGNAL_TYPE, VARIABLES, CONTROL_POINT, ABS, DISTANT);
-        if (root[VARIABLES] != null) rulebook.Variables = ReadVariables(Object(root, VARIABLES));
+        rulebook.HasOldVariables = root[VARIABLES] != null;
 
         var types = (SignalType[])Enum.GetValues(typeof(SignalType));
         var sets = Object(root, CONTROL_POINT);
@@ -122,39 +126,7 @@ internal sealed class Rulebook
 
         if (root[DISTANT] != null) rulebook.ReadDistants(Object(root, DISTANT));
         if (root[ABS] != null) rulebook.ReadIntermediates(Object(root, ABS));
-        // Placement has to know too, and so do multiplayer clients, which are sent the variables.
-        rulebook.Variables = rulebook.Variables with { Intermediates = rulebook.HasAbs };
-
         return rulebook;
-    }
-
-    private static SignalPlacementVariables ReadVariables(JObject set)
-    {
-        var properties = typeof(SignalPlacementVariables).GetProperties()
-                                                         .Where(p => p.CanWrite && p.Name != nameof(SignalPlacementVariables.Intermediates))
-                                                         .ToDictionary(p => Key(p.Name));
-        OnlyKeys(set, properties.Keys.Concat(SignalPlacementVariables.Retired).ToArray());
-
-        var variables = new SignalPlacementVariables();
-        foreach (var entry in set.Properties())
-        {
-            if (!properties.TryGetValue(entry.Name, out var property)) continue;
-            var whole = property.PropertyType == typeof(int);
-            var number = entry.Value.Type == JTokenType.Integer || (!whole && entry.Value.Type == JTokenType.Float)
-                ? (double)entry.Value
-                : 0.0;
-            if (number <= 0.0) throw Error(entry.Value, $"expected a {(whole ? "whole number" : "number")} above zero");
-            property.SetValue(variables, Convert.ChangeType(number, property.PropertyType));
-        }
-
-        if (variables.AbsStates is not (3 or 4)) throw Error(set, $"{Key(nameof(variables.AbsStates))} must be 3 or 4");
-
-        return variables.MinDistantDistance <= variables.MaxDistantDistance
-            ? variables
-            : throw Error(set, $"{Key(nameof(variables.MinDistantDistance))} ({variables.MinDistantDistance}) is above "
-                               + $"{Key(nameof(variables.MaxDistantDistance))} ({variables.MaxDistantDistance})");
-
-        static string Key(string property) => char.ToLowerInvariant(property[0]) + property.Substring(1);
     }
 
     /// <summary>Distants are masts only, and every model needs Approach, their most restrictive aspect.</summary>
@@ -178,8 +150,8 @@ internal sealed class Rulebook
     }
 
     /// <summary>
-    /// Intermediate signals are masts only. Every model needs Clear, Approach and StopAndProceed, and with four state block
-    /// signalling AdvanceApproach too.
+    /// Intermediate signals are masts only. Every model needs Clear, Approach and StopAndProceed. With four state block
+    /// signalling a model without AdvanceApproach shows Approach for it.
     /// </summary>
     private void ReadIntermediates(JObject sets)
     {
@@ -192,10 +164,7 @@ internal sealed class Rulebook
             var set = Object(sets, model.Name);
             var names = IntermediateRowNames(Type);
             OnlyKeys(set, names);
-            string[] required = Variables.AbsStates == 4
-                ? [CLEAR, nameof(Indication.AdvanceApproach), APPROACH, STOP_AND_PROCEED]
-                : [CLEAR, APPROACH, STOP_AND_PROCEED];
-            foreach (var name in required)
+            foreach (var name in new[] { CLEAR, APPROACH, STOP_AND_PROCEED })
                 if (set[name] == null) throw Error(set, $"there is no {name}");
             var shownAs = new Dictionary<string, string>();
             _intermediates.Add((type, Rows(set, names, token => Lights(token, type.Heads()), shownAs), shownAs));
