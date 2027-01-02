@@ -20,7 +20,7 @@ Find the next signal's aspect on the left and read across.
 | **Clear** or any advance approach | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 
 Whatever the next signal shows, this one is at stop while the track ahead is occupied or its route is not available, and shows
-restricting (<img src="images/lights_mast_R_L.png" width="32" alt="lights_mast_R_L"> R L) once you reserve it past an occupied block, if it is a signal that can.
+restricting (R L) once you reserve it past an occupied block, if it is a signal that can.
 
 ### Intermediate signals
 
@@ -34,7 +34,7 @@ restricting (<img src="images/lights_mast_R_L.png" width="32" alt="lights_mast_R
 | **Any diverging aspect** |  | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G |
 | **Clear** or any advance approach | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G |
 
-An intermediate signal is at stop and proceed (<img src="images/lights_mast_R.png" width="32" alt="lights_mast_R"> R) while its block is occupied. An empty cell is a combination that does not occur. A signal that
+An intermediate signal is at stop and proceed (R) while its block is occupied. An empty cell is a combination that does not occur. A signal that
 can show approach diverging has two heads: its lower head is red in the other aspects.
 
 ### Distant signals
