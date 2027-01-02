@@ -3,6 +3,51 @@
 `Default - route signalling` is the rulebook the mod ships with, in the file `Default-RouteSignalling.json`. It decides the aspects of multi-chamber, searchlight and semaphore signals. What the
 indications mean is in [Reading signals](Reading-signals.md).
 
+## Aspect chart
+
+Find the next signal's aspect on the left and read across.
+
+### Signals at switches
+
+| Next signal \ this signal | Straight route | Diverging route |
+|---|---|---|
+| **Stop**, stop and proceed, or the track ends | <img src="images/lights_mast_Y_R.png" width="32" alt="lights_mast_Y_R"> Approach, Y R | <img src="images/lights_mast_R_Y.png" width="32" alt="lights_mast_R_Y"> Diverging approach, R Y |
+| **Restricting** | <img src="images/lights_mast_Y_R.png" width="32" alt="lights_mast_Y_R"> Approach restricting, Y R | <img src="images/lights_mast_R_Y.png" width="32" alt="lights_mast_R_Y"> Diverging approach restricting, R Y |
+| **Approach** or approach restricting, intermediate signal | <img src="images/lights_mast_FY_R.png" width="32" alt="lights_mast_FY_R"> Advance approach, flashing Y, R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
+| **Approach**, signal at a switch | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
+| **Approach diverging** | <img src="images/lights_mast_FY_G.png" width="32" alt="lights_mast_FY_G"> Advance approach diverging, flashing Y, G | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
+| **Diverging** clear, approach, approach diverging or approach restricting | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G | <img src="images/lights_mast_Y_Y.png" width="32" alt="lights_mast_Y_Y"> Diverging approach diverging, Y Y |
+| **Clear** or any advance approach | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
+
+Whatever the next signal shows, this one is at stop while the track ahead is occupied or its route is not available, and shows
+restricting (<img src="images/lights_mast_R_L.png" width="32" alt="lights_mast_R_L"> R L) once you reserve it past an occupied block, if it is a signal that can.
+
+### Intermediate signals
+
+| Next signal \ next one is | Intermediate signal | Signal at a switch |
+|---|---|---|
+| **Stop**, or stop and proceed | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach, Y | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach, Y |
+| **Restricting** |  | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach restricting, Y |
+| **Approach** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach, flashing Y |
+| **Approach restricting** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach restricting, flashing Y |  |
+| **Approach diverging** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach diverging, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach diverging, flashing Y |
+| **Diverging** clear, approach, approach diverging or approach restricting |  | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G |
+| **Clear** or any advance approach | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G |
+
+An intermediate signal is at stop and proceed (<img src="images/lights_mast_R.png" width="32" alt="lights_mast_R"> R) while its block is occupied. An empty cell cannot happen. One that
+can show approach diverging has two heads: its lower head is red in the other aspects.
+
+### Distant signals
+
+| Next signal | Distant shows |
+|---|---|
+| **Stop** | <img src="images/lights_mast_Y_D.png" width="32" alt="lights_mast_Y_D"> Approach, Y |
+| **Restricting** | <img src="images/lights_mast_Y_D.png" width="32" alt="lights_mast_Y_D"> Approach restricting, Y |
+| **Diverging** clear, approach, approach diverging or approach restricting | <img src="images/lights_mast_FY_D.png" width="32" alt="lights_mast_FY_D"> Approach diverging, flashing Y |
+| **Clear**, approach, approach diverging or any advance approach | <img src="images/lights_mast_G_D.png" width="32" alt="lights_mast_G_D"> Approach clear, G |
+
+## Aspects and their lights
+
 On two heads the top one stands for the straight route and the bottom one for the diverging route. Lights are listed from the
 top: R red, Y yellow, G green, L lunar (white), F flashing. Where two pictures are shown, they are the two head and the one head
 signal.
