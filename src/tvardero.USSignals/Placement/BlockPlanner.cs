@@ -40,6 +40,8 @@ internal sealed record BlockPlan(List<PlannedDistant> Distants, List<PlannedLine
 /// <item>A stretch of two blocks has a distant where they meet.</item>
 /// <item>A longer one has an intermediate signal at every block boundary.</item>
 /// </list>
+/// A distant stands only on open line outside posts, and never past a switch from its signal. A stretch of two blocks whose
+/// boundary does not allow that gets the distant of a stretch of one block.
 /// A line with signals for both directions is split once: the boundaries are the same places for both, with the signals back to
 /// back, and the blocks of both are at least as long as said.
 /// Without intermediate signals in the rulebook, every stretch is treated as one block.
@@ -55,7 +57,9 @@ internal sealed class BlockPlanner
     /// <param name="Away">Whether going farther from the signal means going towards the end of the track.</param>
     private readonly record struct Spot(int Track, int Point, bool Away, double Distance);
 
-    private sealed record Stretch(List<Spot> Spots, List<(int Track, bool Away, double Near, double From)> Tracks, double Length);
+    /// <param name="ToSwitch">How far back from the signal the first switch is, spur switches included.</param>
+    private sealed record Stretch(List<Spot> Spots, List<(int Track, bool Away, double Near, double From)> Tracks, double Length,
+                                  double ToSwitch);
 
     private readonly SignalPlan _plan;
     private readonly StationMap _map;
@@ -163,7 +167,7 @@ internal sealed class BlockPlanner
         void Add(int signal, List<Spot>? places)
         {
             if (count > 2) Line(blocks, signal, stretches[signal], places!);
-            else if (count == 2)
+            else if (count == 2 && places![0].Distance <= stretches[signal].ToSwitch)
                 blocks.Distants.Add(new PlannedDistant(signal, places![0].Track, places[0].Point, places[0].Away, places[0].Distance));
             else Distant(blocks, signal);
         }
@@ -196,7 +200,8 @@ internal sealed class BlockPlanner
             var earliest = previous + (k == 1 ? _v.MinBlockLength : InnerBlock);
             var latest = end - _v.MinBlockLength - (count - 1 - k) * InnerBlock;
             var at = from + endBlock + (k - 1) * inner;
-            if (Boundary(stretch, at, earliest, latest, bothSides) is not { } spot) return null;
+            // Of two blocks, the place between is a distant's.
+            if (Boundary(stretch, at, earliest, latest, bothSides, count == 2) is not { } spot) return null;
             placed.Add(spot);
             previous = stretch.Length - spot.Distance;
         }
@@ -228,12 +233,13 @@ internal sealed class BlockPlanner
     }
 
     /// <summary>The place nearest to a boundary, between the two given, where a signal is clear of other tracks.</summary>
-    private Spot? Boundary(Stretch stretch, double at, double earliest, double latest, bool bothSides)
+    private Spot? Boundary(Stretch stretch, double at, double earliest, double latest, bool bothSides, bool distant)
     {
         foreach (var spot in stretch.Spots.Where(s => stretch.Length - s.Distance >= earliest && stretch.Length - s.Distance <= latest)
                                     .OrderBy(s => Math.Abs(stretch.Length - s.Distance - at)))
         {
             // With signals for both directions, one stands on each side of the track.
+            if (distant && !TakesDistant(spot.Track)) continue;
             if (Clear(spot) && (!bothSides || Clear(spot with { Away = !spot.Away }))) return spot;
         }
 
@@ -253,6 +259,7 @@ internal sealed class BlockPlanner
         var (track, away) = (signal.Track, signal.AwayIsForward);
         var i = signal.Point;
         var walked = 0.0;
+        var toSwitch = double.PositiveInfinity;
 
         while (_map.Tracks[track].OpenLine && visited.Add((track, away)))
         {
@@ -283,6 +290,7 @@ internal sealed class BlockPlanner
             var next = away ? _layout.Tracks[track].End : _layout.Tracks[track].Start;
             if (next.Switch >= 0)
             {
+                toSwitch = Math.Min(toSwitch, walked);
                 if (Through(next) is not { } through) break;
                 (track, away) = through;
             }
@@ -292,7 +300,7 @@ internal sealed class BlockPlanner
             i = away ? 0 : _layout.Tracks[track].Points.Length - 1;
         }
 
-        return new Stretch(spots, tracks, walked);
+        return new Stretch(spots, tracks, walked, toSwitch);
     }
 
     /// <summary>The length of a track from the end a walk enters it at to a point, counted in points from that end.</summary>
@@ -309,6 +317,9 @@ internal sealed class BlockPlanner
         return length;
     }
 
+    /// <summary>Whether a distant may stand beside this track: one of the open line, not of a post.</summary>
+    private bool TakesDistant(int track) => _map.Tracks[track].Category == TrackCategory.Mainline;
+
     /// <summary>A distant for a stretch of one block.</summary>
     private void Distant(BlockPlan blocks, int home)
     {
@@ -316,14 +327,14 @@ internal sealed class BlockPlanner
         var stretch = Behind(signal);
         // It keeps the smallest distance to the signals behind it, on whichever way they are.
         var behind = SignalBehind(signal);
-        var limit = Math.Min(_v.MaxDistantDistance, behind - _v.MinDistantDistance);
+        var limit = Math.Min(Math.Min(_v.MaxDistantDistance, behind - _v.MinDistantDistance), stretch.ToSwitch);
 
         for (var i = stretch.Spots.Count - 1; i >= 0; i--)
         {
             var spot = stretch.Spots[i];
             if (spot.Distance > limit) continue;
             if (spot.Distance < _v.MinDistantDistance) break;
-            if (!Clear(spot)) continue;
+            if (!TakesDistant(spot.Track) || !Clear(spot)) continue;
 
             blocks.Distants.Add(new PlannedDistant(home, spot.Track, spot.Point, spot.Away, spot.Distance));
             break;

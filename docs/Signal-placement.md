@@ -86,6 +86,10 @@ stand back to back. There are as many blocks as fit both directions.
 - **Two blocks:** a distant stands where they meet.
 - **Three or more:** an intermediate signal stands where each two meet, and there is no distant.
 
+A distant stands only on the open line, never inside a post or a station, and never past a switch from its signal, spur switches
+included. It moves to the nearest allowed place within its distances, or is left out. Two blocks whose boundary does not allow a
+distant get one as a single block does.
+
 A rulebook without an `abs` group has no intermediate signals, and every stretch counts as one block.
 
 An intermediate signal is a mast with a number plate: the station its trains come from, their direction, and the distance from
