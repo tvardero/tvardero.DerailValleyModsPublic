@@ -729,6 +729,9 @@ internal sealed class ColourPositionStyle : SignalStyle
     private static readonly string[] Pairs = ["G", "Y", "L", "GY", "GL", "YL", "YR", "GYL", "GYR", "YRL", "GYRL"];
     private static readonly string[] Bars = ["M", "LM", "MR", "LMR"];
 
+    // A distant on a tunnel wall is built of dwarf units, which without the red pair come in these only.
+    private static readonly string[] HungDistantPairs = ["GY", "GYL"];
+
     private static readonly (string Top, string Bottom)[] DwarfMarkers =
     [
         ("", ""), ("M", ""), ("", "M"), ("M", "M"), ("LM", ""), ("", "LM"), ("LM", "M"), ("M", "LM"), ("LM", "LM"), ("LMR", "LMR"),
@@ -762,10 +765,10 @@ internal sealed class ColourPositionStyle : SignalStyle
         // Pairs and marker lamps that can never light are left out. Only a distant goes without the red pair.
         var aspects = reach.PossibleOnes().Select(i => book.Show(dwarf, i, _group)).ToArray();
         var colours = aspects.Select(a => a.Light).Where(l => l.Colour != HeadColour.Off).Select(l => Letter(l.Colour))
-            .Concat(_isDistant && !hung ? [] : ['R']) // every dwarf model has the red pair
+            .Concat(_isDistant ? [] : ['R'])
             .ToArray();
         var lit = aspects.Aggregate(CplMarkers.O, (all, a) => all | a.Markers);
-        var pairs = Pairs.First(p => colours.All(p.Contains));
+        var pairs = (hung && _isDistant ? HungDistantPairs.Concat(Pairs) : Pairs).First(p => colours.All(p.Contains));
         var top = Positions(lit, 'T');
         var bottom = Positions(lit, 'B');
 
@@ -924,8 +927,7 @@ internal sealed class SemaphoreStyle : SignalStyle
                     : i == 0 ? "Mount_Pivot_Top"
                     : i == colours.Length - 1 ? "Mount_Pivot_Bottom"
                     : "Mount_Pivot_Middle";
-                // Every dwarf arm has the red roundel, which a distant's heads may go without.
-                var roundels = string.Concat("GYRL".Where(c => c == 'R' || colours[i].Contains(c)));
+                var roundels = string.Concat("GYRL".Where(colours[i].Contains));
                 var arm = SpawnDwarf($"Semaphore_DwarfArm_{roundels}", hung, body.Mounts[mount]);
                 AddArm(arm, Vector3.zero, lens);
             }

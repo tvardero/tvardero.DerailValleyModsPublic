@@ -156,6 +156,11 @@ for pairs in ('GYRL', 'YRL', 'GYR', 'YR'):
         name = f'CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}'
         export(name, build.build_cpl_dwarf, pairs, top, bottom)
         export('Tunnel_' + name, build.build_cpl_dwarf, pairs, top, bottom, True)
+# A distant has no red pair. Only tunnel ones are built of dwarf units, and they come with the pairs of Rendering/Styles.cs.
+for pairs in ('GY', 'GYL'):
+    for top, bottom in (('M', ''), ('', 'M'), ('M', 'M'), ('LM', ''), ('', 'LM'), ('LM', 'M'), ('M', 'LM'), ('LM', 'LM'),
+                        ('LMR', 'LMR')):
+        export(f'Tunnel_CPL_Dwarf_{pairs}_{top or "0"}_{bottom or "0"}', build.build_cpl_dwarf, pairs, top, bottom, True)
 
 # PRR position light: blank heads and dwarfs with places for lamps (Rendering/Styles.cs puts them on).
 export('PRR_Head_Top', build.build_prr_head, False)
@@ -187,6 +192,7 @@ def dwarf_arm(colours):
 
 for colours in DISTANT_SETS:
     export(f'Semaphore_Square_{colours}', build.build_semaphore, 'Square', aspects(colours))
+    export(f'Tunnel_Semaphore_DwarfArm_{colours}', dwarf_arm, colours)  # no distant stands on the ground as a dwarf
     export(f'CPL_Head_{colours}', build.build_cpl, colours)
 for colours in SETS:
     export(f'Semaphore_Square_{colours}', build.build_semaphore, 'Square', aspects(colours))
