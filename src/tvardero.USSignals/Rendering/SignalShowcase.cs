@@ -147,7 +147,11 @@ internal sealed class SignalShowcase : MonoBehaviour
         Add(SignalGroup.ControlPoint, shared.DwarfStyle, true);
         Add(SignalGroup.Intermediate, shared.AbsStyle, false);
         Add(SignalGroup.Distant, shared.DistantStyle, false);
-        variants.AddRange(variants.Where(v => !v.Dwarf).Select(v => v with { Tunnel = true }).ToArray());
+        // PRR has no tunnel signal of three heads.
+        variants.AddRange(variants.Where(v => !v.Dwarf && !(v.Style is HeadStyle.PositionLight or HeadStyle.ColourPositionPrr
+                                                            && v.Model == SignalType.Mast3))
+                                  .Select(v => v with { Tunnel = true })
+                                  .ToArray());
         return variants;
 
         void Add(SignalGroup group, HeadStyle style, bool dwarf)

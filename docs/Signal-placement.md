@@ -51,7 +51,7 @@ mainline signals inside stations and signals inside posts, a locomotive length (
 - It stands at the first place, going back from what it protects, where its train and the signal are clear of other tracks.
 - A station signal that is not clear within 30 m of where its train is has no room. It stands there anyway.
 - A style whose mast head is wider than 0.61 m keeps the distance it was made for, and can reach closer to the next track.
-- In a tunnel a mast signal has no mast: it is built of dwarf heads, three of them if need be, which show what the mast
+- In a tunnel a mast signal has no mast: it is built of dwarf heads, three of them if need be (PRR has no tunnel signal of three heads and keeps its mast), which show what the mast
   would, on a bracket on the wall at half the height of the mast's heads, 2.15 m from the middle of the track in every style. Tunnels are found
   once the player is within 300 m. Dwarfs stay on the ground.
 

@@ -194,7 +194,7 @@ internal sealed class SignalVisual : MonoBehaviour
             _style.Show(_indication);
             SetHoverImages(_style);
             // +X is towards the track.
-            var extra = _wall != null && !Dwarf ? TUNNEL_DISTANCE - PackBuilder.TrackDistance : _style.ExtraTrackDistance;
+            var extra = _style.Hung ? TUNNEL_DISTANCE - PackBuilder.TrackDistance : _style.ExtraTrackDistance;
             _view.transform.localPosition = Vector3.left * extra;
             if (_plate is var (origin, number)) _style.Number(origin, number);
             if (_wall is { } wall) MountOnWall(wall);

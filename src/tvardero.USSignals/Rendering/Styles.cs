@@ -26,6 +26,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>Whether this is a mast hung on a tunnel wall, built of dwarf units.</summary>
     private bool _hung;
 
+    /// <summary>Whether it hangs on a tunnel wall rather than stands beside the track.</summary>
+    public bool Hung => _hung;
+
     /// <summary>The box around a hung signal's units.</summary>
     private Bounds _extent;
 
@@ -120,6 +123,9 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
         var (first, heads) = Rulebook.KeptHeads(dwarf, whole);
         var states = whole.Select(s => Rulebook.Reduce(s, first, heads)).ToArray();
         var colours = Enumerable.Range(0, heads).Select(head => Letters(states.Select(s => s[head].Colour), distant)).ToArray();
+
+        // PRR has no tunnel signal of three heads: such a signal stays on its mast.
+        if (style is HeadStyle.PositionLight or HeadStyle.ColourPositionPrr && heads > 2) hung = false;
 
         SignalStyle created = style switch
         {
