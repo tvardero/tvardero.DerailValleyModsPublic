@@ -31,6 +31,11 @@ What each of them looks like depends on the style of the signal:
 | Colour position light (B&O) | [B&O signals](Rulebook-BnO.md) |
 | Position light (PRR), colour position light (PRR) | [PRR signals](Rulebook-PRR.md) |
 
+A semaphore arm shows red when level, yellow when half raised, green when upright and lunar when dropped. A semaphore head
+that can only show red is a red lamp without an arm.
+
+<img src="images/render_semaphore_lamp.png" width="300" alt="Semaphore with two arms and one with a red lamp below">
+
 Mast and dwarf styles are chosen separately. Both kinds are main signals and follow the same rules. Below, each style shows
 approach diverging on two heads.
 
