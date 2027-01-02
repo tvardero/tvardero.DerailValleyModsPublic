@@ -476,7 +476,8 @@ def build_searchlight():
     lens('1','C',(0,yf-.031,0),HI['lens'])
 def build_searchlight_dwarf(n):
     ped=4*IN; case=.125; yb=.11; yf=-.07; r=DW['lens']; P=.30
-    low=ped+SL_DWARF_BG; zs=[low+i*P for i in range(n)][::-1]
+    # A one-head dwarf stands as high as the top head of a two-head one. Hung in a tunnel it has no post to lengthen.
+    low=ped+SL_DWARF_BG+(P if n==1 and not TUNNEL else 0); zs=[low+i*P for i in range(n)][::-1]
     for q in(0,1,2):
         p=Part(q); foundation(p,.24); p.box(-.14,.14,-.14,.14,0,.02,STEEL)
         p.cyl((0,0,.01),(0,0,low-case),.075,STEEL,r2=.065)                     # up to the lowest case
@@ -491,7 +492,7 @@ def build_searchlight_dwarf(n):
         out=[(R*cos(pi*i/m),zs[0]+R*sin(pi*i/m)) for i in range(m+1)]+[(R*cos(pi+pi*i/m),zs[-1]+R*sin(pi+pi*i/m)) for i in range(m+1)]
         if n==1: out=out[:m]+out[m+1:-1]
         plate(p,out,yf-.012,BLACK)
-        for z in zs: searchlight(p,z,yf,yb,r,case,.17)
+        for i,z in enumerate(zs): searchlight(p,z,yf,yb,r,case,.17-(.10*i/(n-1) if n>1 else 0))   # shorter downwards
         p.finish(f'Body_LOD{q}')
     for i,z in enumerate(zs): lens(str(i+1),'C',(0,yf-.031,z),r)
 
