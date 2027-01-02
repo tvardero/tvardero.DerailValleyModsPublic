@@ -16,7 +16,7 @@ Find the next signal's aspect on the left and read across.
 | **Approach** or approach restricting, intermediate signal | <img src="images/lights_mast_FY_R.png" width="32" alt="lights_mast_FY_R"> Advance approach, flashing Y, R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 | **Approach**, signal at a switch | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 | **Approach diverging** | <img src="images/lights_mast_FY_G.png" width="32" alt="lights_mast_FY_G"> Advance approach diverging, flashing Y, G | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
-| **Diverging** clear, approach, approach diverging or approach restricting | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G | <img src="images/lights_mast_Y_Y.png" width="32" alt="lights_mast_Y_Y"> Diverging approach diverging, Y Y |
+| **Any diverging aspect** | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G | <img src="images/lights_mast_Y_Y.png" width="32" alt="lights_mast_Y_Y"> Diverging approach diverging, Y Y |
 | **Clear** or any advance approach | <img src="images/lights_mast_G_R.png" width="32" alt="lights_mast_G_R"> Clear, G R | <img src="images/lights_mast_R_G.png" width="32" alt="lights_mast_R_G"> Diverging clear, R G |
 
 Whatever the next signal shows, this one is at stop while the track ahead is occupied or its route is not available, and shows
@@ -24,17 +24,17 @@ restricting (<img src="images/lights_mast_R_L.png" width="32" alt="lights_mast_R
 
 ### Intermediate signals
 
-| Next signal \ next one is | Intermediate signal | Signal at a switch |
+| Next signal \ which is | Intermediate signal | Signal at a switch |
 |---|---|---|
 | **Stop**, or stop and proceed | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach, Y | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach, Y |
 | **Restricting** |  | <img src="images/lights_mast_Y.png" width="32" alt="lights_mast_Y"> Approach restricting, Y |
 | **Approach** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach, flashing Y |
 | **Approach restricting** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach restricting, flashing Y |  |
 | **Approach diverging** | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach diverging, flashing Y | <img src="images/lights_mast_FY.png" width="32" alt="lights_mast_FY"> Advance approach diverging, flashing Y |
-| **Diverging** clear, approach, approach diverging or approach restricting |  | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G |
+| **Any diverging aspect** |  | <img src="images/lights_mast_Y_G.png" width="32" alt="lights_mast_Y_G"> Approach diverging, Y G |
 | **Clear** or any advance approach | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G | <img src="images/lights_mast_G.png" width="32" alt="lights_mast_G"> Clear, G |
 
-An intermediate signal is at stop and proceed (<img src="images/lights_mast_R.png" width="32" alt="lights_mast_R"> R) while its block is occupied. An empty cell cannot happen. One that
+An intermediate signal is at stop and proceed (<img src="images/lights_mast_R.png" width="32" alt="lights_mast_R"> R) while its block is occupied. An empty cell is a combination that does not occur. A signal that
 can show approach diverging has two heads: its lower head is red in the other aspects.
 
 ### Distant signals
@@ -43,7 +43,7 @@ can show approach diverging has two heads: its lower head is red in the other as
 |---|---|
 | **Stop** | <img src="images/lights_mast_Y_D.png" width="32" alt="lights_mast_Y_D"> Approach, Y |
 | **Restricting** | <img src="images/lights_mast_Y_D.png" width="32" alt="lights_mast_Y_D"> Approach restricting, Y |
-| **Diverging** clear, approach, approach diverging or approach restricting | <img src="images/lights_mast_FY_D.png" width="32" alt="lights_mast_FY_D"> Approach diverging, flashing Y |
+| **Any diverging aspect** | <img src="images/lights_mast_FY_D.png" width="32" alt="lights_mast_FY_D"> Approach diverging, flashing Y |
 | **Clear**, approach, approach diverging or any advance approach | <img src="images/lights_mast_G_D.png" width="32" alt="lights_mast_G_D"> Approach clear, G |
 
 ## Aspects and their lights
