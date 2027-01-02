@@ -70,9 +70,9 @@ def blender(v):
     return Vector((-v[0], -v[2], v[1]))
 
 
-def spawn(name, at=Vector((0, 0, 0)), lamps=None, turn=None):
+def spawn(name, at=Vector((0, 0, 0)), lamps=None, turn=None, paint=None):
     """Puts a model at a place, in Unity coordinates. lamps maps a mesh or a material to (colour letter, whether lit). turn is the angle and
-    pivot of a semaphore arm. Returns the model's mounts, moved with it."""
+    pivot of a semaphore arm, and paint repaints the arm. Returns the model's mounts, moved with it."""
     parts, mounts = read(name)
     lamps = lamps or {}
     for part, kind, vertices, triangles in parts:
@@ -105,6 +105,9 @@ def spawn(name, at=Vector((0, 0, 0)), lamps=None, turn=None):
         elif kind.startswith('SignalGlass_'):
             colour = next(k for k, n in NAMES.items() if kind.endswith(n))
             used = material(f'glass_{colour}', GLASS[colour])
+        elif part == 'Arm' and paint and kind in paint:
+            other = paint[kind]
+            used = material(other, PAINT[other]) if other in PAINT else material(other, texture=other)
         elif kind in PAINT:
             used = material(kind, PAINT[kind])
         else:
@@ -182,7 +185,8 @@ def semaphore(at, heads, dwarf=False, distant=False):
             spawn('Semaphore_Lamp', place, {'Lens_1': ('R', True)})
             continue
         pivot = read(f'Semaphore_Square_{colours}')[1]['Mount_Pivot']
-        spawn(f'Semaphore_Square_{colours}', place, {f'SignalGlass_{NAMES[lit]}': (lit, True)}, (ARM[lit], pivot))
+        yellow = dict(SignalArmRed='SignYellow', SignWhite='SignalBlack') if distant else None  # as Rendering/Styles.cs
+        spawn(f'Semaphore_Square_{colours}', place, {f'SignalGlass_{NAMES[lit]}': (lit, True)}, (ARM[lit], pivot), yellow)
     plate(mounts, distant)
 
 

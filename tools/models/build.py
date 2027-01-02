@@ -857,22 +857,34 @@ def build_semaphore_lamp():
         at=red_lamp(p,y_back,0,rl,.18)
         p.finish(f'Body_LOD{q}')
     lens('1','R',at,rl)
+def beam_clamp(p,z):
+    """Holds a tunnel semaphore to the bracket's beam: a plate on each face of it, drawn together by two bolts."""
+    for y in(-.068,.05): p.box(-.09,.09,y,y+.018,z-.03,z+.03,STEEL,.004)
+    if p.q==0:
+        for x in(-.068,.068):
+            p.cyl((x,-.068,z),(x,.068,z),.007,STEEL,seg=6)
+            for y in(-.068,.068): screw(p,(x,y,z),(0,1 if y>0 else -1,0),.014,.013)
 def build_semaphore_dwarf(n,arms=1,plain=()):
     """Short post with ball finial and flange, after the Campbell Hall dwarf semaphore. With two arms the post is taller
-    and each arm has its own lamp; the upper arm and lamp are the Top head."""
+    and each arm has its own lamp; the upper arm and lamp are the Top head. In a tunnel there is no post: each head is
+    clamped to the beam of the wall bracket, which Rendering/WallBracket.cs puts where the post would be."""
     global PIVOT
     aspects=DWARF_ASPECTS[n]; rs=SEMA_DWARF[0]; rl=.06; ya=-.12; step=1.05
     heads=[.56+step*i for i in range(arms)][::-1]; top=heads[0]; tags={1:[''],2:['Top','Bottom'],3:['Top','Middle','Bottom']}[arms]
     lamps=[(polar(rs,LAMP_DEG)[0],polar(rs,LAMP_DEG)[1]+z) for z in heads]
     for q in(0,1,2):
-        p=Part(q); seg={0:24,1:12,2:8}[q]; foundation(p,.24)
-        p.cyl((0,0,0),(0,0,.045),.17,BLACK,seg=seg)
-        if q<2: p.cyl((0,0,.045),(0,0,.12),.11,BLACK,r2=.07,seg=seg)
-        if q==0:
-            for k in range(4): a=k*pi/2+pi/4; p.cyl((.135*cos(a),.135*sin(a),.04),(.135*cos(a),.135*sin(a),.07),.017,STEEL,seg=6)
-        p.cyl((0,0,.02),(0,0,top+.22),.068,BLACK,seg=seg)
-        p.cyl((0,0,top+.19),(0,0,top+.23),.088,BLACK,seg=seg)
-        if q<2: bmesh.ops.create_icosphere(p.bm,subdivisions=2 if q==0 else 1,radius=.075,matrix=Matrix.Translation((0,0,top+.28)))
+        p=Part(q); seg={0:24,1:12,2:8}[q]
+        if TUNNEL:
+            for z in heads: beam_clamp(p,z+.2); beam_clamp(p,z-.275)
+        else:
+            foundation(p,.24)
+            p.cyl((0,0,0),(0,0,.045),.17,BLACK,seg=seg)
+            if q<2: p.cyl((0,0,.045),(0,0,.12),.11,BLACK,r2=.07,seg=seg)
+            if q==0:
+                for k in range(4): a=k*pi/2+pi/4; p.cyl((.135*cos(a),.135*sin(a),.04),(.135*cos(a),.135*sin(a),.07),.017,STEEL,seg=6)
+            p.cyl((0,0,.02),(0,0,top+.22),.068,BLACK,seg=seg)
+            p.cyl((0,0,top+.19),(0,0,top+.23),.088,BLACK,seg=seg)
+            if q<2: bmesh.ops.create_icosphere(p.bm,subdivisions=2 if q==0 else 1,radius=.075,matrix=Matrix.Translation((0,0,top+.28)))
         for z,(lx,lz) in zip(heads,lamps):
             if heads.index(z) in plain:
                 p.box(-.05,.05,-.085,-.03,z-.055,z+.055,BLACK,.02); red_lamp(p,-.08,z,SEMA_DWARF[1],.13)
@@ -880,7 +892,7 @@ def build_semaphore_dwarf(n,arms=1,plain=()):
             p.box(-.075,.075,ya+.014,-.02,z-.085,z+.085,BLACK,.035); motor_case(p,ya,z,.75)
             p.cyl((lx,ya+.025,lz),(lx,.04,lz),rl+.03,BLACK,seg=seg); p.box(0,lx,-.045,.045,lz-.055,lz+.055,BLACK,.025)
         for f in p.bm.faces:
-            if f.calc_center_median().z>top+.23: f.material_index=BLACK
+            if not TUNNEL and f.calc_center_median().z>top+.23: f.material_index=BLACK
         p.finish(f'Body_LOD{q}')
     for i,(z,tag,(lx,lz)) in enumerate(zip(heads,tags,lamps)):
         if i in plain:

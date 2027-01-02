@@ -19,13 +19,13 @@ internal static class HudIcons
 
     /// <param name="plain">Which heads, from the top, are a red lamp without an arm.</param>
     /// <param name="heads">What each head of the signal shows, from the top.</param>
-    public static Sprite Semaphore(bool dwarf, bool[] plain, HeadState[] heads)
+    public static Sprite Semaphore(bool dwarf, bool distant, bool[] plain, HeadState[] heads)
     {
         var kind = dwarf ? "dwarf" : "mast";
         // All arms first, so that none lies over a lamp. A flashing head has the arm of a steady one.
         var arms = heads.Select((head, i) => (head, i))
                         .Where(h => !plain[h.i])
-                        .Select(h => $"semaphore_{kind}_arm_{h.i}_{Code(h.head with { Flashing = false })}");
+                        .Select(h => $"semaphore_{kind}_{(distant ? "distant" : "arm")}_{h.i}_{Code(h.head with { Flashing = false })}");
         var lamps = heads.Select((head, i) => $"semaphore_{kind}_lamp_{i}_{Code(head)}");
         return Layered($"semaphore_{kind}_base_{heads.Length}", arms.Concat(lamps).ToList());
     }

@@ -167,13 +167,29 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
     /// <summary>The number plate of an intermediate signal, below its head.</summary>
     public void Number(string origin, string number)
     {
-        if (MarkerMount is { } mount) Parts.AddRange(NumberPlate.Build(Root, mount, origin, number, Models).ToList());
+        if (NumberMount is { } mount) Parts.AddRange(NumberPlate.Build(Root, mount, origin, number, Models).ToList());
     }
+
+    /// <summary>Where the number plate goes.</summary>
+    protected virtual Vector3? NumberMount => MarkerMount;
+
+    /// <summary>Whether a hung signal clamps to the post of its bracket, rather than stands on its shelf.</summary>
+    protected virtual bool Clamped => false;
+
+    protected bool IsDistant => _reach.HasFlag(RouteReach.Distant);
 
     /// <summary>A D plate tells a distant from a signal that a train has to stop at.</summary>
     private void MarkDistant()
     {
-        if (_reach.HasFlag(RouteReach.Distant) && MarkerMount is { } mount) Spawn("Marker_D", mount);
+        if (!IsDistant) return;
+
+        PaintDistant();
+        if (MarkerMount is { } mount) Spawn("Marker_D", mount);
+    }
+
+    /// <summary>Repaints what a distant has in its own colour.</summary>
+    protected virtual void PaintDistant()
+    {
     }
 
     /// <summary>Measures the units of a hung signal, before anything is added to them.</summary>
@@ -210,7 +226,7 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
         var group = GroupOf(_reach);
         Parts.AddRange(WallBracket.Build(Root, Models, _extent, _back, Straps, rock, group != SignalGroup.ControlPoint,
-            group == SignalGroup.Intermediate));
+            group == SignalGroup.Intermediate, Clamped));
         return height;
     }
 
@@ -863,6 +879,26 @@ internal sealed class SemaphoreStyle : SignalStyle
     /// <summary>Which heads, from the top, are a red lamp.</summary>
     private readonly bool[] _plain;
 
+    private const float PLATE_HEIGHT = 1.7f; // a standing person reads it
+    private const string ARM_PAINT = "SignalArmRed";
+
+    // A mast's number plate is far below its marker mount, which is up at the arms.
+    protected override Vector3? NumberMount =>
+        !Hung && !Dwarf && MarkerMount is { } mount ? new Vector3(mount.x, PLATE_HEIGHT, mount.z) : MarkerMount;
+
+    // There is no case to strap: in a tunnel the heads clamp to the post itself.
+    protected override bool Clamped => true;
+
+    // A distant's arm is yellow with a black stripe.
+    protected override void PaintDistant()
+    {
+        foreach (var part in Parts)
+        {
+            var paint = part.Material switch { ARM_PAINT => "SignYellow", "SignWhite" => "SignalBlack", _ => null };
+            if (part.Name == "Arm" && paint != null) part.Renderer.sharedMaterial = Models.GetMaterial(paint);
+        }
+    }
+
     /// <param name="dwarf">Whether this is a dwarf.</param>
     /// <param name="hung">Whether this is a mast hung on a wall.</param>
     /// <param name="colours">The roundels of each arm, from the top.</param>
@@ -920,7 +956,7 @@ internal sealed class SemaphoreStyle : SignalStyle
         Lamps.Add(lamp);
     }
 
-    public override Sprite HoverImage(Indication indication) => HudIcons.Semaphore(Dwarf, _plain, HeadsFor(indication));
+    public override Sprite HoverImage(Indication indication) => HudIcons.Semaphore(Dwarf, IsDistant, _plain, HeadsFor(indication));
 
     private void AddArm(SpawnedModel model, Vector3 pivotPosition, MeshRenderer lens)
     {

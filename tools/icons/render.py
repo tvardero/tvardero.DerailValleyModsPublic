@@ -144,6 +144,12 @@ def semaphore():
                 strip(0, length, 6, r - 3, RED)
                 strip(length * .68, length * .82, 6, r - 3, WHITE)
                 yield f'semaphore_{kind}_arm_{i}_{state}', icon, {}
+                if not dwarf:   # distants stand on masts only
+                    icon = Icon(300)
+                    strip(0, length + 3, 3, r, BLACK)
+                    strip(0, length, 6, r - 3, COLOURS['Y'])
+                    strip(length * .68, length * .82, 6, r - 3, BLACK)
+                    yield f'semaphore_{kind}_distant_{i}_{state}', icon, {}
 
             icon = Icon(300)
             if state.startswith('F'):   # only the rays have a rim: the lamp is within the one below
