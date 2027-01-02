@@ -5,9 +5,9 @@ indications mean is in [Reading signals](Reading-signals.md).
 
 ## Aspect chart
 
-### Signals at switches
+### Control points, at switches
 
-| Next signal \ this signal | Clear | Diverging |
+| Next signal | Current is clear | Current is diverging |
 |---|---|---|
 | **Clear** | <img src="images/lights_mast_G_R.png" width="48" alt="Clear, mast"> <img src="images/lights_dwarf_G_R.png" width="48" alt="Clear, dwarf"><br>Clear | <img src="images/lights_mast_R_G.png" width="48" alt="Diverging clear, mast"> <img src="images/lights_dwarf_R_G.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
 | **Approach diverging** | <img src="images/lights_mast_FY_G.png" width="48" alt="Advance approach diverging, mast"> <img src="images/lights_dwarf_FY_G.png" width="48" alt="Advance approach diverging, dwarf"><br>Advance approach diverging | <img src="images/lights_mast_R_G.png" width="48" alt="Diverging clear, mast"> <img src="images/lights_dwarf_R_G.png" width="48" alt="Diverging clear, dwarf"><br>Diverging clear |
@@ -17,17 +17,17 @@ indications mean is in [Reading signals](Reading-signals.md).
 | **Restricting** | <img src="images/lights_mast_Y_R.png" width="48" alt="Approach restricting, mast"> <img src="images/lights_dwarf_Y_R.png" width="48" alt="Approach restricting, dwarf"><br>Approach restricting | <img src="images/lights_mast_R_Y.png" width="48" alt="Diverging approach restricting, mast"> <img src="images/lights_dwarf_R_Y.png" width="48" alt="Diverging approach restricting, dwarf"><br>Diverging approach restricting |
 | **Stop** | <img src="images/lights_mast_Y_R.png" width="48" alt="Approach, mast"> <img src="images/lights_dwarf_Y_R.png" width="48" alt="Approach, dwarf"><br>Approach | <img src="images/lights_mast_R_Y.png" width="48" alt="Diverging approach, mast"> <img src="images/lights_dwarf_R_Y.png" width="48" alt="Diverging approach, dwarf"><br>Diverging approach |
 
-### Intermediate signals
+### ABS signals, not at switches
 
-| Next signal \ which is | Intermediate signal | Signal at a switch |
-|---|---|---|
-| **Clear** | <img src="images/lights_mast_G.png" width="48" alt="Clear"><br>Clear | <img src="images/lights_mast_G.png" width="48" alt="Clear"><br>Clear |
-| **Approach diverging** | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach diverging"><br>Advance approach diverging | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach diverging"><br>Advance approach diverging |
-| **Approach restricting** | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach restricting"><br>Advance approach restricting | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach restricting"><br>Advance approach restricting |
-| **Approach** | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach"><br>Advance approach | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach"><br>Advance approach |
-| **Diverging** |  | <img src="images/lights_mast_Y_G.png" width="48" alt="Approach diverging"><br>Approach diverging |
-| **Restricting** |  | <img src="images/lights_mast_Y.png" width="48" alt="Approach restricting"><br>Approach restricting |
-| **Stop** | <img src="images/lights_mast_Y.png" width="48" alt="Approach"><br>Approach | <img src="images/lights_mast_Y.png" width="48" alt="Approach"><br>Approach |
+| Next signal | Current shows |
+|---|---|
+| **Clear** | <img src="images/lights_mast_G.png" width="48" alt="Clear"><br>Clear |
+| **Approach diverging** | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach diverging"><br>Advance approach diverging |
+| **Approach restricting** | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach restricting"><br>Advance approach restricting |
+| **Approach** | <img src="images/lights_mast_FY.png" width="48" alt="Advance approach"><br>Advance approach |
+| **Diverging** | <img src="images/lights_mast_Y_G.png" width="48" alt="Approach diverging"><br>Approach diverging |
+| **Restricting** | <img src="images/lights_mast_Y.png" width="48" alt="Approach restricting"><br>Approach restricting |
+| **Stop** | <img src="images/lights_mast_Y.png" width="48" alt="Approach"><br>Approach |
 
 ### Distant signals
 

@@ -60,6 +60,7 @@ not have. A head that would only ever show red is left off.
 
 ## Intermediate signals
 
+Signals at switches are control points. Intermediate (ABS) signals stand on the open line between them, never at a switch.
 An intermediate signal has a number plate below its head.
 
 | Indication | Meaning |
