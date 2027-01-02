@@ -80,6 +80,8 @@ internal sealed class Rulebook
 
     private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> _intermediates = [];
 
+    private bool _dots;
+
     /// <summary>What the options list the rulebook as.</summary>
     public string Name { get; private set; } = "";
 
@@ -102,10 +104,11 @@ internal sealed class Rulebook
 
     /// <exception cref="JsonReaderException">The text is not JSON.</exception>
     /// <exception cref="FormatException">The text is not a whole rulebook.</exception>
-    public static Rulebook Parse(string text)
+    /// <param name="prr">Whether this is a file for PRR heads, which may also show a dot.</param>
+    public static Rulebook Parse(string text, bool prr = false)
     {
         var root = JObject.Parse(text);
-        var rulebook = new Rulebook { Name = ReadName(root), Type = ReadType(root) };
+        var rulebook = new Rulebook { Name = ReadName(root), Type = ReadType(root), _dots = prr };
 
         OnlyKeys(root, NAME, SIGNAL_TYPE, VARIABLES, CONTROL_POINT, ABS, DISTANT);
         rulebook.HasOldVariables = root[VARIABLES] != null;
@@ -118,7 +121,7 @@ internal sealed class Rulebook
         {
             var type = types.First(t => t.Key() == model.Name);
             var shownAs = new Dictionary<string, string>();
-            rulebook._models.Add((type, Set(Object(sets, model.Name), type.Heads(), rulebook.Type, shownAs), shownAs));
+            rulebook._models.Add((type, Set(Object(sets, model.Name), type.Heads(), rulebook.Type, shownAs, prr), shownAs));
         }
 
         if (!rulebook._models.Any(m => !m.Type.IsDwarf())) throw Error(sets, "there is no mast model");
@@ -143,7 +146,7 @@ internal sealed class Rulebook
             OnlyKeys(set, names);
             if (set[APPROACH] == null) throw Error(set, $"there is no {APPROACH}");
             var shownAs = new Dictionary<string, string>();
-            _distants.Add((type, Rows(set, names, token => Lights(token, type.Heads()), shownAs), shownAs));
+            _distants.Add((type, Rows(set, names, token => Lights(token, type.Heads(), _dots), shownAs), shownAs));
         }
 
         if (_distants.Count == 0) throw Error(sets, "there is no mast model");
@@ -167,7 +170,7 @@ internal sealed class Rulebook
             foreach (var name in new[] { CLEAR, APPROACH, STOP_AND_PROCEED })
                 if (set[name] == null) throw Error(set, $"there is no {name}");
             var shownAs = new Dictionary<string, string>();
-            _intermediates.Add((type, Rows(set, names, token => Lights(token, type.Heads()), shownAs), shownAs));
+            _intermediates.Add((type, Rows(set, names, token => Lights(token, type.Heads(), _dots), shownAs), shownAs));
         }
 
         if (_intermediates.Count == 0) throw Error(sets, "there is no mast model");
@@ -392,13 +395,13 @@ internal sealed class Rulebook
     }
 
     private static Dictionary<string, HeadState[]> Set(JObject set, int heads, SignallingType type,
-                                                     Dictionary<string, string> shownAs)
+                                                     Dictionary<string, string> shownAs, bool dots)
     {
         var names = RowNames(type);
         OnlyKeys(set, names);
         // Which rows a model has decides where it can stand. Stop is what every signal needs.
         if (set[STOP] == null) throw Error(set, $"there is no {STOP}");
-        return Rows(set, names, token => Lights(token, heads), shownAs);
+        return Rows(set, names, token => Lights(token, heads, dots), shownAs);
     }
 
     /// <summary>
@@ -431,15 +434,15 @@ internal sealed class Rulebook
         return rows;
     }
 
-    private static HeadState[] Lights(JToken token, int heads)
+    private static HeadState[] Lights(JToken token, int heads, bool dots)
     {
         if (token is not JArray list || list.Count != heads)
             throw Error(token, $"expected a list in [ ] of {heads}, one for each head from the top");
 
-        return list.Select(Head).ToArray();
+        return list.Select(light => Head(light, dots)).ToArray();
     }
 
-    internal static HeadState Head(JToken token)
+    internal static HeadState Head(JToken token, bool dots = false)
     {
         var word = token.Type == JTokenType.String ? (string)token! : "";
         return word.ToUpperInvariant() switch
@@ -453,7 +456,9 @@ internal sealed class Rulebook
             "FY" => new HeadState(HeadColour.Yellow, true),
             "FG" => new HeadState(HeadColour.Green, true),
             "FL" => new HeadState(HeadColour.Lunar, true),
-            _ => throw Error(token, "expected R, Y, G, L, O, FR, FY, FG or FL"),
+            "D" when dots => new HeadState(HeadColour.Dot),
+            "FD" when dots => new HeadState(HeadColour.Dot, true),
+            _ => throw Error(token, dots ? "expected R, Y, G, L, D, O, FR, FY, FG, FL or FD" : "expected R, Y, G, L, O, FR, FY, FG or FL"),
         };
     }
 

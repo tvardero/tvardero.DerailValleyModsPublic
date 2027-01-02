@@ -162,7 +162,7 @@ internal static class Rulebooks
     private static void LoadPrr(string folder, SignallingType type, UnityModManager.ModEntry.ModLogger logger) =>
         Prr[type] = LoadOwn(folder, $"PRRStyleHeads-{type}Signalling.json", "PRR", text =>
         {
-            var rulebook = Rulebook.Parse(text);
+            var rulebook = Rulebook.Parse(text, true);
             if (rulebook.Models(SignalGroup.ControlPoint).Contains(SignalType.Dwarf3))
                 throw new FormatException("PRR signals have no dwarf3.");
             return rulebook.Type == type

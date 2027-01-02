@@ -212,7 +212,9 @@ def prr(at, heads, coloured, dwarf=False, distant=False):
     """heads: from the top, the colours a head can show (without off) and the one shown, or None."""
     def places(head, colour):
         if colour == 'R' and head > 0:
-            return ['C']
+            return []
+        if colour == 'D':
+            return ['BR' if dwarf else 'C']
         if dwarf:
             return dict(G=['BR', 'UR'], Y=['BL', 'UR'], L=['UL', 'BR'], R=['BL', 'BR'])[colour]
         pair = [colour + '1', colour + '2']
@@ -228,14 +230,18 @@ def prr(at, heads, coloured, dwarf=False, distant=False):
             prefix, base, have = ('Mount_Top_' if i == 0 else 'Mount_Bottom_'), Vector((0, 0, 0)), body
         else:
             base = spots[i]
-            have = spawn('PRR_Head_Top' if i == 0 else 'PRR_Head_Bottom', base)
+            have = spawn('PRR_Head_Top' if i == 0 else 'PRR_Head_Dot' if colours == 'D' else 'PRR_Head_Bottom', base)
             prefix, base = 'Mount_', Vector((0, 0, 0))
         on = places(i, shown) if shown else []
-        for place in dict.fromkeys(p for c in colours for p in places(i, c)):
+        used = list(dict.fromkeys(p for c in colours for p in places(i, c)))
+        for mount, where in have.items():
+            if mount.startswith(prefix) and mount[len(prefix):] not in used:
+                spawn('PRR_Cover_Dwarf' if dwarf else 'PRR_Cover_Mast', base + where)
+        for place in used:
             if dwarf:
                 tint, glow = 'L', 'R' if coloured and shown == 'R' else 'L'
             else:
-                tint = 'Y' if not coloured else dict(G='G', Y='Y', L='L').get(place[0], 'R')
+                tint = 'Y' if not coloured else dict(G='G', Y='Y', R='R').get(place[0], 'L')
                 glow = tint
             lamp = {'Lens_1': (glow if place in on else tint, place in on)}
             spawn('PRR_Lamp_Dwarf' if dwarf else 'PRR_Lamp_Mast', base + have[prefix + place], lamp)

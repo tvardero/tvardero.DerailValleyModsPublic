@@ -126,6 +126,9 @@ internal enum HeadColour
 
     /// <summary>Dark, which needs no lamp.</summary>
     Off,
+
+    /// <summary>The lower right lamp of a PRR head alone. No colour of its own, and in PRR rulebooks only.</summary>
+    Dot,
 }
 
 internal readonly record struct HeadState(HeadColour Colour, bool Flashing = false);

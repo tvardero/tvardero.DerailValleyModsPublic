@@ -146,6 +146,7 @@ A row lists what each head shows, from the top, with exactly one entry per head.
 | `R`, `Y`, `G`, `L` | Red, yellow, green, lunar |
 | `FR`, `FY`, `FG`, `FL` | The same, flashing |
 | `O` | Off. A semaphore arm is level with the lamp out. |
+| `D`, `FD` | Dot: one lamp alone, steady or flashing. [PRR files](#bo-and-prr-files) only |
 
 A row may instead name another row of the same set, which the signal then shows:
 `"DivergingApproachDiverging": "DivergingApproach"`. That one may again name another. Such a row counts when a model is picked. A
@@ -184,8 +185,8 @@ in the options: the `signalType` of the selected rulebook picks one. To change t
 A file with an error is replaced by the built-in one, and the options say where the error is.
 
 PRR files are written like any rulebook and may give any head any light. Their models are `mast1`, `mast2`, `dwarf1` (the small
-"pot" dwarf) and `dwarf2` (two sets of lamps on a backboard). There is no `mast3` in them now, but one would work; `dwarf3` is not allowed. On a head, `R` is the level lamps (on a lower head the centre lamp alone, which the shipped sets do not use), `Y` the "/" lamps,
-`G` the upright ones and `L` the "\\" ones.
+"pot" dwarf) and `dwarf2` (two sets of lamps on a backboard). There is no `mast3` in them now, but one would work; `dwarf3` is not allowed. On a head, `R` is the level lamps (a lower head stays dark for it), `Y` the "/" lamps,
+`G` the upright ones, `L` the "\\" ones, and `D` one lamp alone: the centre one on a mast, the lower right one on a dwarf. A lower mast head that only ever shows `D` is built as that single lamp.
 
 B&O files have one `mast` and one `dwarf` set, and a `distant` one with `mast`. Every row of the signalling type is required. A
 row is the light of the main head, then the lit marker lamps: `T` above or `B` below the head, then `L`, `M` or `R`, such as

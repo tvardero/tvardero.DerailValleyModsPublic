@@ -7,7 +7,7 @@ mod's Assets/Icons as Hud/HudIcons.cs does. Heads are named from the top:
     semaphore_<mast|dwarf>_<heads>              semaphore
     prr_<position|colour>_<mast|dwarf>_<heads>  PRR; one head is the pot on a dwarf
     bno_<mast|dwarf>_<light>_<lit markers or 0>[_top]   B&O; "_top" has marker lamps above the head only
-A trailing _D adds the plate of a distant. Pictures no page asks for any more are removed; those not named like this are
+A PRR lower head that is only a lamp is DOT when lit and ODOT when dark. A trailing _D adds the plate of a distant. Pictures no page asks for any more are removed; those not named like this are
 left alone."""
 import glob, os, re
 from PIL import Image
@@ -77,7 +77,11 @@ def semaphore(kind, heads):
 def prr(form, kind, heads):
     model = ('prr_pot' if len(heads) == 1 else 'prr_dwarf') if kind == 'dwarf' else 'prr_mast'
     places = ['top', 'bottom']
-    return layered(f'{model}_base_{len(heads)}', [f'{model}_{form}_{places[i]}_{h}' for i, h in enumerate(heads) if h != 'O'])
+    # DOT is the dot lit on a lower head that is only a lamp, ODOT that lamp dark.
+    dot = '_dot' if heads[-1] in ('DOT', 'ODOT') else ''
+    heads = [dict(DOT='D', ODOT='O').get(h, h) for h in heads]
+    return layered(f'{model}_base_{len(heads)}{dot}', [f'{model}_{form}_{places[i]}_{h}' for i, h in enumerate(heads)
+                   if h != 'O' and (i == 0 or h.removeprefix('F') != 'R')])
 
 
 def bno(kind, light, markers, top=False):

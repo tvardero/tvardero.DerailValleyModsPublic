@@ -608,6 +608,7 @@ def build_cpl_dwarf(colours,top,bottom,apart=False):
 # Places are Mount_* empties. Pairs are lit across the head: G upright, Y "/", R level, L "\\", and C is the centre lamp.
 PRR_R,PRR_RING,PRR_CUT=.50,.28,.36      # head radius, lamp circle, half width of the cut sided lower head
 PRR_DW=.095                              # half side of the square of dwarf lamps
+PRR_CASE=.80                             # the case behind a mast head, against its outline: it covers every lens
 PRR_LAMP=dict(Mast=(5.5*IN/2,.12),Dwarf=(.048,.07))   # lens radius, hood length
 PRR_DEG=(('G',90),('Y',45),('R',0),('L',135))
 def build_prr_head(lower):
@@ -620,7 +621,8 @@ def build_prr_head(lower):
             out=[(PRR_R*cos(t),PRR_R*sin(t)) for t in arc]+[(PRR_R*cos(t+pi),PRR_R*sin(t+pi)) for t in arc]
         else: out=circle(0,0,PRR_R,seg)
         plate(p,out,yf-.012,BLACK)
-        p.cyl((0,yf,0),(0,YB,0),.21,BLACK,seg=seg//2)
+        case=[(x*PRR_CASE,z*PRR_CASE) for x,z in out]
+        extrude(p,case,[],yf,YB,BLACK)
         bracket(p,0,1,YB); p.finish(f'Body_LOD{q}')
     at=[('C',0,0)]
     for c,deg in PRR_DEG:
@@ -628,6 +630,15 @@ def build_prr_head(lower):
         for i,ang in enumerate((deg,deg+180)):
             at.append((f'{c}{i+1}',PRR_RING*cos(math.radians(ang)),PRR_RING*sin(math.radians(ang))))
     mounts([(n,(x,yf-.012,z)) for n,x,z in at])
+def build_prr_dot():
+    """In place of a lower head that only has the dot: a small round case for the one lamp."""
+    yf=YB-.12
+    for q in(0,1,2):
+        p=Part(q); seg={0:32,1:16,2:8}[q]
+        plate(p,circle(0,0,.14,seg),yf-.012,BLACK)
+        p.cyl((0,yf,0),(0,YB,0),.10,BLACK,seg=seg//2)
+        bracket(p,0,1,YB); p.finish(f'Body_LOD{q}')
+    mounts([('C',(0,yf-.012,0))])
 def build_prr_lamp(kind):
     """Bezel, hood and lens. Origin = the face of the head it sits on."""
     r,hl=PRR_LAMP[kind]
@@ -637,9 +648,17 @@ def build_prr_lamp(kind):
         else: p.cyl((0,.002,0),(0,-.004,0),r+.012,BLACK)
         p.finish(f'Body_LOD{q}')
     lens('1','L',(0,-.017,0),r)
-def prr_square(tag,z,y,centre):
+def build_prr_cover(kind):
+    """The metal cover of a place that never lights, as a B&O head has it. Origin = the face of the head it sits on."""
+    r=PRR_LAMP[kind][0]; big=kind=='Mast'
+    for q in(0,1,2):
+        p=Part(q)
+        p.cyl((0,.002,0),(0,-.012,0),r+(.022 if big else .018),BLACK)
+        for k in range(3): bolt(p,(r+.006)*cos(k*2*pi/3+.5),(r+.006)*sin(k*2*pi/3+.5),-.012,.009 if big else .006)
+        p.finish(f'Body_LOD{q}')
+def prr_square(tag,z,y):
     d=PRR_DW
-    at=[('BL',-d,-d),('BR',d,-d),('UL',-d,d),('UR',d,d)]+([('C',0,0)] if centre else [])
+    at=[('BL',-d,-d),('BR',d,-d),('UL',-.4*d,.4*d),('UR',d,d)]      # the shape of the pot's lamps
     return [(f'{tag}_{n}',(x,y,z+dz)) for n,x,dz in at]
 # Outline of the "pot" seen from the front, as fractions of its width from the left and of its height from the top:
 # straight on the right, sloping in a curve from the top right down to the lower left.
@@ -669,7 +688,7 @@ def build_prr_dwarf2():
         plate(p,shape,yf,BLACK,.02)
         p.box(-.17,.17,yf+.02,.09,ped+.08,ped+h-.08,BLACK,.02)     # lamp case behind
         p.finish(f'Body_LOD{q}')
-    mounts(prr_square('Top',ped+h-.24,yf,False)+prr_square('Bottom',ped+.24,yf,True))
+    mounts(prr_square('Top',ped+h-.24,yf)+prr_square('Bottom',ped+.24,yf))
 
 # ---- tunnel wall bracket: pieces that Rendering/WallBracket.cs puts together. +x is towards the wall, +y is back ----
 def piece(p_fn):

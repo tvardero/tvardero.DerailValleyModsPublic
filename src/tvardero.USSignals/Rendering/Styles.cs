@@ -548,7 +548,7 @@ internal sealed class SearchlightStyle : SignalStyle
 /// <summary>
 /// PRR position light: the two or three lamps lit across a head give the aspect by their angle. In position light form they are
 /// all one colour. In colour position light form each angle has its own colour, without the centre lamp, which is then only
-/// the red of a lower head.
+/// the dot.
 /// </summary>
 internal sealed class PositionLightStyle : SignalStyle
 {
@@ -560,6 +560,7 @@ internal sealed class PositionLightStyle : SignalStyle
 
     private readonly bool _coloured;
     private readonly bool _hung;
+    private readonly bool _dotBelow;
 
     private readonly List<(string Place, SignalLamp Lamp)[]> _heads = [];
 
@@ -575,21 +576,27 @@ internal sealed class PositionLightStyle : SignalStyle
         _isDwarf = dwarf;
         _coloured = coloured;
         _hung = hung;
+        // A lower mast head that only ever shows the dot is no head, just the lamp.
+        bool DotOnly(int head) =>
+            head > 0 && shown[head].Contains(HeadColour.Dot) && shown[head].All(c => c is HeadColour.Dot or HeadColour.Red);
+        _dotBelow = !dwarf && DotOnly(shown.Length - 1);
 
         SpawnedModel? body = dwarf ? Spawn($"PRR_Dwarf{shown.Length}") : null;
         var mounts = dwarf ? [] : hung ? StackHeads(shown.Length) : SpawnMast(shown.Length);
 
         for (var head = 0; head < shown.Length; head++)
         {
-            var model = body ?? SpawnDwarf(head == 0 ? "PRR_Head_Top" : "PRR_Head_Bottom", hung, mounts[head]);
+            var model = body ?? SpawnDwarf(head == 0 ? "PRR_Head_Top" : DotOnly(head) ? "PRR_Head_Dot" : "PRR_Head_Bottom", hung, mounts[head]);
             var prefix = !_isDwarf ? "Mount_" : head == 0 ? "Mount_Top_" : "Mount_Bottom_";
             var at = body == null ? mounts[head] : Vector3.zero;
 
-            _heads.Add(shown[head]
-                       .SelectMany(colour => Places(head, colour))
-                       .Distinct()
-                       .Select(place => (place, AddLamp(at + model.Mounts[prefix + place], place)))
-                       .ToArray());
+            var used = shown[head].SelectMany(colour => Places(head, colour)).Distinct().ToArray();
+            _heads.Add(used.Select(place => (place, AddLamp(at + model.Mounts[prefix + place], place))).ToArray());
+
+            // A place that never lights has a metal cover, as on a B&O head.
+            foreach (var mount in model.Mounts)
+                if (mount.Key.StartsWith(prefix, StringComparison.Ordinal) && !used.Contains(mount.Key.Substring(prefix.Length)))
+                    AddCover(at + mount.Value);
         }
     }
 
@@ -614,9 +621,10 @@ internal sealed class PositionLightStyle : SignalStyle
     /// <summary>The lamps lit for a colour on a head, counted from the top.</summary>
     private string[] Places(int head, HeadColour colour)
     {
-        // The red of a lower head is its centre lamp alone.
-        if (colour == HeadColour.Red && head > 0) return ["C"];
-        if (colour == HeadColour.Off) return [];
+        // The dot is one lamp by itself: the centre one of a mast head, the lower right one of a dwarf.
+        if (colour == HeadColour.Dot) return [_isDwarf ? "BR" : "C"];
+        // A lower head does not show red: it stays dark.
+        if (colour == HeadColour.Off || (colour == HeadColour.Red && head > 0)) return [];
 
         // A dwarf has a square of lamps, and each pair takes two of its corners.
         if (_isDwarf)
@@ -645,6 +653,9 @@ internal sealed class PositionLightStyle : SignalStyle
         return _coloured && colour == HeadColour.Red ? LampColours.Red : LampColours.Lunar;
     }
 
+    private void AddCover(Vector3 position) =>
+        Spawn(_isDwarf ? "PRR_Cover_Dwarf" : _hung ? "Tunnel_PRR_Cover_Dwarf" : "PRR_Cover_Mast", position);
+
     private SignalLamp AddLamp(Vector3 position, string place)
     {
         var model = _isDwarf ? Spawn("PRR_Lamp_Dwarf", position)
@@ -653,7 +664,7 @@ internal sealed class PositionLightStyle : SignalStyle
         // An unlit lens of a mast has the tint of the one colour it shows. The others look dark.
         var tint = _isDwarf ? HeadColour.Lunar
             : !_coloured ? HeadColour.Yellow
-            : place[0] switch { 'G' => HeadColour.Green, 'Y' => HeadColour.Yellow, 'L' => HeadColour.Lunar, _ => HeadColour.Red };
+            : place[0] switch { 'G' => HeadColour.Green, 'Y' => HeadColour.Yellow, 'R' => HeadColour.Red, _ => HeadColour.Lunar };
         renderer.sharedMaterial = Models.GetMaterial($"SignalLens_{tint}");
 
         var lamp = SignalLamp.ForLens(renderer, LampColour(tint), Glare);
@@ -661,7 +672,7 @@ internal sealed class PositionLightStyle : SignalStyle
         return lamp;
     }
 
-    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf, _coloured, HeadsFor(indication));
+    public override Sprite HoverImage(Indication indication) => HudIcons.PositionLight(_isDwarf, _coloured, _dotBelow, HeadsFor(indication));
 
     public override void Tick(float deltaTime, Settings settings, Vector3 eye)
     {

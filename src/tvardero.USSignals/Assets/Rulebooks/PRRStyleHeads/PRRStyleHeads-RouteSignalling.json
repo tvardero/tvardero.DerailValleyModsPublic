@@ -1,7 +1,7 @@
 // What PRR position light and colour position light signals show with a rulebook of signalType "route", from the PRR rules
 // of 1950/1956. Heads are listed from the top. A lower head is off where it would be at stop. On a head, R is the level
 // lamps, Y the "/"
-// lamps, G the upright ones and L the "\" ones; FR, FY, FG, FL flash. A diverging route counts as medium speed.
+// lamps, G the upright ones and L the "\" ones; FR, FY, FG, FL flash. D is the dot: one lamp by itself. A diverging route counts as medium speed.
 {
   "name": "PRRStyleHeads-RouteSignalling",
   "signalType": "route",
@@ -43,14 +43,8 @@
     }
   },
   "abs": {
-    "mast1": {
-      "StopAndProceed": ["R"],
-      "Clear": ["G"],
-      "AdvanceApproach": ["FG"],
-      "Approach": ["Y"]
-    },
     "mast2": {
-      "StopAndProceed": ["R", "O"],
+      "StopAndProceed": ["R", "D"],
       "Clear": ["G", "O"],
       "AdvanceApproach": ["FG", "O"],
       "ApproachDiverging": ["Y", "G"],

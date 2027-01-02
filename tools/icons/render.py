@@ -221,11 +221,13 @@ def position_light(dwarf, pot=False, three=False):
     size = 68 if pot else centres[1] + 24 + 18 if dwarf else 300 if three else 256
 
     def places(lower, colour, coloured):
-        if lower and colour == 'R':
-            return [(0, 0)]
         if dwarf:                      # corners of a square, x right and y up
-            upper_left = (-.4, .4) if pot else (-1, 1)
+            upper_left = (-.4, .4)   # the slope of the pot's casing; two head dwarfs have the same shape
+            if colour == 'D':
+                return [(1, -1)]
             return dict(R=[(-1, -1), (1, -1)], G=[(1, -1), (1, 1)], Y=[(-1, -1), (1, 1)], L=[upper_left, (1, -1)])[colour]
+        if colour == 'D':              # the centre lamp alone
+            return [(0, 0)]
         a = math.radians(dict(R=0, Y=45, G=90, L=135)[colour])
         pair = [(math.cos(a), math.sin(a)), (-math.cos(a), -math.sin(a))]
         return pair if coloured else pair + [(0, 0)]
@@ -244,16 +246,24 @@ def position_light(dwarf, pot=False, three=False):
             else:
                 icon.circle(64, y, 38, BLACK)
         yield f'{kind}_base_{heads}', icon, True
+        if not dwarf and heads > 1:    # the lowest head as a single lamp, for the dot
+            icon = Icon(size)
+            icon.mast(64, centres[0], dwarf)
+            for y in centres[:heads - 1]:
+                icon.circle(64, y, 38, BLACK)
+            icon.circle(64, centres[heads - 1], 15, BLACK)
+            yield f'{kind}_base_{heads}_dot', icon, True
 
-    for (at, tag), coloured, state in product(enumerate(tags), (False, True), STATES):
-        if state == 'O':
+    for (at, tag), coloured, state in product(enumerate(tags), (False, True), STATES + ['D', 'FD']):
+        if state == 'O' or (at > 0 and state[-1] == 'R'):   # a lower head does not show red
             continue
         icon = Icon(size)
         colour = state[-1]
+        shade = 'L' if colour == 'D' else colour   # the dot has no colour of its own
         if dwarf:
             fill = COLOURS['R' if coloured and colour == 'R' else 'L']
         else:
-            fill = COLOURS[colour] if coloured else COLOURS['Y']
+            fill = COLOURS[shade] if coloured else COLOURS['Y']
         spread = 11 if dwarf else 21
         y = centres[at]
         for dx, dy in places(at > 0, colour, coloured):

@@ -4,7 +4,7 @@ PRR signals show lines of lamps: level, "/", upright or "\\". The mod has them i
 on masts and white on dwarfs. Colour position light masts colour each line, and their dwarfs show stop in red, with all other lamps white. What the
 indications mean is in [Reading signals](Reading-signals.md).
 
-A lower head is off where it would be at stop: only the top head shows stop. Where two pictures are shown, they are the two head and the
+A lower head is off where it would be at stop: only the top head shows stop. Places that a signal never lights have a metal cover. Where two pictures are shown, they are the two head and the
 one head signal.
 
 PRR signals do not take their lights from the rulebook selected in the options. Its `signalType` only picks one of the two sets
@@ -37,15 +37,15 @@ one or two head masts. Dwarfs are the small one head kind. Restricting is as abo
 
 ## Intermediate signals
 
-Masts only, with a number plate that the pictures leave out. Stop and proceed has the lamps of stop.
+Masts only, with a number plate that the pictures leave out. Stop and proceed is stop with a dot, a single lamp, below.
 
 | Indication | Position light | Colour position |
 |---|---|---|
-| Stop and proceed | <img src="images/prr_position_mast_R.png" width="48" alt="prr_position_mast_R"> | <img src="images/prr_colour_mast_R.png" width="48" alt="prr_colour_mast_R"> |
-| Clear | <img src="images/prr_position_mast_G.png" width="48" alt="prr_position_mast_G"> | <img src="images/prr_colour_mast_G.png" width="48" alt="prr_colour_mast_G"> |
-| Advance approach (flashes) | <img src="images/prr_position_mast_FG.png" width="48" alt="prr_position_mast_FG"> | <img src="images/prr_colour_mast_FG.png" width="48" alt="prr_colour_mast_FG"> |
+| Stop and proceed | <img src="images/prr_position_mast_R_DOT.png" width="48" alt="prr_position_mast_R_DOT"> | <img src="images/prr_colour_mast_R_DOT.png" width="48" alt="prr_colour_mast_R_DOT"> |
+| Clear | <img src="images/prr_position_mast_G_ODOT.png" width="48" alt="prr_position_mast_G_ODOT"> | <img src="images/prr_colour_mast_G_ODOT.png" width="48" alt="prr_colour_mast_G_ODOT"> |
+| Advance approach (flashes) | <img src="images/prr_position_mast_FG_ODOT.png" width="48" alt="prr_position_mast_FG_ODOT"> | <img src="images/prr_colour_mast_FG_ODOT.png" width="48" alt="prr_colour_mast_FG_ODOT"> |
 | Approach diverging (route only) | <img src="images/prr_position_mast_Y_G.png" width="48" alt="prr_position_mast_Y_G"> | <img src="images/prr_colour_mast_Y_G.png" width="48" alt="prr_colour_mast_Y_G"> |
-| Approach | <img src="images/prr_position_mast_Y.png" width="48" alt="prr_position_mast_Y"> | <img src="images/prr_colour_mast_Y.png" width="48" alt="prr_colour_mast_Y"> |
+| Approach | <img src="images/prr_position_mast_Y_ODOT.png" width="48" alt="prr_position_mast_Y_ODOT"> | <img src="images/prr_colour_mast_Y_ODOT.png" width="48" alt="prr_colour_mast_Y_ODOT"> |
 
 ## Distant signals
 

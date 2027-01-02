@@ -25,14 +25,8 @@
     }
   },
   "abs": {
-    "mast1": {
-      "StopAndProceed": ["R"],
-      "Clear": ["G"],
-      "AdvanceApproach": ["FG"],
-      "Approach": ["Y"]
-    },
     "mast2": {
-      "StopAndProceed": ["R", "O"],
+      "StopAndProceed": ["R", "D"],
       "Clear": ["G", "O"],
       "AdvanceApproach": ["FG", "O"],
       "Approach": ["Y", "O"]

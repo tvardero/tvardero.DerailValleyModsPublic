@@ -129,7 +129,9 @@ export('Base_Dwarf', build.build_dwarf_base)
 PRR_TUNNEL = .6  # as Rendering/Styles.cs has it
 export('Tunnel_PRR_Head_Top', build.build_prr_head, False, scale=PRR_TUNNEL)
 export('Tunnel_PRR_Head_Bottom', build.build_prr_head, True, scale=PRR_TUNNEL)
+export('Tunnel_PRR_Head_Dot', build.build_prr_dot, scale=PRR_TUNNEL)
 export('Tunnel_PRR_Lamp_Dwarf', build.build_prr_lamp, 'Mast', scale=PRR_TUNNEL)
+export('Tunnel_PRR_Cover_Dwarf', build.build_prr_cover, 'Mast', scale=PRR_TUNNEL)
 for kinds in ('AAA', 'AAR', 'ARA', 'ARR', 'RAA', 'RAR', 'RRA', 'RRR'):  # A an arm, R a plain red lamp, from the top
     plain = tuple(i for i, head in enumerate(kinds) if head == 'R')
     export('Semaphore_Dwarf3' + (f'_{kinds}' if plain else ''), build.build_semaphore_dwarf, '3', 3, plain, without='Arm')
@@ -157,8 +159,11 @@ for pairs in ('GYRL', 'YRL', 'GYR', 'YR'):
 # PRR position light: blank heads and dwarfs with places for lamps (Rendering/Styles.cs puts them on).
 export('PRR_Head_Top', build.build_prr_head, False)
 export('PRR_Head_Bottom', build.build_prr_head, True)
+export('PRR_Head_Dot', build.build_prr_dot)
 export('PRR_Lamp_Mast', build.build_prr_lamp, 'Mast')
 export('PRR_Lamp_Dwarf', build.build_prr_lamp, 'Dwarf')
+export('PRR_Cover_Mast', build.build_prr_cover, 'Mast')
+export('PRR_Cover_Dwarf', build.build_prr_cover, 'Dwarf')
 export('PRR_Dwarf1', build.build_prr_dwarf1)
 export('PRR_Dwarf2', build.build_prr_dwarf2)
 
