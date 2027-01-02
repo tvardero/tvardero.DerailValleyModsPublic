@@ -89,7 +89,9 @@ public static class UsSignalPlacer
             var diverging = blocks.Lines.Select(l => (reach[l.Home] & (RouteReach.Diverging | RouteReach.DivergingToSignal)) != 0)
                                   .ToArray();
             var ahead = blocks.Lines.Select(l => (reach[l.Home] & RouteReach.StraightToDiverging) != 0).ToArray();
-            var added = builder.AddIntermediates(blocks.Lines, diverging, ahead, variables.AbsStates);
+            var restricting = blocks.Lines.Select(l => (reach[l.Home] & RouteReach.Restricting) != 0).ToArray();
+            var restrictingAhead = blocks.Lines.Select(l => (reach[l.Home] & RouteReach.StraightToRestricting) != 0).ToArray();
+            var added = builder.AddIntermediates(blocks.Lines, diverging, ahead, restricting, restrictingAhead, variables.AbsStates);
             railway.Blocks = new AbsBlocks(world, builder.Controllers, blocks.Lines, added, variables.AbsStates);
             _logger.Log($"Placed {blocks.Lines.Sum(l => l.Signals.Count)} intermediate signals on {blocks.Lines.Count} stretches.");
         }
@@ -324,7 +326,7 @@ public static class UsSignalPlacer
         /// </summary>
         /// <returns>The game objects' markers, by line and then in the order a train comes to them.</returns>
         public List<AbsMarker[]> AddIntermediates(List<PlannedLine> lines, bool[] homeDiverging, bool[] homeAheadDiverging,
-                                                int states)
+                                                bool[] homeRestricting, bool[] homeAheadRestricting, int states)
         {
             var type = Reflect.Find("Signals.Game.Controllers.BasicSignalController");
             var used = new HashSet<string>();
@@ -350,6 +352,9 @@ public static class UsSignalPlacer
                     if (k == markers.Length - 1 && homeDiverging[line]) reach |= RouteReach.HomeDiverging;
                     if (k == markers.Length - 2 && homeDiverging[line]
                         || k == markers.Length - 1 && homeAheadDiverging[line]) reach |= RouteReach.AheadDiverging;
+                    if (k == markers.Length - 1 && homeRestricting[line]) reach |= RouteReach.StraightToRestricting;
+                    if (k == markers.Length - 2 && homeRestricting[line]
+                        || k == markers.Length - 1 && homeAheadRestricting[line]) reach |= RouteReach.AheadRestricting;
 
                     var name = $"{lines[line].Origin} {signal.Number}";
                     var unique = name;

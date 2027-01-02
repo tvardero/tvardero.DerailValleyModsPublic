@@ -18,7 +18,8 @@ internal static class PackBuilder
 
     private static readonly string[] Stops = [SpurStopPatch.ID, CrossingStopPatch.ID, "STOP_RESERVED", "STOP_SPECIAL", "STOP_DETECTED"];
     private static readonly string[] NextStops = [..Stops, "RESTRICTING", AbsBlocks.STOP];
-    private static readonly string[] NextDiverging = ["DIVERGING_CLEAR", "DIVERGING_APPROACH", "DIVERGING_APPROACH_DIVERGING"];
+    private static readonly string[] NextDiverging =
+        ["DIVERGING_CLEAR", "DIVERGING_APPROACH", "DIVERGING_APPROACH_DIVERGING", "DIVERGING_APPROACH_RESTRICTING"];
 
     // The signals that never show restricting. A pack has no place for them.
     private static (SignalControllerDefinition Single, SignalControllerDefinition TwoRoutes, SignalControllerDefinition Dwarf) _stopping;
@@ -138,9 +139,11 @@ internal static class PackBuilder
             // Not among the stops that forbid passing: a train may pass it at restricted speed after stopping.
             Never(signal, AbsBlocks.STOP, Indication.StopAndProceed),
             Never(signal, AbsBlocks.DIVERGING, Indication.ApproachDiverging),
+            Never(signal, AbsBlocks.RESTRICTING, Indication.ApproachRestricting),
             Never(signal, AbsBlocks.APPROACH, Indication.Approach),
             Never(signal, AbsBlocks.ADVANCE, Indication.AdvanceApproach),
             Never(signal, AbsBlocks.ADVANCE_DIVERGING, Indication.AdvanceApproachDiverging),
+            Never(signal, AbsBlocks.ADVANCE_RESTRICTING, Indication.AdvanceApproachRestricting),
             Aspect<AlwaysActiveAspectDefinition>(signal, "CLEAR", Indication.Clear),
         ];
         controller.Signals = [signal.definition];
@@ -169,7 +172,7 @@ internal static class PackBuilder
             Next(signal, "DISTANT_RESTRICTING", Indication.ApproachRestricting, "RESTRICTING"),
             Next(signal, "DISTANT_DIVERGING", Indication.ApproachDiverging, NextDiverging),
             Next(signal, "DISTANT_CLEAR", Indication.ApproachClear, "CLEAR", "APPROACH", "APPROACH_DIVERGING",
-                "ADVANCE_APPROACH_DIVERGING", AbsBlocks.ADVANCE),
+                "ADVANCE_APPROACH_DIVERGING", "APPROACH_RESTRICTING", "ADVANCE_APPROACH_RESTRICTING", AbsBlocks.ADVANCE),
             // Stop, and anything unknown.
             Aspect<AlwaysActiveAspectDefinition>(signal, "DISTANT_APPROACH", Indication.Approach),
         ];
@@ -187,6 +190,9 @@ internal static class PackBuilder
 
         if (routes == 2)
         {
+            aspects.Add(Aspect<CombinationAspectDefinition>(signal, "DIVERGING_APPROACH_RESTRICTING",
+                Indication.DivergingApproachRestricting,
+                a => a.Conditions = [Diverging(a.gameObject), NextShows(a.gameObject, "RESTRICTING")]));
             aspects.Add(Aspect<CombinationAspectDefinition>(signal, "DIVERGING_APPROACH", Indication.DivergingApproach, a =>
                 a.Conditions = [Diverging(a.gameObject), NextStop(a.gameObject)]));
             aspects.Add(Aspect<CombinationAspectDefinition>(signal, "DIVERGING_APPROACH_DIVERGING",
@@ -194,6 +200,10 @@ internal static class PackBuilder
                 a => a.Conditions = [Diverging(a.gameObject), NextSetDiverging(a.gameObject)]));
         }
 
+        // After the diverging aspects of this signal only: a diverging route here with a clear one next stays diverging clear.
+        var restrictingNext = NextShows(Child(signal.definition.gameObject, "APPROACH_RESTRICTING"), "RESTRICTING");
+        restrictingNext.Id = "APPROACH_RESTRICTING";
+        Mark(signal.visual, restrictingNext, Indication.ApproachRestricting);
         var approach = NextStop(Child(signal.definition.gameObject, "APPROACH"));
         approach.Id = "APPROACH";
         Mark(signal.visual, approach, Indication.Approach);
@@ -210,6 +220,13 @@ internal static class PackBuilder
         approachDiverging.Id = "APPROACH_DIVERGING";
         Mark(signal.visual, approachDiverging, Indication.ApproachDiverging);
         aspects.Add(approachDiverging);
+
+        var advanceRestricting = Child(signal.definition.gameObject, "ADVANCE_APPROACH_RESTRICTING")
+            .AddComponent<IsNextAspectAnyAspectDefinition>();
+        advanceRestricting.NextIds = ["APPROACH_RESTRICTING"];
+        advanceRestricting.Id = "ADVANCE_APPROACH_RESTRICTING";
+        Mark(signal.visual, advanceRestricting, Indication.AdvanceApproachRestricting);
+        aspects.Add(advanceRestricting);
 
         var advanceDiverging = Child(signal.definition.gameObject, "ADVANCE_APPROACH_DIVERGING")
             .AddComponent<IsNextAspectAnyAspectDefinition>();
@@ -245,6 +262,13 @@ internal static class PackBuilder
         var diverging = Child(parent, "Diverging").AddComponent<JunctionPathAspectDefinition>();
         diverging.PathMode = JunctionPathAspectDefinition.JunctionPathMode.AnyDiverging;
         return diverging;
+    }
+
+    private static AspectBaseDefinition NextShows(GameObject parent, string id)
+    {
+        var next = Child(parent, "Next " + id).AddComponent<IsNextAspectAnyAspectDefinition>();
+        next.NextIds = [id];
+        return next;
     }
 
     /// <summary>The next signal shows a diverging route.</summary>

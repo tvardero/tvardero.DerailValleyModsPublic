@@ -102,6 +102,11 @@ internal sealed class CplRulebook
             {
                 Indication.StopAndProceed => nameof(Indication.Stop),
                 Indication.AdvanceApproachDiverging => nameof(Indication.Clear),
+                Indication.DivergingApproachRestricting => nameof(Indication.DivergingApproach),
+                Indication.AdvanceApproachRestricting when group == SignalGroup.Intermediate
+                                                           && rows.ContainsKey(nameof(Indication.AdvanceApproach)) =>
+                    nameof(Indication.AdvanceApproach),
+                Indication.AdvanceApproachRestricting => nameof(Indication.Clear),
                 _ => nameof(Indication.Approach),
             };
         shownAs = names;
@@ -115,7 +120,8 @@ internal sealed class CplRulebook
         foreach (var name in names)
             // These have an Approach or a Clear to fall back to.
             if (set[name] == null && name is not (nameof(Indication.AdvanceApproach) or nameof(Indication.ApproachDiverging)
-                    or nameof(Indication.AdvanceApproachDiverging)
+                    or nameof(Indication.AdvanceApproachDiverging) or nameof(Indication.ApproachRestricting)
+                    or nameof(Indication.DivergingApproachRestricting) or nameof(Indication.AdvanceApproachRestricting)
                     or "ApproachLimited" or "ApproachMedium" or "ApproachSlow") )
                 throw Rulebook.Error(set, $"there is no {name}");
 

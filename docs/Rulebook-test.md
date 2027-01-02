@@ -11,19 +11,24 @@ A semaphore arm shows red when level, yellow when half raised, green when uprigh
 
 | Indication | Lights | Mast | Dwarf | Semaphore mast | Semaphore dwarf |
 |---|---|---|---|---|---|
-| Stop | R R | <img src="images/lights_mast_R_R.png" width="48" alt="lights_mast_R_R"> <img src="images/lights_mast_R.png" width="48" alt="lights_mast_R"> | <img src="images/lights_dwarf_R_R.png" width="48" alt="lights_dwarf_R_R"> <img src="images/lights_dwarf_R.png" width="48" alt="lights_dwarf_R"> | <img src="images/semaphore_mast_R_R.png" width="48" alt="semaphore_mast_R_R"> <img src="images/semaphore_mast_R.png" width="48" alt="semaphore_mast_R"> | <img src="images/semaphore_dwarf_R_R.png" width="48" alt="semaphore_dwarf_R_R"> <img src="images/semaphore_dwarf_R.png" width="48" alt="semaphore_dwarf_R"> |
 | Clear | G R | <img src="images/lights_mast_G_R.png" width="48" alt="lights_mast_G_R"> <img src="images/lights_mast_G.png" width="48" alt="lights_mast_G"> | <img src="images/lights_dwarf_G_R.png" width="48" alt="lights_dwarf_G_R"> <img src="images/lights_dwarf_G.png" width="48" alt="lights_dwarf_G"> | <img src="images/semaphore_mast_G_R.png" width="48" alt="semaphore_mast_G_R"> <img src="images/semaphore_mast_G.png" width="48" alt="semaphore_mast_G"> | <img src="images/semaphore_dwarf_G_R.png" width="48" alt="semaphore_dwarf_G_R"> <img src="images/semaphore_dwarf_G.png" width="48" alt="semaphore_dwarf_G"> |
+| Advance approach diverging | flashing Y, G | <img src="images/lights_mast_FY_G.png" width="48" alt="lights_mast_FY_G"> | <img src="images/lights_dwarf_FY_G.png" width="48" alt="lights_dwarf_FY_G"> | <img src="images/semaphore_mast_FY_G.png" width="48" alt="semaphore_mast_FY_G"> | <img src="images/semaphore_dwarf_FY_G.png" width="48" alt="semaphore_dwarf_FY_G"> |
+| Advance approach restricting | as advance approach | | | | |
+| Advance approach | flashing Y, R | <img src="images/lights_mast_FY_R.png" width="48" alt="lights_mast_FY_R"> <img src="images/lights_mast_FY.png" width="48" alt="lights_mast_FY"> | <img src="images/lights_dwarf_FY_R.png" width="48" alt="lights_dwarf_FY_R"> <img src="images/lights_dwarf_FY.png" width="48" alt="lights_dwarf_FY"> | <img src="images/semaphore_mast_FY_R.png" width="48" alt="semaphore_mast_FY_R"> <img src="images/semaphore_mast_FY.png" width="48" alt="semaphore_mast_FY"> | <img src="images/semaphore_dwarf_FY_R.png" width="48" alt="semaphore_dwarf_FY_R"> <img src="images/semaphore_dwarf_FY.png" width="48" alt="semaphore_dwarf_FY"> |
+| Approach diverging | Y G | <img src="images/lights_mast_Y_G.png" width="48" alt="lights_mast_Y_G"> | <img src="images/lights_dwarf_Y_G.png" width="48" alt="lights_dwarf_Y_G"> | <img src="images/semaphore_mast_Y_G.png" width="48" alt="semaphore_mast_Y_G"> | <img src="images/semaphore_dwarf_Y_G.png" width="48" alt="semaphore_dwarf_Y_G"> |
+| Approach restricting | as approach | | | | |
 | Approach | Y R | <img src="images/lights_mast_Y_R.png" width="48" alt="lights_mast_Y_R"> <img src="images/lights_mast_Y.png" width="48" alt="lights_mast_Y"> | <img src="images/lights_dwarf_Y_R.png" width="48" alt="lights_dwarf_Y_R"> <img src="images/lights_dwarf_Y.png" width="48" alt="lights_dwarf_Y"> | <img src="images/semaphore_mast_Y_R.png" width="48" alt="semaphore_mast_Y_R"> <img src="images/semaphore_mast_Y.png" width="48" alt="semaphore_mast_Y"> | <img src="images/semaphore_dwarf_Y_R.png" width="48" alt="semaphore_dwarf_Y_R"> <img src="images/semaphore_dwarf_Y.png" width="48" alt="semaphore_dwarf_Y"> |
 | Diverging clear | R G | <img src="images/lights_mast_R_G.png" width="48" alt="lights_mast_R_G"> | <img src="images/lights_dwarf_R_G.png" width="48" alt="lights_dwarf_R_G"> | <img src="images/semaphore_mast_R_G.png" width="48" alt="semaphore_mast_R_G"> | <img src="images/semaphore_dwarf_R_G.png" width="48" alt="semaphore_dwarf_R_G"> |
-| Diverging approach | R Y | <img src="images/lights_mast_R_Y.png" width="48" alt="lights_mast_R_Y"> | <img src="images/lights_dwarf_R_Y.png" width="48" alt="lights_dwarf_R_Y"> | <img src="images/semaphore_mast_R_Y.png" width="48" alt="semaphore_mast_R_Y"> | <img src="images/semaphore_dwarf_R_Y.png" width="48" alt="semaphore_dwarf_R_Y"> |
-| Approach diverging | Y G | <img src="images/lights_mast_Y_G.png" width="48" alt="lights_mast_Y_G"> | <img src="images/lights_dwarf_Y_G.png" width="48" alt="lights_dwarf_Y_G"> | <img src="images/semaphore_mast_Y_G.png" width="48" alt="semaphore_mast_Y_G"> | <img src="images/semaphore_dwarf_Y_G.png" width="48" alt="semaphore_dwarf_Y_G"> |
-| Advance approach diverging | flashing G, G | <img src="images/lights_mast_FG_G.png" width="48" alt="lights_mast_FG_G"> | <img src="images/lights_dwarf_FG_G.png" width="48" alt="lights_dwarf_FG_G"> | <img src="images/semaphore_mast_FG_G.png" width="48" alt="semaphore_mast_FG_G"> | <img src="images/semaphore_dwarf_FG_G.png" width="48" alt="semaphore_dwarf_FG_G"> |
 | Diverging approach diverging | Y Y | <img src="images/lights_mast_Y_Y.png" width="48" alt="lights_mast_Y_Y"> | <img src="images/lights_dwarf_Y_Y.png" width="48" alt="lights_dwarf_Y_Y"> | <img src="images/semaphore_mast_Y_Y.png" width="48" alt="semaphore_mast_Y_Y"> | <img src="images/semaphore_dwarf_Y_Y.png" width="48" alt="semaphore_dwarf_Y_Y"> |
+| Diverging approach restricting | as diverging approach | | | | |
+| Diverging approach | R Y | <img src="images/lights_mast_R_Y.png" width="48" alt="lights_mast_R_Y"> | <img src="images/lights_dwarf_R_Y.png" width="48" alt="lights_dwarf_R_Y"> | <img src="images/semaphore_mast_R_Y.png" width="48" alt="semaphore_mast_R_Y"> | <img src="images/semaphore_dwarf_R_Y.png" width="48" alt="semaphore_dwarf_R_Y"> |
 | Restricting | R L | <img src="images/lights_mast_R_L.png" width="48" alt="lights_mast_R_L"> <img src="images/lights_mast_L.png" width="48" alt="lights_mast_L"> | <img src="images/lights_dwarf_R_L.png" width="48" alt="lights_dwarf_R_L"> <img src="images/lights_dwarf_L.png" width="48" alt="lights_dwarf_L"> | <img src="images/semaphore_mast_R_L.png" width="48" alt="semaphore_mast_R_L"> <img src="images/semaphore_mast_L.png" width="48" alt="semaphore_mast_L"> | <img src="images/semaphore_dwarf_R_L.png" width="48" alt="semaphore_dwarf_R_L"> <img src="images/semaphore_dwarf_L.png" width="48" alt="semaphore_dwarf_L"> |
+| Stop | R R | <img src="images/lights_mast_R_R.png" width="48" alt="lights_mast_R_R"> <img src="images/lights_mast_R.png" width="48" alt="lights_mast_R"> | <img src="images/lights_dwarf_R_R.png" width="48" alt="lights_dwarf_R_R"> <img src="images/lights_dwarf_R.png" width="48" alt="lights_dwarf_R"> | <img src="images/semaphore_mast_R_R.png" width="48" alt="semaphore_mast_R_R"> <img src="images/semaphore_mast_R.png" width="48" alt="semaphore_mast_R"> | <img src="images/semaphore_dwarf_R_R.png" width="48" alt="semaphore_dwarf_R_R"> <img src="images/semaphore_dwarf_R.png" width="48" alt="semaphore_dwarf_R"> |
 
 The bottom head of a mast is left off where it could only show red, and so is the top head of a dwarf.
 
-`test` has no one head lights for diverging routes, or for approach diverging and diverging approach diverging, so such signals
+`test` has no one head lights for diverging routes, or for approach diverging, diverging approach diverging and
+advance approach diverging, so such signals
 get two heads. A signal with one head shows restricting on it. [B&O](Rulebook-BnO.md) tells of a diverging next signal with its
 left marker lamps.
 
@@ -32,9 +37,11 @@ left marker lamps.
 | Indication | One head | Two heads |
 |---|---|---|
 | Clear | G | G R |
-| Advance approach | flashing G | flashing G, R |
-| Advance approach diverging | | flashing G, G |
+| Advance approach diverging | as advance approach | as advance approach |
+| Advance approach restricting | as advance approach | as advance approach |
+| Advance approach | flashing Y | flashing Y, R |
 | Approach diverging | | Y G |
+| Approach restricting | as approach | as approach |
 | Approach | Y | Y R |
 | Stop and proceed | R | R R |
 
@@ -45,6 +52,6 @@ left marker lamps.
 | Indication | Light | Multi-chamber and searchlight | Semaphore |
 |---|---|---|---|
 | Approach clear | G | <img src="images/lights_mast_G.png" width="48" alt="lights_mast_G"> | <img src="images/semaphore_mast_G.png" width="48" alt="semaphore_mast_G"> |
-| Approach diverging | flashing G | <img src="images/lights_mast_FG.png" width="48" alt="lights_mast_FG"> | <img src="images/semaphore_mast_FG.png" width="48" alt="semaphore_mast_FG"> |
+| Approach diverging | flashing Y | <img src="images/lights_mast_FY.png" width="48" alt="lights_mast_FY"> | <img src="images/semaphore_mast_FY.png" width="48" alt="semaphore_mast_FY"> |
 | Approach restricting | Y | <img src="images/lights_mast_Y.png" width="48" alt="lights_mast_Y"> | <img src="images/semaphore_mast_Y.png" width="48" alt="semaphore_mast_Y"> |
 | Approach | Y | <img src="images/lights_mast_Y.png" width="48" alt="lights_mast_Y"> | <img src="images/semaphore_mast_Y.png" width="48" alt="semaphore_mast_Y"> |

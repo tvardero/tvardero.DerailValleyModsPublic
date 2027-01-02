@@ -272,10 +272,20 @@ internal abstract class SignalStyle(ModelLibrary models, GameGlare glare, Transf
 
     /// <summary>What the signal goes by when asked for the indication, which differs if no model fits it.</summary>
     private Indication Given(Indication indication) =>
-        !Stuck ? _reach.Fit(indication)
+        !Stuck ? Warned(_reach.Fit(indication))
         : _reach.HasFlag(RouteReach.Distant) ? Indication.Approach
         : Reserved && _canRestrict ? Indication.Restricting
         : Indication.Stop;
+
+    /// <summary>
+    /// Three state block signalling has no advance warnings, so a model without a row of its own for restricting ahead shows
+    /// clear, not the advance approach it may list.
+    /// </summary>
+    private Indication Warned(Indication indication) =>
+        indication == Indication.AdvanceApproachRestricting && GroupOf(_reach) == SignalGroup.Intermediate
+        && !_reach.HasFlag(RouteReach.FourState) && !_rulebook.Has(_type, indication, SignalGroup.Intermediate)
+            ? Indication.Clear
+            : indication;
 
     /// <summary>The indication as this signal can show it.</summary>
     protected Indication Fitted(Indication indication) => _reach.Fit(indication);

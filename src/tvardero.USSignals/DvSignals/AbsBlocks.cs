@@ -13,6 +13,8 @@ internal enum BlockState
     AdvanceApproach,
     ApproachDiverging,
     AdvanceApproachDiverging,
+    ApproachRestricting,
+    AdvanceApproachRestricting,
     Approach,
     Stop,
 }
@@ -25,7 +27,8 @@ internal sealed class AbsBlocks
 {
     /// <summary>The ids of the aspects that show a state.</summary>
     public const string STOP = "ABS_STOP", DIVERGING = "ABS_APPROACH_DIVERGING", APPROACH = "APPROACH", ADVANCE = "ABS_ADVANCE",
-        ADVANCE_DIVERGING = "ABS_ADVANCE_APPROACH_DIVERGING";
+        ADVANCE_DIVERGING = "ABS_ADVANCE_APPROACH_DIVERGING",
+        RESTRICTING = "ABS_APPROACH_RESTRICTING", ADVANCE_RESTRICTING = "ABS_ADVANCE_APPROACH_RESTRICTING";
 
     private const float REFRESH = 0.5f;
 
@@ -89,6 +92,8 @@ internal sealed class AbsBlocks
             return Home(_lines[line].Home) switch
             {
                 Indication.Stop => BlockState.Approach,
+                Indication.Restricting => BlockState.ApproachRestricting,
+                Indication.ApproachRestricting => BlockState.AdvanceApproachRestricting,
                 Indication.DivergingClear => BlockState.ApproachDiverging,
                 Indication.ApproachDiverging => BlockState.AdvanceApproachDiverging,
                 Indication.Approach when _states == 4 => BlockState.AdvanceApproach,
@@ -101,12 +106,13 @@ internal sealed class AbsBlocks
             BlockState.Stop => BlockState.Approach,
             BlockState.Approach when _states == 4 => BlockState.AdvanceApproach,
             BlockState.ApproachDiverging => BlockState.AdvanceApproachDiverging,
+            BlockState.ApproachRestricting => BlockState.AdvanceApproachRestricting,
             _ => BlockState.Clear,
         };
     }
 
-    /// <summary>What the signal at the end of a line asks of a train: to stop, a diverging route, approach diverging, approach, or to go
-    /// on.</summary>
+    /// <summary>What the signal at the end of a line asks of a train: to stop, to restrict, approach restricting, a diverging route,
+    /// approach diverging, approach, or to go on.</summary>
     private Indication Home(int signal)
     {
         var controller = _controllers[signal];
@@ -114,7 +120,9 @@ internal sealed class AbsBlocks
         controller.GetType().GetMethod("RequestUpdate", Reflect.INSTANCE)!.Invoke(controller, [1]);
 
         var shown = controller.Get("GetControllerSignal")?.Get("CurrentAspect")?.Get("Id") as string;
-        if (shown == null || shown.StartsWith("STOP", StringComparison.Ordinal) || shown == "RESTRICTING") return Indication.Stop;
+        if (shown == null || shown.StartsWith("STOP", StringComparison.Ordinal)) return Indication.Stop;
+        if (shown == "RESTRICTING") return Indication.Restricting;
+        if (shown == "APPROACH_RESTRICTING") return Indication.ApproachRestricting;
         if (shown.StartsWith("DIVERGING", StringComparison.Ordinal)) return Indication.DivergingClear;
         if (shown == "APPROACH_DIVERGING") return Indication.ApproachDiverging;
         return shown == APPROACH ? Indication.Approach : Indication.Clear;

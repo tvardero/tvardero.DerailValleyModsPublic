@@ -46,7 +46,7 @@ internal sealed class AbsPatch(string id, UnityModManager.ModEntry.ModLogger log
 
         var aspect = __instance.Get("Id") as string;
         if (aspect is not (AbsBlocks.STOP or AbsBlocks.DIVERGING or AbsBlocks.APPROACH or AbsBlocks.ADVANCE
-                or AbsBlocks.ADVANCE_DIVERGING)) return;
+                or AbsBlocks.ADVANCE_DIVERGING or AbsBlocks.RESTRICTING or AbsBlocks.ADVANCE_RESTRICTING)) return;
 
         var signal = __instance.Get("Signal")!;
         if (signal.Get("Controller")?.Get("Definition") is not Component definition) return;
@@ -59,12 +59,15 @@ internal sealed class AbsPatch(string id, UnityModManager.ModEntry.ModLogger log
                 AbsBlocks.DIVERGING => BlockState.ApproachDiverging,
                 AbsBlocks.APPROACH => BlockState.Approach,
                 AbsBlocks.ADVANCE_DIVERGING => BlockState.AdvanceApproachDiverging,
+                AbsBlocks.RESTRICTING => BlockState.ApproachRestricting,
+                AbsBlocks.ADVANCE_RESTRICTING => BlockState.AdvanceApproachRestricting,
                 _ => BlockState.AdvanceApproach,
             };
         }
         else if (aspect == AbsBlocks.ADVANCE)
         {
-            __result = blocks.EntryOf(signal) is { Next: BlockState.Approach } && LoadedRailway.Current.Map.Variables.AbsStates == 4;
+            __result = blocks.EntryOf(signal) is { Next: BlockState.Approach or BlockState.ApproachRestricting }
+                       && LoadedRailway.Current.Map.Variables.AbsStates == 4;
         }
     }
 
@@ -84,6 +87,10 @@ internal sealed class AbsPatch(string id, UnityModManager.ModEntry.ModLogger log
             BlockState.Approach => AbsBlocks.APPROACH,
             BlockState.AdvanceApproach => AbsBlocks.ADVANCE,
             BlockState.ApproachDiverging => AbsBlocks.DIVERGING,
+            // With four states the signal shows advance approach in front of it, as in front of approach.
+            BlockState.ApproachRestricting => LoadedRailway.Current!.Map.Variables.AbsStates == 4
+                ? AbsBlocks.APPROACH
+                : "APPROACH_RESTRICTING",
             _ => "CLEAR",
         };
         __result = definition.NextIds.Contains(shown);

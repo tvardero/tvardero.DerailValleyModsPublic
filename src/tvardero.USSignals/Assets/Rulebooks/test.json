@@ -23,65 +23,81 @@
     "mast1": {
       "Stop": ["R"],
       "Clear": ["G"],
-      "AdvanceApproach": ["FG"],
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY"],
+      "ApproachRestricting": "Approach",
       "Approach": ["Y"],
       "Restricting": ["L"]
     },
     "mast2": {
       "Stop": ["R", "R"],
       "Clear": ["G", "R"],
-      "AdvanceApproach": ["FG", "R"],
-      "Approach": ["Y", "R"],
+      "AdvanceApproachDiverging": ["FY", "G"],
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY", "R"],
       "ApproachDiverging": ["Y", "G"],
-      "AdvanceApproachDiverging": ["FG", "G"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "R"],
       "DivergingClear": ["R", "G"],
-      "DivergingApproach": ["R", "Y"],
       "DivergingApproachDiverging": ["Y", "Y"],
+      "DivergingApproachRestricting": "DivergingApproach",
+      "DivergingApproach": ["R", "Y"],
       "Restricting": ["R", "L"]
     },
     // Stand-in: no signal has three heads of its own yet.
     "mast3": {
       "Stop": ["R", "R", "R"],
       "Clear": ["G", "R", "R"],
-      "AdvanceApproach": ["FG", "R", "R"],
-      "Approach": ["Y", "R", "R"],
+      "AdvanceApproachDiverging": ["FY", "G", "R"],
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY", "R", "R"],
       "ApproachDiverging": ["Y", "G", "R"],
-      "AdvanceApproachDiverging": ["FG", "G", "R"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "R", "R"],
       "DivergingClear": ["R", "G", "R"],
+      "DivergingApproachDiverging": ["Y", "Y", "R"],
+      "DivergingApproachRestricting": "DivergingApproach",
       "DivergingApproach": ["R", "Y", "R"],
-      "DivergingApproachDiverging": ["R", "G", "G"],
       "Restricting": ["R", "R", "L"]
     },
     "dwarf1": {
       "Stop": ["R"],
       "Clear": ["G"],
-      "AdvanceApproach": ["FG"],
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY"],
+      "ApproachRestricting": "Approach",
       "Approach": ["Y"],
       "Restricting": ["L"]
     },
     "dwarf2": {
       "Stop": ["R", "R"],
       "Clear": ["G", "R"],
-      "AdvanceApproach": ["FG", "R"],
-      "Approach": ["Y", "R"],
+      "AdvanceApproachDiverging": ["FY", "G"],
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY", "R"],
       "ApproachDiverging": ["Y", "G"],
-      "AdvanceApproachDiverging": ["FG", "G"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "R"],
       "DivergingClear": ["R", "G"],
-      "DivergingApproach": ["R", "Y"],
       "DivergingApproachDiverging": ["Y", "Y"],
+      "DivergingApproachRestricting": "DivergingApproach",
+      "DivergingApproach": ["R", "Y"],
       "Restricting": ["R", "L"]
     },
     // The same lights as mast3. The dwarf2 above has every aspect, so this one is only built where a rulebook puts it first.
     "dwarf3": {
       "Stop": ["R", "R", "R"],
       "Clear": ["G", "R", "R"],
-      "AdvanceApproach": ["FG", "R", "R"],
-      "Approach": ["Y", "R", "R"],
+      "AdvanceApproachDiverging": ["FY", "G", "R"],
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY", "R", "R"],
       "ApproachDiverging": ["Y", "G", "R"],
-      "AdvanceApproachDiverging": ["FG", "G", "R"],
+      "ApproachRestricting": "Approach",
+      "Approach": ["Y", "R", "R"],
       "DivergingClear": ["R", "G", "R"],
+      "DivergingApproachDiverging": ["Y", "Y", "R"],
+      "DivergingApproachRestricting": "DivergingApproach",
       "DivergingApproach": ["R", "Y", "R"],
-      "DivergingApproachDiverging": ["R", "G", "G"],
       "Restricting": ["R", "R", "L"]
     }
   },
@@ -90,16 +106,21 @@
     "mast1": {
       "StopAndProceed": ["R"],
       "Clear": ["G"],
-      "AdvanceApproach": ["FG"],
+      "AdvanceApproachDiverging": "AdvanceApproach",
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY"],
+      "ApproachRestricting": "Approach",
       "Approach": ["Y"]
     },
     // The last one before a signal that has a diverging route.
     "mast2": {
       "StopAndProceed": ["R", "R"],
       "Clear": ["G", "R"],
-      "AdvanceApproach": ["FG", "R"],
+      "AdvanceApproachDiverging": "AdvanceApproach",
+      "AdvanceApproachRestricting": "AdvanceApproach",
+      "AdvanceApproach": ["FY", "R"],
       "ApproachDiverging": ["Y", "G"],
-      "AdvanceApproachDiverging": ["FG", "G"],
+      "ApproachRestricting": "Approach",
       "Approach": ["Y", "R"]
     }
   },
@@ -107,7 +128,7 @@
   "distant": {
     "mast1": {
       "ApproachClear": ["G"],
-      "ApproachDiverging": ["FG"],
+      "ApproachDiverging": ["FY"],
       "ApproachRestricting": "Approach",
       "Approach": ["Y"]
     }

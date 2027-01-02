@@ -176,7 +176,8 @@ internal sealed class SignalShowcase : MonoBehaviour
     private static RouteReach ReachOf(SignalGroup group) => group switch
     {
         SignalGroup.Intermediate => RouteReach.Intermediate | RouteReach.FourState | RouteReach.HomeDiverging
-                                    | RouteReach.AheadDiverging,
+                                    | RouteReach.AheadDiverging
+                                    | RouteReach.StraightToRestricting | RouteReach.AheadRestricting,
         SignalGroup.Distant => RouteReach.AnyDistant,
         _ => RouteReach.All,
     };

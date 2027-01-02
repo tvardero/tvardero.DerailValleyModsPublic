@@ -66,6 +66,13 @@ internal sealed class Rulebook
         RESTRICTING, STOP,
     ];
 
+    // A model without a row for one of these shows another aspect for it, see Find.
+    private static readonly string[] Optional =
+    [
+        nameof(Indication.ApproachRestricting), nameof(Indication.DivergingApproachRestricting),
+        nameof(Indication.AdvanceApproachRestricting), nameof(Indication.AdvanceApproachDiverging),
+    ];
+
     // The models in the order of the file, which is the order they are tried in.
     private readonly List<(SignalType Type, Dictionary<string, HeadState[]> Rows, Dictionary<string, string> ShownAs)> _models = [];
 
@@ -199,7 +206,7 @@ internal sealed class Rulebook
 
     /// <summary>
     /// The model an intermediate signal is built as: the first with a row for everything it can show, or else the first with all
-    /// but AdvanceApproachDiverging, which then shows Clear, or else also all but ApproachDiverging, which then shows Approach.
+    /// but the <see cref="Optional" /> ones, or else also all but ApproachDiverging, which then shows Approach.
     /// </summary>
     public ModelChoice ChooseIntermediate(IEnumerable<Indication> possible)
     {
@@ -210,12 +217,11 @@ internal sealed class Rulebook
                 return new ModelChoice(model.Type);
 
         foreach (var model in _intermediates)
-            if (needed.All(n => n == nameof(Indication.AdvanceApproachDiverging) || model.Rows.ContainsKey(n)))
+            if (needed.All(n => Optional.Contains(n) || model.Rows.ContainsKey(n)))
                 return new ModelChoice(model.Type);
 
         foreach (var model in _intermediates)
-            if (needed.All(n => n is nameof(Indication.ApproachDiverging) or nameof(Indication.AdvanceApproachDiverging)
-                                || model.Rows.ContainsKey(n)))
+            if (needed.All(n => n is nameof(Indication.ApproachDiverging) || Optional.Contains(n) || model.Rows.ContainsKey(n)))
                 return new ModelChoice(model.Type);
 
         return new ModelChoice(_intermediates[0].Type);
@@ -249,8 +255,8 @@ internal sealed class Rulebook
             if (needed.All(model.Rows.ContainsKey))
                 return new ModelChoice(model.Type);
 
-        // A model without it shows Clear, so a rulebook that has no room for it can still be followed.
-        needed = needed.Where(n => n != nameof(Indication.AdvanceApproachDiverging)).ToArray();
+        // A model without these shows another aspect for them, so a rulebook that has no rows for them can still be followed.
+        needed = needed.Where(n => !Optional.Contains(n)).ToArray();
         foreach (var model in models)
             if (needed.All(model.Rows.ContainsKey))
                 return new ModelChoice(model.Type);
@@ -328,7 +334,19 @@ internal sealed class Rulebook
         // The rows a model may be without.
         if (!model.Rows.ContainsKey(row) && indication is Indication.AdvanceApproach or Indication.ApproachDiverging)
             row = APPROACH;
-        if (!model.Rows.ContainsKey(row) && indication is Indication.AdvanceApproachDiverging) row = CLEAR;
+        if (!model.Rows.ContainsKey(row))
+            row = indication switch
+            {
+                Indication.AdvanceApproachDiverging => CLEAR,
+                Indication.ApproachRestricting => APPROACH,
+                Indication.DivergingApproachRestricting => nameof(Indication.DivergingApproach),
+                // Only intermediate signals show advance approach in its place: others know nothing of it here.
+                Indication.AdvanceApproachRestricting when group == SignalGroup.Intermediate
+                                                           && model.Rows.ContainsKey(nameof(Indication.AdvanceApproach)) =>
+                    nameof(Indication.AdvanceApproach),
+                Indication.AdvanceApproachRestricting => CLEAR,
+                _ => row,
+            };
         return model;
     }
 
@@ -342,7 +360,8 @@ internal sealed class Rulebook
             Indication.ApproachDiverging when distant => nameof(Indication.ApproachClear),
             Indication.DivergingClear or Indication.ApproachDiverging or Indication.DivergingApproachDiverging
                 or Indication.AdvanceApproachDiverging => CLEAR,
-            Indication.DivergingApproach => APPROACH,
+            Indication.DivergingApproach or Indication.DivergingApproachRestricting => APPROACH,
+            Indication.ApproachRestricting when !distant => APPROACH,
             _ => indication.ToString(),
         };
 
@@ -352,7 +371,7 @@ internal sealed class Rulebook
         SignallingType.None => [CLEAR, nameof(Indication.AdvanceApproach), APPROACH, STOP, RESTRICTING],
         SignallingType.Speed => SpeedAspects,
         _ => Enum.GetNames(typeof(Indication))
-                 .Except([nameof(Indication.ApproachClear), nameof(Indication.ApproachRestricting), STOP_AND_PROCEED])
+                 .Except([nameof(Indication.ApproachClear), STOP_AND_PROCEED])
                  .ToArray(),
     };
 
@@ -364,7 +383,8 @@ internal sealed class Rulebook
         _ =>
         [
             CLEAR, nameof(Indication.AdvanceApproach), nameof(Indication.AdvanceApproachDiverging),
-            nameof(Indication.ApproachDiverging), APPROACH, STOP_AND_PROCEED,
+            nameof(Indication.ApproachDiverging), nameof(Indication.ApproachRestricting),
+            nameof(Indication.AdvanceApproachRestricting), APPROACH, STOP_AND_PROCEED,
         ],
     };
 

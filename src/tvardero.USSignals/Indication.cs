@@ -21,7 +21,7 @@ internal enum Indication
     /// <summary>Only on distant signals: the next signal lets a train go straight.</summary>
     ApproachClear,
 
-    /// <summary>Only on distant signals: the next signal is at restricting.</summary>
+    /// <summary>The next signal is at restricting, and the route at this one is straight.</summary>
     ApproachRestricting,
 
     /// <summary>
@@ -34,6 +34,12 @@ internal enum Indication
 
     /// <summary>The next signal shows <see cref="ApproachDiverging" />, and the route at this one is straight.</summary>
     AdvanceApproachDiverging,
+
+    /// <summary>The next signal is at restricting, and this one is set for a diverging route.</summary>
+    DivergingApproachRestricting,
+
+    /// <summary>The next signal shows <see cref="ApproachRestricting" />, and the route at this one is straight.</summary>
+    AdvanceApproachRestricting,
 }
 
 internal static class Indications
@@ -49,6 +55,8 @@ internal static class Indications
             Indication.AdvanceApproach => (reach & RouteReach.FourState) != 0,
             Indication.ApproachDiverging => (reach & RouteReach.HomeDiverging) != 0,
             Indication.AdvanceApproachDiverging => (reach & RouteReach.AheadDiverging) != 0,
+            Indication.ApproachRestricting => (reach & RouteReach.StraightToRestricting) != 0,
+            Indication.AdvanceApproachRestricting => (reach & RouteReach.AheadRestricting) != 0,
             _ => false,
         }
         : (reach & RouteReach.Distant) != 0
@@ -73,6 +81,9 @@ internal static class Indications
         Indication.Stop => true, // any signal can be a stop
         Indication.AdvanceApproach => (reach & RouteReach.StraightToSignal) != 0,
         Indication.AdvanceApproachDiverging => (reach & RouteReach.AheadDiverging) != 0,
+        Indication.ApproachRestricting => (reach & RouteReach.StraightToRestricting) != 0,
+        Indication.DivergingApproachRestricting => (reach & RouteReach.DivergingToRestricting) != 0,
+        Indication.AdvanceApproachRestricting => (reach & RouteReach.AheadRestricting) != 0,
         _ => false,
     };
 
@@ -89,11 +100,15 @@ internal static class Indications
         if (indication == Indication.AdvanceApproach) return reach.Fit(Indication.Approach);
         // It lets a train go on as clear does.
         if (indication == Indication.AdvanceApproachDiverging) return reach.Fit(Indication.Clear);
+        if (indication == Indication.AdvanceApproachRestricting)
+            return reach.Fit((reach & RouteReach.FourState) != 0 ? Indication.AdvanceApproach : Indication.Clear);
         if ((reach & RouteReach.Intermediate) != 0)
             return indication == Indication.Stop ? Indication.StopAndProceed : Indication.Approach;
         var lower = indication switch
         {
             Indication.Clear or Indication.ApproachDiverging => Indication.Approach,
+            Indication.ApproachRestricting => Indication.Approach,
+            Indication.DivergingApproachRestricting => Indication.DivergingApproach,
             Indication.DivergingClear or Indication.DivergingApproachDiverging => Indication.DivergingApproach,
             _ => Indication.Stop,
         };
