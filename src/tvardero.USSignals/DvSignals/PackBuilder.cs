@@ -204,6 +204,7 @@ internal static class PackBuilder
         var restrictingNext = NextShows(Child(signal.definition.gameObject, "APPROACH_RESTRICTING"), "RESTRICTING");
         restrictingNext.Id = "APPROACH_RESTRICTING";
         Mark(signal.visual, restrictingNext, Indication.ApproachRestricting);
+        aspects.Add(restrictingNext);
         var approach = NextStop(Child(signal.definition.gameObject, "APPROACH"));
         approach.Id = "APPROACH";
         Mark(signal.visual, approach, Indication.Approach);
